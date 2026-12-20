@@ -1,0 +1,136 @@
+package com.fongmi.android.tv.utils;
+
+import android.net.Uri;
+import android.text.TextUtils;
+
+import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.bean.Site;
+import com.github.catvod.utils.Crypto;
+import com.github.catvod.utils.Path;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * 本地 PY 源：导入的 .py 落到应用私有目录（files/py），同时保留一份在 TV/py 供用户直接管理；
+ * 私有副本保证 Python 进程一定能读到（不依赖存储权限），并作为 CMS 站点注入到点播配置里。
+ */
+public class PySourceManager {
+
+    public static final String KEY_PREFIX = "pylocal_";
+    private static final String EXT = ".py";
+    private static List<Site> cache;
+    private static long cacheStamp = -1;
+
+    private static File mkdir(File dir) {
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    /** 私有目录：Python 真正读取的文件在这里。 */
+    public static File dir() {
+        return mkdir(new File(Path.files(), "py"));
+    }
+
+    /** 对用户可见的目录：TV/py，方便直接拷文件进去。 */
+    public static File visibleDir() {
+        return mkdir(new File(Path.tv(), "py"));
+    }
+
+    public static List<File> list() {
+        syncVisible();
+        return files(dir());
+    }
+
+    private static List<File> files(File dir) {
+        File[] files = dir.listFiles((d, name) -> name.toLowerCase(Locale.ROOT).endsWith(EXT) && !name.startsWith("."));
+        if (files == null) return new ArrayList<>();
+        Arrays.sort(files, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        return new ArrayList<>(Arrays.asList(files));
+    }
+
+    /** 把用户在 TV/py 里放的手动文件同步进私有目录（内容相同则跳过）。 */
+    private static void syncVisible() {
+        for (File source : files(visibleDir())) {
+            File target = new File(dir(), source.getName());
+            if (target.isFile() && target.length() == source.length() && target.lastModified() >= source.lastModified()) continue;
+            try {
+                Path.writeAtomically(target, source);
+                target.setLastModified(source.lastModified());
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    public static boolean isLocalPy(Site site) {
+        return site != null && site.getKey().startsWith(KEY_PREFIX);
+    }
+
+    /** 本地 py 源对应的 CMS 站点，按目录时间戳缓存。 */
+    public static synchronized List<Site> sites() {
+        File dir = dir();
+        long stamp = dir.lastModified() * 31 + dir.list().length;
+        if (cache != null && stamp == cacheStamp) return new ArrayList<>(cache);
+        List<Site> items = new ArrayList<>();
+        for (File file : list()) items.add(site(file));
+        cache = items;
+        cacheStamp = stamp;
+        return new ArrayList<>(items);
+    }
+
+    public static void invalidate() {
+        cache = null;
+        cacheStamp = -1;
+    }
+
+    public static Site site(File file) {
+        String name = file.getName();
+        name = name.substring(0, name.length() - EXT.length());
+        Site site = Site.get(KEY_PREFIX + Crypto.md5(name), name);
+        site.setApi(file.getAbsolutePath());
+        site.type(3);
+        return site;
+    }
+
+    /** 导入选中的 .py 文件：写私有目录 + 可见目录各一份，返回私有副本。 */
+    public static File importUri(Uri uri) throws IOException {
+        String name = sanitize(FileUtil.getDisplayName(uri, "source.py"));
+        File privateFile = new File(dir(), name);
+        Path.writeAtomically(privateFile, uri);
+        try {
+            Path.writeAtomically(new File(visibleDir(), name), privateFile);
+        } catch (IOException ignored) {
+            // 存储权限未给时只保留私有副本，播放不受影响
+        }
+        invalidate();
+        return privateFile;
+    }
+
+    private static String sanitize(String name) {
+        if (TextUtils.isEmpty(name)) name = "source.py";
+        int separator = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (separator >= 0) name = name.substring(separator + 1);
+        name = name.replace('\0', '_');
+        if (!name.toLowerCase(Locale.ROOT).endsWith(EXT)) name = name + EXT;
+        return name;
+    }
+
+    public static boolean remove(File file) {
+        if (file == null) return false;
+        boolean removed = file.exists() && file.delete();
+        File visible = new File(visibleDir(), file.getName());
+        if (visible.exists() && !visible.equals(file)) visible.delete();
+        invalidate();
+        return removed;
+    }
+
+    /** 站点列表变化后刷新 App 内的站点与首页。 */
+    public static void apply() {
+        invalidate();
+        App.post(() -> com.fongmi.android.tv.api.config.VodConfig.get().refreshLocalPy());
+    }
+}

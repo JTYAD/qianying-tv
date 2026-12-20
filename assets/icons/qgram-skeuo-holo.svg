@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<title>QGram · 线框 Q · 拟物·彩</title>
+<defs>
+  <clipPath id="sq"><rect width="1024" height="1024" rx="231"/></clipPath>
+
+  <g id="qgeo" fill="none" stroke-width="132" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="480" cy="445" r="310"/>
+    <path d="M607.3,572.3 L805.3,770.3"/>
+  </g>
+
+  <mask id="qm" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1440" height="1440">
+    <rect x="-200" y="-200" width="1440" height="1440" fill="#000"/>
+    <circle cx="480" cy="445" r="310" fill="none" stroke="#fff" stroke-width="132"/>
+    <path d="M607.3,572.3 L805.3,770.3" fill="none" stroke="#fff"
+          stroke-width="132" stroke-linecap="round"/>
+  </mask>
+
+  <linearGradient id="baseBlue" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#34B5EF"/><stop offset="1" stop-color="#1D8CC4"/>
+  </linearGradient>
+
+  <linearGradient id="spectrum" gradientUnits="userSpaceOnUse" x1="900" y1="834" x2="133" y2="67">
+    <stop offset="0" stop-color="#FFD9B8"/><stop offset="0.26" stop-color="#A8E39C"/>
+    <stop offset="0.52" stop-color="#6FD6C4"/><stop offset="0.76" stop-color="#6E9BE8"/>
+    <stop offset="1" stop-color="#9B72D8"/>
+  </linearGradient>
+
+  <linearGradient id="holoLine" x1="180" y1="180" x2="960" y2="860" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFA6D9"/><stop offset=".38" stop-color="#B98CFF"/>
+    <stop offset=".68" stop-color="#7FA6FF"/><stop offset="1" stop-color="#63E8D8"/>
+  </linearGradient>
+
+  <linearGradient id="faceD" x1="230" y1="150" x2="770" y2="790" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#EDF0F6"/><stop offset="1" stop-color="#C2C8D4"/>
+  </linearGradient>
+  <linearGradient id="faceL" x1="230" y1="150" x2="770" y2="790" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#3A3E4A"/><stop offset=".55" stop-color="#2C2F39"/><stop offset="1" stop-color="#1A1B23"/>
+  </linearGradient>
+  <linearGradient id="sideD" x1="480" y1="120" x2="480" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#565B66"/><stop offset="1" stop-color="#2B2E36"/>
+  </linearGradient>
+  <linearGradient id="sideL" x1="480" y1="120" x2="480" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#D3D8E1"/><stop offset="1" stop-color="#A9B0BC"/>
+  </linearGradient>
+  <linearGradient id="irisD" x1="200" y1="200" x2="880" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#6E8BFF"/><stop offset=".6" stop-color="#8FA6FF"/><stop offset="1" stop-color="#A98BFF"/>
+  </linearGradient>
+  <linearGradient id="irisL" x1="200" y1="200" x2="880" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#7FD8E8"/><stop offset=".6" stop-color="#9FD5F2"/><stop offset="1" stop-color="#B9B7FF"/>
+  </linearGradient>
+
+  <!-- 中淡彩 -->
+  <linearGradient id="faceHolo" x1="200" y1="140" x2="820" y2="800" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFE3F2"/><stop offset=".35" stop-color="#E6DCFF"/>
+    <stop offset=".68" stop-color="#D6E6FF"/><stop offset="1" stop-color="#D2F7F2"/>
+  </linearGradient>
+  <linearGradient id="sideHolo" x1="480" y1="120" x2="480" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#A99EC4"/><stop offset="1" stop-color="#6E6486"/>
+  </linearGradient>
+  <linearGradient id="faceJade" x1="200" y1="140" x2="820" y2="800" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#DFF9F0"/><stop offset=".55" stop-color="#C0EEDF"/><stop offset="1" stop-color="#A5E3D2"/>
+  </linearGradient>
+  <linearGradient id="sideJade" x1="480" y1="120" x2="480" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#7FB3A6"/><stop offset="1" stop-color="#4C8375"/>
+  </linearGradient>
+  <linearGradient id="lit" x1="180" y1="120" x2="800" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".26"/>
+    <stop offset=".55" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="shade" x1="180" y1="120" x2="800" y2="820" gradientUnits="userSpaceOnUse">
+    <stop offset=".45" stop-color="#000000" stop-opacity="0"/>
+    <stop offset="1" stop-color="#000000" stop-opacity=".22"/>
+  </linearGradient>
+
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="26"/></filter>
+  <filter id="cast" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
+  <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="grainS" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".025"/></feComponentTransfer>
+  </filter>
+</defs>
+<g id="artSkeuoHolo" clip-path="url(#sq)">
+  <rect width="1024" height="1024" fill="#0A0A0C"/>
+  <g transform="translate(512 512) scale(0.87) translate(-480 -445)">
+    <g mask="url(#qm)" transform="translate(4 30)" filter="url(#soft)" opacity=".55">
+      <rect x="-200" y="-200" width="1440" height="1440" fill="#000"/></g>
+    <g mask="url(#qm)" transform="translate(0 15)">
+      <rect x="-200" y="-200" width="1440" height="1440" fill="url(#sideHolo)"/></g>
+    <g mask="url(#qm)" transform="translate(0 7)">
+      <rect x="-200" y="-200" width="1440" height="1440" fill="#E4DBFF" opacity=".7"/></g>
+    <g mask="url(#qm)"><rect x="-200" y="-200" width="1440" height="1440" fill="url(#faceHolo)"/></g>
+    <g mask="url(#qm)"><rect x="-200" y="-200" width="1440" height="1440" fill="url(#lit)"/></g>
+    <g mask="url(#qm)"><rect x="-200" y="-200" width="1440" height="1440" fill="url(#shade)"/></g>
+  </g>
+  <rect width="1024" height="1024" filter="url(#grainS)" opacity=".9"/>
+</g>
+</svg>

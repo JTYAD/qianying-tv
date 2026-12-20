@@ -1,0 +1,32 @@
+plugins {
+    alias libs.plugins.android.library
+}
+
+android {
+    namespace = 'com.fongmi.chaquo'
+
+    compileSdk libs.versions.compileSdk.get().toInteger()
+
+    defaultConfig {
+        consumerProguardFiles 'consumer-rules.pro'
+        minSdk libs.versions.minSdk.get().toInteger()
+        targetSdk libs.versions.targetSdk.get().toInteger()
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    // annotations-java5 与工程自带的 org.jetbrains:annotations 类重复，排除掉
+    api(libs.chaquopy) {
+        exclude group: 'org.jetbrains', module: 'annotations-java5'
+    }
+    compileOnly project(':catvod')
+    coreLibraryDesugaring libs.desugar
+}
+
+if (file('test.gradle').isFile()) apply from: 'test.gradle'
