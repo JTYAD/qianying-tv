@@ -273,7 +273,7 @@
     <string name="setting_wall">Wallpaper</string>
     <string name="setting_player">Player setting</string>
     <string name="setting_module">Modules</string>
-    <string name="setting_py_source">Local PY sources</string>
+    <string name="setting_py_source">PY resource manager</string>
     <string name="setting_app_icon">App icon</string>
     <string name="icon_style_applied">Icon changed to %1$s</string>
     <string-array name="icon_style">
@@ -283,18 +283,28 @@
         <item>Mint</item>
         <item>Aurora</item>
     </string-array>
-    <string name="py_source_import">Import PY file</string>
+    <string name="py_source_import">Import PY</string>
     <string name="py_source_empty">No PY source imported yet</string>
-    <string name="py_source_title">Local PY sources</string>
+    <string name="py_source_title">PY resource manager</string>
     <string name="py_source_remove">Remove</string>
     <string name="py_source_import_ok">Imported: %1$s</string>
     <string name="py_source_import_fail">Import failed: %1$s</string>
     <string name="py_source_removed">Removed: %1$s</string>
     <string name="py_source_need_python">Installing Python runtime…</string>
-    <string name="py_source_no_bundled">No bundled Python runtime for this CPU; install it in Module management</string>
-    <string name="py_source_test">Test parse</string>
+    <string name="py_source_no_bundled">No bundled Python runtime for this CPU</string>
+    <string name="py_source_test">Test all</string>
     <string name="py_source_test_ok">%1$s parsed: %2$s</string>
     <string name="py_source_test_fail">%1$s failed: %2$s</string>
+    <string name="py_source_import_multi_ok">Imported %1$d files</string>
+    <string name="py_source_test_summary">Result: %1$d ok, %2$d failed</string>
+    <string name="py_source_test_report_title">Parse test result</string>
+    <string name="py_source_test_ok_detail">OK · %1$d categories, %2$d videos</string>
+    <string name="py_source_test_fail_detail">Failed · %1$s</string>
+    <string name="py_source_test_ok_raw">OK · %1$s</string>
+    <string name="py_source_status_ok">OK</string>
+    <string name="py_source_status_fail">Failed</string>
+    <string name="py_source_select_none">No file selected</string>
+    <string name="menu_select_file">Select PY files</string>
     <string name="setting_danmaku">Danmaku setting</string>
     <string name="setting_incognito">Incognito mode</string>
     <string name="setting_theme_color">Theme color</string>

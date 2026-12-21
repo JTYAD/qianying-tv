@@ -272,7 +272,7 @@
     <string name="setting_wall">壁紙</string>
     <string name="setting_player">播放設定</string>
     <string name="setting_module">模組管理</string>
-    <string name="setting_py_source">本地 PY 源</string>
+    <string name="setting_py_source">PY 資源管理</string>
     <string name="setting_app_icon">桌面圖示</string>
     <string name="icon_style_applied">圖示已切換為：%1$s</string>
     <string-array name="icon_style">
@@ -282,18 +282,28 @@
         <item>青綠</item>
         <item>極光</item>
     </string-array>
-    <string name="py_source_import">匯入 PY 檔案</string>
+    <string name="py_source_import">匯入 PY</string>
     <string name="py_source_empty">還沒有匯入 PY 源</string>
-    <string name="py_source_title">本地 PY 源</string>
+    <string name="py_source_title">PY 資源管理</string>
     <string name="py_source_remove">移除</string>
     <string name="py_source_import_ok">已匯入：%1$s</string>
     <string name="py_source_import_fail">匯入失敗：%1$s</string>
     <string name="py_source_removed">已移除：%1$s</string>
     <string name="py_source_need_python">正在安裝 Python 執行環境…</string>
-    <string name="py_source_no_bundled">本機 CPU 無內建 Python 執行環境，請至模組管理安裝</string>
+    <string name="py_source_no_bundled">本機 CPU 無內建 Python 執行環境</string>
     <string name="py_source_test">檢測解析</string>
     <string name="py_source_test_ok">%1$s 解析成功：%2$s</string>
     <string name="py_source_test_fail">%1$s 解析失敗：%2$s</string>
+    <string name="py_source_import_multi_ok">已匯入 %1$d 個檔案</string>
+    <string name="py_source_test_summary">檢測結果：成功 %1$d 個，失敗 %2$d 個</string>
+    <string name="py_source_test_report_title">檢測解析結果</string>
+    <string name="py_source_test_ok_detail">解析成功 · 分類 %1$d 個，影片 %2$d 個</string>
+    <string name="py_source_test_fail_detail">解析失敗 · %1$s</string>
+    <string name="py_source_test_ok_raw">解析成功 · %1$s</string>
+    <string name="py_source_status_ok">成功</string>
+    <string name="py_source_status_fail">失敗</string>
+    <string name="py_source_select_none">沒有選取檔案</string>
+    <string name="menu_select_file">選擇 PY 檔案（可多選）</string>
     <string name="setting_danmaku">彈幕設定</string>
     <string name="setting_incognito">無痕模式</string>
     <string name="setting_theme_color">主題色彩</string>

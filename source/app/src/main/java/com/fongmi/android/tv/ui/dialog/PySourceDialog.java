@@ -2,9 +2,11 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
+import android.widget.BaseAdapter;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,17 +18,25 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.databinding.DialogPySourceBinding;
+import com.fongmi.android.tv.databinding.ItemPySourceBinding;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PySourceManager;
+import com.github.catvod.crawler.Spider;
 import com.github.catvod.utils.Task;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * 本地 PY 源列表对话框：显示已导入的 .py、移除、并通知宿主去选文件。
+ * PY 资源管理：列出已导入的 .py、移除、导入、以及「检测解析」全部 PY 源。
  * 文件选择交给宿主（SettingFragment / SettingActivity）的 ActivityResultLauncher——
  * 对话框本身可能因点击而重建，放在这里会丢结果。
  */
@@ -39,8 +49,11 @@ public class PySourceDialog extends DialogFragment {
     }
 
     private Listener listener;
-    private ArrayAdapter<String> adapter;
+    private DialogPySourceBinding binding;
+    private FileAdapter adapter;
     private List<File> files = new ArrayList<>();
+    private final Map<String, Result> results = new LinkedHashMap<>();
+    private boolean testing;
 
     public static PySourceDialog create(Listener listener) {
         PySourceDialog dialog = new PySourceDialog();
@@ -59,14 +72,17 @@ public class PySourceDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        ListView list = new ListView(requireActivity());
-        adapter = new ArrayAdapter<>(requireActivity(), android.R.layout.simple_list_item_1, new ArrayList<>());
-        list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, view, position, id) -> onItem(position));
+        binding = DialogPySourceBinding.inflate(LayoutInflater.from(requireActivity()));
+        adapter = new FileAdapter();
+        binding.list.setAdapter(adapter);
+        binding.importPy.setOnClickListener(view -> {
+            if (listener != null) listener.onImportRequest();
+        });
+        binding.testPy.setOnClickListener(view -> testAll());
         refresh();
         return new MaterialAlertDialogBuilder(requireActivity())
                 .setTitle(R.string.py_source_title)
-                .setView(list)
+                .setView(binding.getRoot())
                 .setNegativeButton(R.string.dialog_negative, null)
                 .create();
     }
@@ -74,61 +90,139 @@ public class PySourceDialog extends DialogFragment {
     /** 宿主导入/移除后调用，刷新列表内容。 */
     public void refresh() {
         files = PySourceManager.list();
-        if (adapter == null) return;
-        adapter.clear();
-        for (File file : files) adapter.add(file.getName());
-        adapter.add(getString(R.string.py_source_import));
-        if (!files.isEmpty()) adapter.add(getString(R.string.py_source_test));
-        if (files.isEmpty()) adapter.add(getString(R.string.py_source_empty));
+        results.keySet().retainAll(names(files));
+        if (binding == null) return;
         adapter.notifyDataSetChanged();
         resizeList();
+        updateSummary();
     }
 
-    /** ListView 放在 setView 里默认高度 0，给一个可见高度。 */
+    private static List<String> names(List<File> items) {
+        List<String> list = new ArrayList<>();
+        for (File file : items) list.add(file.getName());
+        return list;
+    }
+
+    /** ListView 放在 setView 里默认高度 0，按条数给它一个可见高度。 */
     private void resizeList() {
-        if (getDialog() == null) return;
-        android.view.View content = getDialog().findViewById(android.R.id.content);
-        if (!(content instanceof ViewGroup group) || group.getChildCount() == 0) return;
-        android.view.View list = group.getChildAt(0);
-        int height = (int) (getResources().getDisplayMetrics().density * 56 * Math.max(1, Math.min(adapter.getCount(), 6)));
-        ViewGroup.LayoutParams params = list.getLayoutParams();
+        int row = (int) (getResources().getDisplayMetrics().density * 56);
+        int height = Math.min(files.size(), 5) * row;
+        ViewGroup.LayoutParams params = binding.list.getLayoutParams();
         if (params != null && params.height != height) {
             params.height = height;
-            list.setLayoutParams(params);
+            binding.list.setLayoutParams(params);
         }
+        binding.list.setVisibility(files.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    private void onItem(int which) {
-        if (which < files.size()) confirmRemove(files.get(which));
-        else if (which == files.size() && listener != null) listener.onImportRequest();
-        else if (which == files.size() + 1 && !files.isEmpty()) test(files.get(0));
+    private void updateSummary() {
+        if (binding == null) return;
+        if (files.isEmpty()) {
+            binding.summary.setVisibility(View.VISIBLE);
+            binding.summary.setText(R.string.py_source_empty);
+            return;
+        }
+        if (results.isEmpty()) {
+            binding.summary.setVisibility(View.GONE);
+            return;
+        }
+        int ok = 0;
+        for (Result result : results.values()) if (result.ok) ok++;
+        int fail = results.size() - ok;
+        binding.summary.setVisibility(View.VISIBLE);
+        binding.summary.setText(getString(R.string.py_source_test_summary, ok, fail));
     }
 
-    /** 用内置 Python 真跑一次 homeContent，把结果或异常直接显示出来。 */
-    private void test(File file) {
+    private void setButtonsEnabled(boolean enabled) {
+        if (binding == null) return;
+        binding.importPy.setEnabled(enabled);
+        binding.testPy.setEnabled(enabled);
+        binding.importPy.setAlpha(enabled ? 1f : 0.5f);
+        binding.testPy.setAlpha(enabled ? 1f : 0.5f);
+    }
+
+    /** 检测解析：逐个跑一遍所有 PY 源的 homeContent，把成功/失败与原因列出来。 */
+    private void testAll() {
+        if (files.isEmpty()) {
+            Notify.show(R.string.py_source_empty);
+            return;
+        }
+        if (testing) return;
+        testing = true;
+        setButtonsEnabled(false);
         Notify.progress(requireActivity());
+        List<File> targets = new ArrayList<>(files);
         Task.execute(() -> {
-            try {
-                Site site = PySourceManager.site(file);
-                String home = BaseLoader.get().getSpider(site.getKey(), site.getApi(), "", "").homeContent(true);
-                App.post(() -> {
-                    Notify.dismiss();
-                    Notify.show(getString(R.string.py_source_test_ok, file.getName(), summarize(home)));
-                });
-            } catch (Throwable e) {
-                String message = e.getMessage() == null ? e.toString() : e.getMessage();
-                App.post(() -> {
-                    Notify.dismiss();
-                    Notify.show(getString(R.string.py_source_test_fail, file.getName(), message));
-                });
-            }
+            List<Result> list = new ArrayList<>();
+            for (File file : targets) list.add(testOne(file));
+            App.post(() -> {
+                testing = false;
+                Notify.dismiss();
+                if (binding == null) return;
+                setButtonsEnabled(true);
+                for (Result result : list) results.put(result.name, result);
+                adapter.notifyDataSetChanged();
+                updateSummary();
+                showReport(list);
+            });
         });
     }
 
+    private Result testOne(File file) {
+        try {
+            Site site = PySourceManager.site(file);
+            Spider spider = BaseLoader.get().getSpider(site.getKey(), site.getApi(), "", "");
+            String home = spider.homeContent(true);
+            return parseResult(file.getName(), home);
+        } catch (Throwable e) {
+            return new Result(file.getName(), false, App.get().getString(R.string.py_source_test_fail_detail, reason(e)));
+        }
+    }
+
+    private Result parseResult(String name, String home) {
+        String text = home == null ? "" : home.trim();
+        try {
+            JSONObject object = new JSONObject(text);
+            JSONArray classes = object.optJSONArray("class");
+            JSONArray videos = object.optJSONArray("list");
+            int c = classes == null ? 0 : classes.length();
+            int v = videos == null ? 0 : videos.length();
+            return new Result(name, true, App.get().getString(R.string.py_source_test_ok_detail, c, v));
+        } catch (Exception e) {
+            return new Result(name, true, App.get().getString(R.string.py_source_test_ok_raw, summarize(text)));
+        }
+    }
+
+    /** 把异常翻译成人能看懂的原因：优先 Python 侧报错，其次根因 message。 */
+    private static String reason(Throwable e) {
+        String message = Notify.getError(e);
+        if (TextUtils.isEmpty(message)) {
+            Throwable root = e;
+            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+            message = TextUtils.isEmpty(root.getMessage()) ? root.toString() : root.getMessage();
+        }
+        message = message.replace('\n', ' ').replace('\r', ' ').trim();
+        return message.length() > 300 ? message.substring(0, 300) + "…" : message;
+    }
+
     private static String summarize(String text) {
-        if (text == null) return "null";
-        String value = text.trim();
-        return value.length() > 200 ? value.substring(0, 200) + "…" : value;
+        String value = text.replace('\n', ' ').replace('\r', ' ').trim();
+        if (value.isEmpty()) return "null";
+        return value.length() > 120 ? value.substring(0, 120) + "…" : value;
+    }
+
+    private void showReport(List<Result> list) {
+        StringBuilder builder = new StringBuilder();
+        for (Result result : list) {
+            if (builder.length() > 0) builder.append('\n');
+            builder.append(result.name).append(" — ").append(result.detail);
+        }
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.py_source_test_report_title)
+                .setMessage(builder.toString())
+                .setPositiveButton(R.string.dialog_positive, null)
+                .create()
+                .show();
     }
 
     private void confirmRemove(File file) {
@@ -145,5 +239,57 @@ public class PySourceDialog extends DialogFragment {
                 .setNegativeButton(R.string.dialog_negative, null)
                 .create()
                 .show();
+    }
+
+    private static final class Result {
+
+        private final String name;
+        private final boolean ok;
+        private final String detail;
+
+        private Result(String name, boolean ok, String detail) {
+            this.name = name;
+            this.ok = ok;
+            this.detail = detail;
+        }
+    }
+
+    private class FileAdapter extends BaseAdapter {
+
+        @Override
+        public int getCount() {
+            return files.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return files.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            ItemPySourceBinding item = convertView != null ? (ItemPySourceBinding) convertView.getTag(R.id.name) : null;
+            if (item == null) {
+                item = ItemPySourceBinding.inflate(LayoutInflater.from(requireActivity()), parent, false);
+                item.getRoot().setTag(R.id.name, item);
+            }
+            File file = files.get(position);
+            item.name.setText(file.getName());
+            Result result = results.get(file.getName());
+            if (result == null) {
+                item.status.setVisibility(View.GONE);
+            } else {
+                item.status.setVisibility(View.VISIBLE);
+                item.status.setText(result.ok ? R.string.py_source_status_ok : R.string.py_source_status_fail);
+                item.status.setTextColor(getResources().getColor(result.ok ? R.color.py_status_ok : R.color.py_status_fail, requireActivity().getTheme()));
+            }
+            item.remove.setOnClickListener(view -> confirmRemove(file));
+            return item.getRoot();
+        }
     }
 }

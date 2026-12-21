@@ -12,14 +12,14 @@
 
     <!-- History page -->
     <string name="history_title">Watch history</string>
-    <string name="history_clear">Clear all</string>
+    <string name="history_clear">Clear</string>
     <string name="history_clear_title">Clear all history?</string>
     <string name="history_clear_message">All watch records will be deleted.</string>
     <string name="history_cleared">History cleared</string>
     <string name="history_empty">No history</string>
 
-    <string name="history_clear_again">Clear all (tap again)</string>
-    <string name="history_delete_mode">Delete mode: tap a card to delete it, tap "Clear all" again to clear everything</string>
+    <string name="history_clear_again">Clear again</string>
+    <string name="history_delete_mode">Delete mode: tap a card to delete it, tap "Clear" again to clear all</string>
 
     <!-- Collect -->
     <string name="collect_result">Search results for <xliff:g name="name">%s</xliff:g></string>
