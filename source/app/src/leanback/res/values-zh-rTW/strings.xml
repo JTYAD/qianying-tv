@@ -12,7 +12,7 @@
 
     <!-- History page -->
     <string name="history_title">觀看歷史</string>
-    <string name="history_clear">一鍵清空</string>
+    <string name="history_clear">清空</string>
     <string name="history_clear_title">清空全部歷史？</string>
     <string name="history_clear_message">所有觀看紀錄將會被刪除。</string>
     <string name="history_cleared">歷史已清空</string>

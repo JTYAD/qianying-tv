@@ -66,7 +66,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     private FragmentSettingBinding mBinding;
     private String[] size;
     private PySourceDialog pyDialog;
-    private final ActivityResultLauncher<Intent> pyLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> FileChooser.getUri(result, this::onPyPicked));
+    private final ActivityResultLauncher<Intent> pyLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> FileChooser.getUris(result, this::onPyPicked));
 
     public static SettingFragment newInstance() {
         return new SettingFragment();
@@ -271,26 +271,36 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         pyDialog.show(this);
     }
 
-    /** 对话框里点了「导入 PY 文件」：由本 Fragment 发起文件选择（结果不会因对话框重建而丢）。 */
+    /** 对话框里点了「导入 PY」：由本 Fragment 发起文件选择（可多选）。 */
     private void importPy() {
-        FileChooser.from(pyLauncher).show(new String[]{"text/x-python", "text/plain", "application/octet-stream", "*/*"});
+        FileChooser.from(pyLauncher).showMultiple("text/x-python", new String[]{"text/x-python", "text/plain", "application/octet-stream", "*/*"});
     }
 
-    private void onPyPicked(Uri uri) {
-        if (uri == null) return;
+    private void onPyPicked(java.util.List<Uri> uris) {
+        if (uris == null || uris.isEmpty()) return;
         com.github.catvod.utils.Task.execute(() -> {
-            try {
-                java.io.File file = PySourceManager.importUri(uri);
-                PySourceManager.apply();
-                String name = file.getName();
-                App.post(() -> {
-                    Notify.show(getString(R.string.py_source_import_ok, name));
-                    if (pyDialog != null && pyDialog.isAdded()) pyDialog.refresh();
-                    mBinding.pySourceText.setText(String.valueOf(PySourceManager.list().size()));
-                });
-            } catch (Exception e) {
-                App.post(() -> Notify.show(getString(R.string.py_source_import_fail, e.getMessage() == null ? e.toString() : e.getMessage())));
+            int ok = 0;
+            String last = "";
+            String error = null;
+            for (Uri uri : uris) {
+                try {
+                    java.io.File file = PySourceManager.importUri(uri);
+                    last = file.getName();
+                    ok++;
+                } catch (Exception e) {
+                    error = e.getMessage() == null ? e.toString() : e.getMessage();
+                }
             }
+            PySourceManager.apply();
+            final int count = ok;
+            final String lastName = last;
+            final String lastError = error;
+            App.post(() -> {
+                if (count > 0) Notify.show(count == 1 ? getString(R.string.py_source_import_ok, lastName) : getString(R.string.py_source_import_multi_ok, count));
+                else if (lastError != null) Notify.show(getString(R.string.py_source_import_fail, lastError));
+                if (pyDialog != null && pyDialog.isAdded()) pyDialog.refresh();
+                mBinding.pySourceText.setText(String.valueOf(PySourceManager.list().size()));
+            });
         });
     }
 

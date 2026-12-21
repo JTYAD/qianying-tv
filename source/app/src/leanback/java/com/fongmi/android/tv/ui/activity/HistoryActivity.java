@@ -70,7 +70,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapter.OnCl
         }
         if (!mAdapter.isDelete()) {
             mAdapter.setDelete(true);
-            mBinding.clear.setText(R.string.history_clear_again);
             Notify.show(R.string.history_delete_mode);
             return;
         }
@@ -85,7 +84,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapter.OnCl
     private void clearAll() {
         History.clear(VodConfig.getCid());
         mAdapter.setDelete(false);
-        mBinding.clear.setText(R.string.history_clear);
         mAdapter.setItems(History.get());
         mBinding.progressLayout.showContent(true, mAdapter.getItemCount());
         RefreshEvent.history();
@@ -128,7 +126,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapter.OnCl
         mAdapter.remove(item.delete(), () -> {
             boolean empty = mAdapter.getItemCount() == 0;
             if (empty) mAdapter.setDelete(false);
-            if (empty) mBinding.clear.setText(R.string.history_clear);
             mBinding.progressLayout.showContent(true, mAdapter.getItemCount());
         });
     }
@@ -136,7 +133,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapter.OnCl
     @Override
     public boolean onLongClick() {
         mAdapter.setDelete(!mAdapter.isDelete());
-        mBinding.clear.setText(mAdapter.isDelete() ? R.string.history_clear_again : R.string.history_clear);
         return true;
     }
 
@@ -144,7 +140,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapter.OnCl
     protected void onBackInvoked() {
         if (mAdapter.isDelete()) {
             mAdapter.setDelete(false);
-            mBinding.clear.setText(R.string.history_clear);
         } else {
             super.onBackInvoked();
         }

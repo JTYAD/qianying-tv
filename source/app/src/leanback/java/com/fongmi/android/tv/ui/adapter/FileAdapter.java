@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -11,12 +12,16 @@ import com.fongmi.android.tv.databinding.AdapterFileBinding;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
 
     private final OnClickListener mListener;
     private final List<File> mItems;
+    private final Set<File> selected = new LinkedHashSet<>();
+    private boolean multiple;
 
     public FileAdapter(OnClickListener listener) {
         mListener = listener;
@@ -27,6 +32,27 @@ public class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
         mItems.clear();
         mItems.addAll(items);
         notifyDataSetChanged();
+    }
+
+    /** 多选模式（导入 PY 时可一次选多个文件）。 */
+    public void setMultiple(boolean multiple) {
+        this.multiple = multiple;
+        if (!multiple) selected.clear();
+        notifyDataSetChanged();
+    }
+
+    public boolean isMultiple() {
+        return multiple;
+    }
+
+    public List<File> getSelected() {
+        return new ArrayList<>(selected);
+    }
+
+    public void toggle(File file) {
+        if (!selected.remove(file)) selected.add(file);
+        int index = mItems.indexOf(file);
+        if (index >= 0) notifyItemChanged(index);
     }
 
     @Override
@@ -46,6 +72,11 @@ public class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
         holder.binding.name.setText(file.getName());
         holder.binding.image.setImageResource(file.isDirectory() ? R.drawable.ic_folder : R.drawable.ic_file);
         holder.binding.getRoot().setOnClickListener(v -> mListener.onItemClick(file));
+        boolean showCheck = multiple && !file.isDirectory();
+        boolean checked = showCheck && selected.contains(file);
+        holder.binding.check.setVisibility(showCheck ? View.VISIBLE : View.GONE);
+        holder.binding.check.setAlpha(checked ? 1f : 0.25f);
+        holder.binding.getRoot().setSelected(checked);
     }
 
     public interface OnClickListener {
