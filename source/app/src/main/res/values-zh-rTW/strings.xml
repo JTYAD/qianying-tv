@@ -303,6 +303,8 @@
     <string name="py_source_status_ok">成功</string>
     <string name="py_source_status_fail">失敗</string>
     <string name="py_source_select_none">沒有選取檔案</string>
+    <string name="py_source_drag_hint">上下拖曳可排序</string>
+    <string name="py_source_drag_tip">長按項目拖曳即可自由排序</string>
     <string name="menu_select_file">選擇 PY 檔案（可多選）</string>
     <string name="setting_danmaku">彈幕設定</string>
     <string name="setting_incognito">無痕模式</string>

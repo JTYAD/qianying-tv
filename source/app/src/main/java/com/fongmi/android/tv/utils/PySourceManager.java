@@ -7,6 +7,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.bean.Site;
 import com.github.catvod.utils.Crypto;
 import com.github.catvod.utils.Path;
+import com.github.catvod.utils.Prefers;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,6 +24,7 @@ public class PySourceManager {
 
     public static final String KEY_PREFIX = "pylocal_";
     private static final String EXT = ".py";
+    private static final String PREF_ORDER = "py_source_order";
     private static List<Site> cache;
     private static long cacheStamp = -1;
 
@@ -43,7 +45,36 @@ public class PySourceManager {
 
     public static List<File> list() {
         syncVisible();
-        return files(dir());
+        return applyOrder(files(dir()));
+    }
+
+    /** 按用户拖出来的顺序排（Prefers 里存文件名列表），没记录过的追加在后面。 */
+    private static List<File> applyOrder(List<File> items) {
+        String saved = Prefers.getString(PREF_ORDER);
+        if (TextUtils.isEmpty(saved)) return items;
+        List<String> order = new ArrayList<>(Arrays.asList(saved.split("\n")));
+        List<File> sorted = new ArrayList<>();
+        for (String name : order) {
+            for (File file : items) {
+                if (file.getName().equals(name)) {
+                    sorted.add(file);
+                    break;
+                }
+            }
+        }
+        for (File file : items) if (!sorted.contains(file)) sorted.add(file);
+        return sorted;
+    }
+
+    /** 保存拖拽后的顺序（只在文件列表层面记录，不改文件名，站点 key 不受影响）。 */
+    public static void saveOrder(List<File> items) {
+        StringBuilder builder = new StringBuilder();
+        for (File file : items) {
+            if (builder.length() > 0) builder.append('\n');
+            builder.append(file.getName());
+        }
+        Prefers.put(PREF_ORDER, builder.toString());
+        invalidate();
     }
 
     private static List<File> files(File dir) {

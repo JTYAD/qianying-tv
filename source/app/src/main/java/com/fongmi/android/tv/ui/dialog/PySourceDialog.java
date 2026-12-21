@@ -1,18 +1,25 @@
 package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.BaseAdapter;
+import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
@@ -37,6 +44,7 @@ import java.util.Map;
 
 /**
  * PY 资源管理：列出已导入的 .py、移除、导入、以及「检测解析」全部 PY 源。
+ * 列表支持长按拖动排序（ItemTouchHelper），顺序存 Prefers。
  * 文件选择交给宿主（SettingFragment / SettingActivity）的 ActivityResultLauncher——
  * 对话框本身可能因点击而重建，放在这里会丢结果。
  */
@@ -73,23 +81,36 @@ public class PySourceDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         binding = DialogPySourceBinding.inflate(LayoutInflater.from(requireActivity()));
-        adapter = new FileAdapter();
-        binding.list.setAdapter(adapter);
+        binding.list.setLayoutManager(new LinearLayoutManager(requireActivity()));
+        binding.list.setAdapter(adapter = new FileAdapter());
+        binding.list.setHasFixedSize(false);
+        new ItemTouchHelper(new DragCallback()).attachToRecyclerView(binding.list);
         binding.importPy.setOnClickListener(view -> {
             if (listener != null) listener.onImportRequest();
         });
         binding.testPy.setOnClickListener(view -> testAll());
         refresh();
         return new MaterialAlertDialogBuilder(requireActivity())
-                .setTitle(R.string.py_source_title)
                 .setView(binding.getRoot())
-                .setNegativeButton(R.string.dialog_negative, null)
                 .create();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        Dialog dialog = getDialog();
+        if (dialog == null) return;
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        // 背景透明 + 去掉默认内边距，对话框本体由 shape_py_dialog_bg 的磨砂半透底负责
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(24);
     }
 
     /** 宿主导入/移除后调用，刷新列表内容。 */
     public void refresh() {
-        files = PySourceManager.list();
+        files = new ArrayList<>(PySourceManager.list());
         results.keySet().retainAll(names(files));
         if (binding == null) return;
         adapter.notifyDataSetChanged();
@@ -103,9 +124,9 @@ public class PySourceDialog extends DialogFragment {
         return list;
     }
 
-    /** ListView 放在 setView 里默认高度 0，按条数给它一个可见高度。 */
+    /** RecyclerView 在对话框里的高度上限：最多显示 5 行，多了内部滚动。 */
     private void resizeList() {
-        int row = (int) (getResources().getDisplayMetrics().density * 56);
+        int row = (int) (getResources().getDisplayMetrics().density * 64);
         int height = Math.min(files.size(), 5) * row;
         ViewGroup.LayoutParams params = binding.list.getLayoutParams();
         if (params != null && params.height != height) {
@@ -113,6 +134,7 @@ public class PySourceDialog extends DialogFragment {
             binding.list.setLayoutParams(params);
         }
         binding.list.setVisibility(files.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.hint.setVisibility(files.size() > 1 ? View.VISIBLE : View.GONE);
     }
 
     private void updateSummary() {
@@ -241,6 +263,53 @@ public class PySourceDialog extends DialogFragment {
                 .show();
     }
 
+    /** 长按拖动排序：只交换列表位置，松手时把新顺序写进 Prefers。 */
+    private class DragCallback extends ItemTouchHelper.Callback {
+
+        @Override
+        public boolean isLongPressDragEnabled() {
+            return true;
+        }
+
+        @Override
+        public boolean isItemViewSwipeEnabled() {
+            return false;
+        }
+
+        @Override
+        public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+            return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
+        }
+
+        @Override
+        public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder source, @NonNull RecyclerView.ViewHolder target) {
+            int from = source.getBindingAdapterPosition();
+            int to = target.getBindingAdapterPosition();
+            if (from < 0 || to < 0 || from >= files.size() || to >= files.size()) return false;
+            files.add(to, files.remove(from));
+            adapter.notifyItemMoved(from, to);
+            return true;
+        }
+
+        @Override
+        public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+        }
+
+        @Override
+        public void onSelectedChanged(@Nullable RecyclerView.ViewHolder viewHolder, int actionState) {
+            super.onSelectedChanged(viewHolder, actionState);
+            if (viewHolder != null) viewHolder.itemView.setSelected(true);
+        }
+
+        @Override
+        public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+            super.clearView(recyclerView, viewHolder);
+            viewHolder.itemView.setSelected(false);
+            PySourceManager.saveOrder(files);
+            PySourceManager.apply();
+        }
+    }
+
     private static final class Result {
 
         private final String name;
@@ -254,42 +323,42 @@ public class PySourceDialog extends DialogFragment {
         }
     }
 
-    private class FileAdapter extends BaseAdapter {
+    private class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new ViewHolder(ItemPySourceBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        }
 
         @Override
-        public int getCount() {
+        public int getItemCount() {
             return files.size();
         }
 
         @Override
-        public Object getItem(int position) {
-            return files.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
-            ItemPySourceBinding item = convertView != null ? (ItemPySourceBinding) convertView.getTag(R.id.name) : null;
-            if (item == null) {
-                item = ItemPySourceBinding.inflate(LayoutInflater.from(requireActivity()), parent, false);
-                item.getRoot().setTag(R.id.name, item);
-            }
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             File file = files.get(position);
-            item.name.setText(file.getName());
+            holder.binding.name.setText(file.getName());
             Result result = results.get(file.getName());
             if (result == null) {
-                item.status.setVisibility(View.GONE);
+                holder.binding.status.setVisibility(View.GONE);
             } else {
-                item.status.setVisibility(View.VISIBLE);
-                item.status.setText(result.ok ? R.string.py_source_status_ok : R.string.py_source_status_fail);
-                item.status.setTextColor(getResources().getColor(result.ok ? R.color.py_status_ok : R.color.py_status_fail, requireActivity().getTheme()));
+                holder.binding.status.setVisibility(View.VISIBLE);
+                holder.binding.status.setText(result.ok ? R.string.py_source_status_ok : R.string.py_source_status_fail);
+                holder.binding.status.setTextColor(getResources().getColor(result.ok ? R.color.py_status_ok : R.color.py_status_fail, requireActivity().getTheme()));
             }
-            item.remove.setOnClickListener(view -> confirmRemove(file));
-            return item.getRoot();
+            holder.binding.remove.setOnClickListener(view -> confirmRemove(file));
+        }
+
+        class ViewHolder extends RecyclerView.ViewHolder {
+
+            private final ItemPySourceBinding binding;
+
+            ViewHolder(@NonNull ItemPySourceBinding binding) {
+                super(binding.getRoot());
+                this.binding = binding;
+            }
         }
     }
 }
