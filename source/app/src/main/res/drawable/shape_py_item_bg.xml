@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 拖动中（被选中）时高亮，磨砂感更明显 -->
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <solid android:color="@color/white_15" />
+            <stroke android:width="1dp" android:color="@color/white_40" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <solid android:color="@color/white_05" />
+            <stroke android:width="1dp" android:color="@color/white_15" />
+        </shape>
+    </item>
+
+</selector>
