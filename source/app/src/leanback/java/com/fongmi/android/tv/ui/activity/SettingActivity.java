@@ -56,7 +56,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SettingActivity extends BaseActivity implements ConfigListener, SiteListener, LiveListener, DohDialog.Listener {
+public class SettingActivity extends BaseActivity implements ConfigListener, SiteListener, LiveListener, DohDialog.Listener, AppIconDialog.Listener {
 
     private ActivitySettingBinding mBinding;
     private String[] size;
@@ -99,6 +99,11 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
         mBinding.pySourceText.setText(String.valueOf(PySourceManager.list().size()));
         mBinding.appIconText.setText(AppIconDialog.name(this, Setting.getIconStyle()));
+    }
+
+    @Override
+    public void onIconChanged(int style) {
+        mBinding.appIconText.setText(AppIconDialog.name(this, style));
     }
 
     private void setCacheText() {

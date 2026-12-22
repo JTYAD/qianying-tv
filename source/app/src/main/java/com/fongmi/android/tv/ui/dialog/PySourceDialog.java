@@ -62,6 +62,8 @@ public class PySourceDialog extends DialogFragment {
     private List<File> files = new ArrayList<>();
     private final Map<String, Result> results = new LinkedHashMap<>();
     private boolean testing;
+    /** 遥控器移动模式：按 OK 选中某条后，上下键把它和相邻项换位，再按 OK 结束。 */
+    private int movingIndex = -1;
 
     public static PySourceDialog create(Listener listener) {
         PySourceDialog dialog = new PySourceDialog();
@@ -95,6 +97,53 @@ public class PySourceDialog extends DialogFragment {
                 .create();
     }
 
+    /** 遥控器上下键 / OK 键：没有选中项时上下键走正常焦点，选中后上下键换位、OK 结束。 */
+    private boolean handleMoveKey(int keyCode) {
+        if (movingIndex < 0 || movingIndex >= files.size()) return false;
+        if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP) return moveBy(-1);
+        if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) return moveBy(1);
+        if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            finishMove();
+            return true;
+        }
+        return false;
+    }
+
+    private boolean moveBy(int delta) {
+        int target = movingIndex + delta;
+        if (target < 0 || target >= files.size()) return true;
+        files.add(target, files.remove(movingIndex));
+        adapter.notifyItemMoved(movingIndex, target);
+        movingIndex = target;
+        adapter.setMoving(movingIndex);
+        binding.list.scrollToPosition(target);
+        return true;
+    }
+
+    /** 结束遥控器移动模式：保存顺序并刷新站点。 */
+    private void finishMove() {
+        int index = movingIndex;
+        movingIndex = -1;
+        adapter.setMoving(-1);
+        PySourceManager.saveOrder(files);
+        PySourceManager.apply();
+        binding.hint.setText(R.string.py_source_drag_hint);
+        if (index >= 0 && index < adapter.getItemCount()) adapter.notifyItemChanged(index);
+        Notify.show(R.string.py_source_move_done);
+    }
+
+    /** 按 OK 选中某条进入移动模式（再按 OK 取消）。 */
+    private void toggleMove(int position) {
+        if (position < 0 || position >= files.size()) return;
+        if (movingIndex == position) {
+            finishMove();
+            return;
+        }
+        movingIndex = position;
+        adapter.setMoving(position);
+        binding.hint.setText(R.string.py_source_move_tip);
+    }
+
     @Override
     public void onStart() {
         super.onStart();
@@ -106,6 +155,7 @@ public class PySourceDialog extends DialogFragment {
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(24);
+        dialog.setOnKeyListener((d, keyCode, event) -> event.getAction() == android.view.KeyEvent.ACTION_DOWN && handleMoveKey(keyCode));
     }
 
     /** 宿主导入/移除后调用，刷新列表内容。 */
@@ -336,6 +386,14 @@ public class PySourceDialog extends DialogFragment {
             return files.size();
         }
 
+        /** 标记当前正在用遥控器移动的那一项（高亮）。只刷新受影响的两项，避免焦点丢失。 */
+        void setMoving(int index) {
+            int old = movingIndex;
+            movingIndex = index;
+            if (old >= 0 && old < files.size()) notifyItemChanged(old);
+            if (index >= 0 && index < files.size() && index != old) notifyItemChanged(index);
+        }
+
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             File file = files.get(position);
@@ -348,6 +406,25 @@ public class PySourceDialog extends DialogFragment {
                 holder.binding.status.setText(result.ok ? R.string.py_source_status_ok : R.string.py_source_status_fail);
                 holder.binding.status.setTextColor(getResources().getColor(result.ok ? R.color.py_status_ok : R.color.py_status_fail, requireActivity().getTheme()));
             }
+            holder.binding.getRoot().setSelected(position == movingIndex);
+            // 触摸模式下点条目什么都不做（长按拖动即可排序）；遥控器模式下点（OK 键）进入/退出移动模式
+            holder.binding.getRoot().setOnClickListener(view -> {
+                if (view.isInTouchMode()) return;
+                toggleMove(holder.getBindingAdapterPosition());
+            });
+            holder.binding.getRoot().setOnKeyListener((view, keyCode, event) -> {
+                if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                    // 移动模式下 OK 结束移动；否则选中这条进入移动模式
+                    if (movingIndex >= 0) {
+                        finishMove();
+                    } else {
+                        toggleMove(holder.getBindingAdapterPosition());
+                    }
+                    return true;
+                }
+                return handleMoveKey(keyCode);
+            });
             holder.binding.remove.setOnClickListener(view -> confirmRemove(file));
         }
 

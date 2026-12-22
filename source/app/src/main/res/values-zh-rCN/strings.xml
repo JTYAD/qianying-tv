@@ -305,6 +305,8 @@
     <string name="py_source_select_none">没有选中文件</string>
     <string name="py_source_drag_hint">上下拖动可排序</string>
     <string name="py_source_drag_tip">长按条目拖动即可自由排序</string>
+    <string name="py_source_move_tip">按上下键移动位置，再按 OK 完成</string>
+    <string name="py_source_move_done">顺序已保存</string>
     <string name="menu_select_file">选择 PY 文件（可多选）</string>
     <string name="setting_danmaku">弹幕设置</string>
     <string name="setting_incognito">无痕模式</string>
