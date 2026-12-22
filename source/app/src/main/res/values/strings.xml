@@ -306,6 +306,8 @@
     <string name="py_source_select_none">No file selected</string>
     <string name="py_source_drag_hint">Drag items to reorder</string>
     <string name="py_source_drag_tip">Long-press an item and drag to sort</string>
+    <string name="py_source_move_tip">Move with Up/Down, press OK to finish</string>
+    <string name="py_source_move_done">Order saved</string>
     <string name="menu_select_file">Select PY files</string>
     <string name="setting_danmaku">Danmaku setting</string>
     <string name="setting_incognito">Incognito mode</string>

@@ -56,7 +56,7 @@ public class AppIconDialog extends DialogFragment {
             Setting.putIconStyle(position);
             AppIconSwitcher.apply(position);
             Notify.show(getString(R.string.icon_style_applied, name(requireContext(), position)));
-            if (getParentFragment() instanceof Listener listener) listener.onIconChanged(position);
+            notifyChanged(position);
             dismiss();
         });
         return new MaterialAlertDialogBuilder(requireActivity())
@@ -64,6 +64,12 @@ public class AppIconDialog extends DialogFragment {
                 .setView(list)
                 .setNegativeButton(R.string.dialog_negative, null)
                 .create();
+    }
+
+    /** 通知宿主（Fragment 或 Activity）图标已切换。 */
+    private void notifyChanged(int style) {
+        if (getParentFragment() instanceof Listener listener) listener.onIconChanged(style);
+        else if (requireActivity() instanceof Listener listener) listener.onIconChanged(style);
     }
 
     private class IconAdapter extends BaseAdapter {
