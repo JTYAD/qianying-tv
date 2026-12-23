@@ -63,6 +63,8 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     private ActivitySettingBinding mBinding;
     private String[] size;
     private PySourceDialog pyDialog;
+    /** 当前对话框是哪个分组：false 普通组，true 隐私分组。 */
+    private boolean pyPrivate;
     private final ActivityResultLauncher<Intent> pyLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> FileChooser.getUris(result, this::onPyPicked));
 
     public static void start(Activity activity) {
@@ -128,6 +130,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.player.setOnClickListener(this::onPlayer);
         mBinding.pySource.setOnClickListener(view -> onPySource());
+        mBinding.pySource.setOnLongClickListener(view -> onPySourceLongClick());
         mBinding.appIcon.setOnClickListener(view -> AppIconDialog.show(this));
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
@@ -153,7 +156,18 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     }
 
     private void onPySource() {
-        pyDialog = PySourceDialog.create(this::importPy);
+        openPyDialog(false);
+    }
+
+    /** 长按设置页的「PY 资源管理」→ 进入 PY 隐私分组。 */
+    private boolean onPySourceLongClick() {
+        openPyDialog(true);
+        return true;
+    }
+
+    private void openPyDialog(boolean privateGroup) {
+        pyPrivate = privateGroup;
+        pyDialog = PySourceDialog.create(this::importPy, privateGroup);
         pyDialog.show(this);
     }
 
@@ -164,13 +178,14 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
 
     private void onPyPicked(java.util.List<Uri> uris) {
         if (uris == null || uris.isEmpty()) return;
+        final boolean privateGroup = pyPrivate;
         Task.execute(() -> {
             int ok = 0;
             String last = "";
             String error = null;
             for (Uri uri : uris) {
                 try {
-                    File file = PySourceManager.importUri(uri);
+                    File file = PySourceManager.importUri(uri, privateGroup);
                     last = file.getName();
                     ok++;
                 } catch (Exception e) {
@@ -182,10 +197,10 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
             final String lastName = last;
             final String lastError = error;
             App.post(() -> {
-                if (count > 0) Notify.show(count == 1 ? getString(R.string.py_source_import_ok, lastName) : getString(R.string.py_source_import_multi_ok, count));
-                else if (lastError != null) Notify.show(getString(R.string.py_source_import_fail, lastError));
+                if (count > 0) Notify.show(count == 1 ? ResUtil.getString(R.string.py_source_import_ok, lastName) : ResUtil.getString(R.string.py_source_import_multi_ok, count));
+                else if (lastError != null) Notify.show(ResUtil.getString(R.string.py_source_import_fail, lastError));
                 if (pyDialog != null && pyDialog.isAdded()) pyDialog.refresh();
-                mBinding.pySourceText.setText(String.valueOf(PySourceManager.list().size()));
+                if (mBinding != null) mBinding.pySourceText.setText(String.valueOf(PySourceManager.list().size()));
             });
         });
     }
@@ -284,6 +299,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     }
 
     private void onVersion(View view) {
+        com.fongmi.android.tv.VersionUpdater.get().check(this);
     }
 
     private void setWallDefault(View view) {
