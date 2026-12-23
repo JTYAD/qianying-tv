@@ -28,7 +28,7 @@ npm start
 
 ## GitHub Pages
 
-網站原始碼位於 `FongMi/TV` 的 `website/`，正式網址為 [影視TV 使用與開發指南](https://fongmi.github.io/TV/)。不需要另外建立網站儲存庫。
+網站原始碼位於上游專案的 `website/`，正式網址為 [影視TV 使用與開發指南](https://fongmi.github.io/TV/)。不需要另外建立網站儲存庫。
 
 1. 在 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。
 2. 將 `website/` 或 `.github/workflows/pages.yml` 的更新推送至 `fongmi`，或在 Actions 手動執行 **Publish website to GitHub Pages**。
