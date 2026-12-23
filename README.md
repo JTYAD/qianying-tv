@@ -3,7 +3,7 @@
 基于 FongMi/TV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
 - 当前版本：**1.1.7**（versionCode 1117）
-- 应用包名：`com.fongmi.android.tv`
+- 应用包名：`com.Qianying.android.tv`
 
 ## 目录
 
