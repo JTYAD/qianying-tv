@@ -802,4 +802,5 @@
     <string name="danmaku_loading">Loading danmaku…</string>
     <string name="danmaku_loaded">Danmaku loaded: %1$d</string>
     <string name="danmaku_not_found">No danmaku source for this video</string>
+    <string name="danmaku_seek_desc">Drag the heart to adjust</string>
 </resources>

@@ -23,10 +23,9 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 /**
- * 弹幕来源查询：支持
- *  - 搜索接口（GET/POST，返回 [{name,url}]）—— 沿用站点文档里的约定
- *  - 弹弹Play v2（弹弹play 的 /api/v2/search/episodes + /api/v2/comment）
- *  - LogVar 兼容（https://api.logvar.com 风格的搜索/弹幕接口）
+ * 弹幕来源查询（内置自动策略，界面不再提供类型选择）：
+ *  - 优先用搜索接口（GET/POST，返回 [{name,url}]，用户可在设置里填）
+ *  - 拿不到结果时自动回落弹弹Play v2（/api/v2/search/episodes + /api/v2/comment）
  */
 public final class DanmakuApi {
 
@@ -36,15 +35,28 @@ public final class DanmakuApi {
     private DanmakuApi() {
     }
 
-    /** 按配置好的服务类型搜索弹幕来源。返回的 Danmaku 里 name 是名称、url 是弹幕文件地址。 */
+    /**
+     * 搜索弹幕来源：不再让用户选服务类型。
+     * 顺序：先用用户填的搜索接口（或配置里的 danmaku），拿不到结果就自动回落到内置的弹弹Play v2。
+     * 返回的 Danmaku 里 name 是名称、url 是弹幕文件地址。
+     */
     public static List<Danmaku> search(String name, String episode) throws IOException {
         if (TextUtils.isEmpty(name)) return new ArrayList<>();
-        int service = DanmakuSetting.getService();
-        if (service == DanmakuSetting.SERVICE_DANDANPLAY) return searchDandan(name, episode);
-        if (service == DanmakuSetting.SERVICE_LOGVAR) return searchLogvar(name, episode);
+        List<Danmaku> items = new ArrayList<>();
         String api = resolveApi();
-        if (TextUtils.isEmpty(api)) return new ArrayList<>();
-        return searchGeneric(api, name, episode);
+        if (!TextUtils.isEmpty(api)) {
+            try {
+                items.addAll(searchGeneric(api, name, episode));
+            } catch (Exception ignored) {
+            }
+        }
+        if (items.isEmpty()) {
+            try {
+                items.addAll(searchDandan(name, episode));
+            } catch (Exception ignored) {
+            }
+        }
+        return items;
     }
 
     private static String resolveApi() {
@@ -129,14 +141,6 @@ public final class DanmakuApi {
             }
         }
         return items;
-    }
-
-    /** LogVar 兼容服务（搜索接口返回与通用接口相同的 [{name,url}] 结构）。 */
-    private static List<Danmaku> searchLogvar(String name, String episode) throws IOException {
-        String base = DanmakuSetting.getApi();
-        if (TextUtils.isEmpty(base)) base = "https://api.logvar.com/api/v1/search";
-        if (!base.contains("{name}")) base = base + (base.contains("?") ? "&" : "?") + "name={name}&episode={episode}";
-        return searchGeneric(base, name, episode);
     }
 
     /** 下载并解析弹幕内容（支持 dandanplay://episodeId 与 http）。 */

@@ -147,9 +147,9 @@ public final class DanmakuSettingDialog extends DialogFragment {
         bindSliders();
         bindFps();
         bindFollowSpeed();
-        bindService();
         bindApi();
         bindName();
+        refreshAll();
     }
 
     private void bindReset() {
@@ -164,19 +164,18 @@ public final class DanmakuSettingDialog extends DialogFragment {
         binding.enableSwitch.setChecked(DanmakuSetting.isEnabled());
         binding.colorModeText.setText(DanmakuSetting.colorModeName());
         bindColors();
-        binding.textSizeSlider.setValue(DanmakuSetting.getTextSize());
+        binding.textSizeSeek.setValue(DanmakuSetting.getTextSize());
         binding.textSizeValue.setText(String.valueOf(DanmakuSetting.getTextSize()));
-        binding.lineSpacingSlider.setValue(DanmakuSetting.getLineSpacing());
+        binding.lineSpacingSeek.setValue(DanmakuSetting.getLineSpacing());
         binding.lineSpacingValue.setText(String.format("%.1f", DanmakuSetting.getLineSpacing()));
-        binding.alphaSlider.setValue(DanmakuSetting.getAlpha());
+        binding.alphaSeek.setValue(DanmakuSetting.getAlpha());
         binding.alphaValue.setText(DanmakuSetting.getAlpha() + "%");
-        binding.speedSlider.setValue(DanmakuSetting.getSpeed());
+        binding.speedSeek.setValue(DanmakuSetting.getSpeed());
         binding.speedValue.setText(String.format("%.1fx", DanmakuSetting.getSpeed()));
-        binding.areaSlider.setValue(DanmakuSetting.getArea());
+        binding.areaSeek.setValue(DanmakuSetting.getArea());
         binding.areaValue.setText(DanmakuSetting.getArea() + "%");
         binding.fpsValue.setText(DanmakuSetting.getFps() + " ▼");
         binding.followSwitch.setChecked(DanmakuSetting.isFollowSpeed());
-        binding.serviceRow.setText(DanmakuSetting.serviceName(DanmakuSetting.getService()));
         binding.apiRow.setText(DanmakuSetting.getApi().isEmpty() ? getString(R.string.danmaku_api_hint) : DanmakuSetting.getApi());
         binding.nameRow.setText(DanmakuSetting.getName().isEmpty() ? getString(R.string.danmaku_name_hint) : DanmakuSetting.getName());
     }
@@ -231,41 +230,37 @@ public final class DanmakuSettingDialog extends DialogFragment {
     }
 
     private void bindSliders() {
-        binding.textSizeSlider.setValue(DanmakuSetting.getTextSize());
-        binding.textSizeValue.setText(String.valueOf(DanmakuSetting.getTextSize()));
-        binding.textSizeSlider.addOnChangeListener((slider, value, fromUser) -> {
+        bindSeek(binding.textSizeSeek, 10, 40, 1, DanmakuSetting.getTextSize(), value -> {
             DanmakuSetting.putTextSize(Math.round(value));
             binding.textSizeValue.setText(String.valueOf(Math.round(value)));
             notifyChanged();
         });
-        binding.lineSpacingSlider.setValue(DanmakuSetting.getLineSpacing());
-        binding.lineSpacingValue.setText(String.format("%.1f", DanmakuSetting.getLineSpacing()));
-        binding.lineSpacingSlider.addOnChangeListener((slider, value, fromUser) -> {
+        bindSeek(binding.lineSpacingSeek, 0.8f, 2.0f, 0.1f, DanmakuSetting.getLineSpacing(), value -> {
             DanmakuSetting.putLineSpacing(value);
             binding.lineSpacingValue.setText(String.format("%.1f", value));
             notifyChanged();
         });
-        binding.alphaSlider.setValue(DanmakuSetting.getAlpha());
-        binding.alphaValue.setText(DanmakuSetting.getAlpha() + "%");
-        binding.alphaSlider.addOnChangeListener((slider, value, fromUser) -> {
+        bindSeek(binding.alphaSeek, 10, 100, 5, DanmakuSetting.getAlpha(), value -> {
             DanmakuSetting.putAlpha(Math.round(value));
             binding.alphaValue.setText(Math.round(value) + "%");
             notifyChanged();
         });
-        binding.speedSlider.setValue(DanmakuSetting.getSpeed());
-        binding.speedValue.setText(String.format("%.1fx", DanmakuSetting.getSpeed()));
-        binding.speedSlider.addOnChangeListener((slider, value, fromUser) -> {
+        bindSeek(binding.speedSeek, 0.3f, 2.0f, 0.1f, DanmakuSetting.getSpeed(), value -> {
             DanmakuSetting.putSpeed(value);
             binding.speedValue.setText(String.format("%.1fx", value));
             notifyChanged();
         });
-        binding.areaSlider.setValue(DanmakuSetting.getArea());
-        binding.areaValue.setText(DanmakuSetting.getArea() + "%");
-        binding.areaSlider.addOnChangeListener((slider, value, fromUser) -> {
+        bindSeek(binding.areaSeek, 10, 100, 5, DanmakuSetting.getArea(), value -> {
             DanmakuSetting.putArea(Math.round(value));
             binding.areaValue.setText(Math.round(value) + "%");
             notifyChanged();
         });
+    }
+
+    private void bindSeek(com.fongmi.android.tv.ui.custom.HeartSeekBar seek, float min, float max, float step, float value, com.fongmi.android.tv.ui.custom.HeartSeekBar.OnValueChanged callback) {
+        seek.setRange(min, max, step);
+        seek.setValue(value);
+        seek.setOnValueChanged(callback);
     }
 
     private void bindFps() {
@@ -287,21 +282,6 @@ public final class DanmakuSettingDialog extends DialogFragment {
             DanmakuSetting.putFollowSpeed(checked);
             notifyChanged();
         });
-    }
-
-    private void bindService() {
-        binding.serviceRow.setText(DanmakuSetting.serviceName(DanmakuSetting.getService()));
-        View.OnClickListener click = view -> new MaterialAlertDialogBuilder(requireActivity())
-                .setTitle(R.string.danmaku_service_title)
-                .setSingleChoiceItems(new String[]{DanmakuSetting.serviceName(0), DanmakuSetting.serviceName(1), DanmakuSetting.serviceName(2), DanmakuSetting.serviceName(3)}, DanmakuSetting.getService(), (dialog, which) -> {
-                    DanmakuSetting.putService(which);
-                    if (binding != null) binding.serviceRow.setText(DanmakuSetting.serviceName(which));
-                    notifyChanged();
-                    dialog.dismiss();
-                })
-                .show();
-        binding.serviceRow.setOnClickListener(click);
-        binding.serviceLabel.setOnClickListener(click);
     }
 
     private void bindApi() {

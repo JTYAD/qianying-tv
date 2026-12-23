@@ -7,11 +7,6 @@ import com.github.catvod.utils.Prefers;
 /** 弹幕设置：开关、颜色、字号/行距/透明度/速度/区域/帧率/跟随倍速、搜索接口与服务类型。 */
 public class DanmakuSetting {
 
-    public static final int SERVICE_AUTO = 0;
-    public static final int SERVICE_SEARCH_API = 1;
-    public static final int SERVICE_DANDANPLAY = 2;
-    public static final int SERVICE_LOGVAR = 3;
-
     public static final int COLOR_DEFAULT = 0;
     public static final int COLOR_RANDOM = 1;
     public static final int COLOR_FIXED = 2;
@@ -61,14 +56,6 @@ public class DanmakuSetting {
 
     public static void putName(String name) {
         Prefers.put("danmaku_api_name", name == null ? "" : name.trim());
-    }
-
-    public static int getService() {
-        return Math.clamp(Prefers.getInt("danmaku_service", 0), 0, 3);
-    }
-
-    public static void putService(int service) {
-        Prefers.put("danmaku_service", Math.clamp(service, 0, 3));
     }
 
     public static String getDandanAppId() {
@@ -172,19 +159,11 @@ public class DanmakuSetting {
         };
     }
 
-    public static String serviceName(int service) {
-        return switch (service) {
-            case SERVICE_SEARCH_API -> "搜索接口";
-            case SERVICE_DANDANPLAY -> "弹弹Play v2";
-            case SERVICE_LOGVAR -> "LogVar 兼容";
-            default -> "自动";
-        };
-    }
-
+    /** 设置里那一行显示的接口名称：自定义名 > 接口地址 > 内置默认（搜索接口 + 弹弹Play 自动）。 */
     public static String apiLabel() {
         String name = getName();
         if (!TextUtils.isEmpty(name)) return name;
         String api = getApi();
-        return TextUtils.isEmpty(api) ? serviceName(getService()) : api;
+        return TextUtils.isEmpty(api) ? "搜索接口 + 弹弹Play（自动）" : api;
     }
 }
