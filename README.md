@@ -2,7 +2,7 @@
 
 基于上游项目 `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.1.9**（versionCode 1119）
+- 当前版本：**1.2.0**（versionCode 1200）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -13,20 +13,21 @@
 ├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.1.9/   1.1.9 版 6 个 APK + SHA256SUMS.txt + 打包说明 README.md（只保留当前版本）
+├─ releases/v1.2.0/   1.2.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.1.9 改了什么（当前版本）
+## 1.2.0 改了什么（当前版本）
 
-1. **修复 1.1.8 崩溃（Fragment not attached to a context）**：PY 资源管理点「检测解析」后对话框被关掉时，主线程回调仍调用 `Fragment.getString()` → `requireContext()` 导致崩溃重启。已改用 `App` / `ResUtil` 取资源、加 `isAdded()` 守卫、`onDestroyView()` 释放引用。
-2. **检测解析简化**：不再启动 Python / 联网，改成本地静态检查（文件存在/非空/可读、`class Spider`、`homeContent`），列表行显示「正常/有问题」，下方汇总「正常 N 个，有问题 M 个」。
+1. **安装包精简 99 MB → 48 MB**：删掉已废弃的 MPV/FFmpeg 库（libmpv.aar 24.8 MB）、每个包只保留本 ABI 的 Python 资产（`scripts/strip_other_abi.py` 裁剪后重签）、不再发 x86_64 包。
+2. 版本号 1.2.0（versionCode 1200），签名证书不变，可直接覆盖安装 1.1.9。
 
-详细说明见 `releases/v1.1.9/README.md`。
+详细说明见 `releases/v1.2.0/README.md`。
 
 ## 之前的版本
 
+- **1.1.9** — 修复 1.1.8 检测解析崩溃（Fragment not attached）；检测简化成本地静态检查（不启 Python、不联网）
 - **1.1.8** — PY 资源管理新增隐私分组（长按入口 + 启用开关，隐私组目录 files/py_private）
 - **1.1.7** — TV 图标库改 banner 修复点了没反应；TV PY 资源管理条目可聚焦、遥控器 OK 选中后上下键移动排序
 - **1.1.6** — PY 资源管理背景改磨砂透明（半透底 + 亮边 + 圆角，Android 12+ 模糊）；PY 源长按拖动排序（RecyclerView + ItemTouchHelper，顺序存 Prefers）
