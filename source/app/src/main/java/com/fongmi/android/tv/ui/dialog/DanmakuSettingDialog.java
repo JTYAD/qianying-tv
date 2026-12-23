@@ -4,7 +4,7 @@ import android.app.Dialog;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -26,11 +26,13 @@ import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.List;
+
 /**
- * 弹幕设置面板：启用弹幕、弹幕颜色（原色/随机/固定/渐变色）、字号/行距/透明度/速度/显示区域/帧率/跟随倍速，
- * 以及弹幕接口（搜索接口 / 弹弹Play v2 / LogVar 兼容）和自定义名称。
+ * 弹幕设置面板：启用弹幕、弹幕颜色、字号/行距/透明度/速度/显示区域（横线穿过小爱心的滑块）、帧率、跟随倍速、
+ * 自动采集开关、可添加多条的自定义搜索接口。
  *
- * 竖屏 → 底部浮层，宽度铺满、高度 60%；横屏/电视 → 右下角小面板，宽 300dp、高度 78%。内容可上下滑动。
+ * 背景为磨砂透明（半透明底 + 窗口模糊）。竖屏 → 贴底浮层；横屏/电视 → 右下角小面板。
  */
 public final class DanmakuSettingDialog extends DialogFragment {
 
@@ -69,11 +71,8 @@ public final class DanmakuSettingDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         binding = ViewDanmakuSettingPanelBinding.inflate(LayoutInflater.from(requireActivity()));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(ResUtil.dp2px(20));
-        bg.setColor(0xF21C1C22);
-        binding.getRoot().setBackground(bg);
+        // 磨砂透明底：用 XML 的 shape（半透灰蓝 + 白边）；Android 12+ 再加窗口模糊
+        binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
         initView();
         Dialog dialog = new MaterialAlertDialogBuilder(requireActivity()).setView(binding.getRoot()).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -94,7 +93,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         if (binding != null) binding.getRoot().post(this::applyWindow);
     }
 
-    /** 竖屏：贴底浮层（宽铺满、高 60%）；横屏/电视：右下角小面板（宽 300dp、高 78%）。尺寸取 Configuration，旋转后能跟随。 */
+    /** 竖屏：贴底浮层（宽铺满、高 62%）；横屏/电视：右下角小面板（宽 300dp、高 78%）。 */
     private void applyWindow() {
         Dialog dialog = getDialog();
         if (dialog == null || binding == null) return;
@@ -105,7 +104,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         boolean side = width > height || com.fongmi.android.tv.utils.Util.isLeanback();
         int margin = ResUtil.dp2px(side ? 12 : 8);
         int panelWidth = side ? Math.min(ResUtil.dp2px(300), (int) (width * 0.30f)) : width;
-        int panelHeight = (int) (height * (side ? 0.78f : 0.60f));
+        int panelHeight = (int) (height * (side ? 0.78f : 0.62f));
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = panelWidth;
         params.height = panelHeight;
@@ -114,6 +113,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         params.y = side ? margin : bottomInset();
         window.setAttributes(params);
         window.setLayout(panelWidth, panelHeight);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(ResUtil.dp2px(24));
     }
 
     /** 竖屏贴底时给导航栏让出位置，避免被系统导航条盖住。 */
@@ -147,8 +147,8 @@ public final class DanmakuSettingDialog extends DialogFragment {
         bindSliders();
         bindFps();
         bindFollowSpeed();
-        bindApi();
-        bindName();
+        bindAuto();
+        bindApiList();
         refreshAll();
     }
 
@@ -176,18 +176,20 @@ public final class DanmakuSettingDialog extends DialogFragment {
         binding.areaValue.setText(DanmakuSetting.getArea() + "%");
         binding.fpsValue.setText(DanmakuSetting.getFps() + " ▼");
         binding.followSwitch.setChecked(DanmakuSetting.isFollowSpeed());
-        binding.apiRow.setText(DanmakuSetting.getApi().isEmpty() ? getString(R.string.danmaku_api_hint) : DanmakuSetting.getApi());
-        binding.nameRow.setText(DanmakuSetting.getName().isEmpty() ? getString(R.string.danmaku_name_hint) : DanmakuSetting.getName());
+        binding.autoSwitch.setChecked(DanmakuSetting.isAuto());
+        binding.autoHint.setText(DanmakuSetting.isAuto() ? R.string.danmaku_auto_on_hint : R.string.danmaku_auto_off_hint);
+        refreshApiList();
     }
 
+    /** 启用弹幕：开关自己带监听（之前只给整行设了点击，点开关本身不落盘，导致关闭没反应）。 */
     private void bindEnable() {
         binding.enableSwitch.setChecked(DanmakuSetting.isEnabled());
-        binding.enableRow.setOnClickListener(view -> {
-            boolean next = !DanmakuSetting.isEnabled();
-            DanmakuSetting.putEnabled(next);
-            binding.enableSwitch.setChecked(next);
+        binding.enableSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (DanmakuSetting.isEnabled() == checked) return;
+            DanmakuSetting.putEnabled(checked);
             notifyChanged();
         });
+        binding.enableRow.setOnClickListener(view -> binding.enableSwitch.toggle());
     }
 
     private void bindColors() {
@@ -199,8 +201,8 @@ public final class DanmakuSettingDialog extends DialogFragment {
             ViewGroup.MarginLayoutParams params = new ViewGroup.MarginLayoutParams(size, size);
             params.setMarginEnd(margin);
             dot.setLayoutParams(params);
-            GradientDrawable shape = new GradientDrawable();
-            shape.setShape(GradientDrawable.OVAL);
+            android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+            shape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             shape.setColor(color);
             shape.setStroke(ResUtil.dp2px(2), isSelectedColor(color) ? Color.WHITE : 0x33FFFFFF);
             dot.setBackground(shape);
@@ -284,24 +286,72 @@ public final class DanmakuSettingDialog extends DialogFragment {
         });
     }
 
-    private void bindApi() {
-        String api = DanmakuSetting.getApi();
-        binding.apiRow.setText(api.isEmpty() ? getString(R.string.danmaku_api_hint) : api);
-        binding.apiRow.setOnClickListener(view -> openInput(R.string.danmaku_api, DanmakuSetting.getApi(), "https://example.com/danmaku/search?name={name}&episode={episode}", value -> {
-            DanmakuSetting.putApi(value);
-            if (binding != null) binding.apiRow.setText(value.isEmpty() ? getString(R.string.danmaku_api_hint) : value);
+    /** 自动采集弹幕：开 = 自动采集（搜索接口 + 弹弹Play）；关 = 只用下面填的搜索接口。 */
+    private void bindAuto() {
+        binding.autoSwitch.setChecked(DanmakuSetting.isAuto());
+        binding.autoHint.setText(DanmakuSetting.isAuto() ? R.string.danmaku_auto_on_hint : R.string.danmaku_auto_off_hint);
+        binding.autoSwitch.setOnCheckedChangeListener((button, checked) -> {
+            DanmakuSetting.putAuto(checked);
+            binding.autoHint.setText(checked ? R.string.danmaku_auto_on_hint : R.string.danmaku_auto_off_hint);
+            notifyChanged();
+        });
+        binding.autoRow.setOnClickListener(view -> binding.autoSwitch.toggle());
+    }
+
+    /** 多条搜索接口：一行一个（名称 + 地址），可增删。 */
+    private void bindApiList() {
+        binding.apiAdd.setOnClickListener(view -> openInput(R.string.danmaku_api, "", "https://example.com/danmaku/search?name={name}&episode={episode}", value -> {
+            if (value.isEmpty()) return;
+            DanmakuSetting.addApi("", value);
+            refreshApiList();
             notifyChanged();
         }));
     }
 
-    private void bindName() {
-        String name = DanmakuSetting.getName();
-        binding.nameRow.setText(name.isEmpty() ? getString(R.string.danmaku_name_hint) : name);
-        binding.nameRow.setOnClickListener(view -> openInput(R.string.danmaku_name, DanmakuSetting.getName(), getString(R.string.danmaku_name_hint), value -> {
-            DanmakuSetting.putName(value);
-            if (binding != null) binding.nameRow.setText(value.isEmpty() ? getString(R.string.danmaku_name_hint) : value);
+    private void refreshApiList() {
+        binding.apiList.removeAllViews();
+        List<DanmakuSetting.ApiItem> list = DanmakuSetting.getApiList();
+        binding.apiEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < list.size(); i++) {
+            final int index = i;
+            DanmakuSetting.ApiItem item = list.get(i);
+            binding.apiList.addView(buildApiRow(item, index));
+        }
+    }
+
+    private View buildApiRow(DanmakuSetting.ApiItem item, int index) {
+        com.google.android.material.textview.MaterialTextView row = new com.google.android.material.textview.MaterialTextView(requireActivity());
+        row.setLayoutParams(new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setBackgroundResource(R.drawable.shape_danmaku_card);
+        row.setTextColor(Color.WHITE);
+        row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        row.setMaxLines(1);
+        row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        int pad = ResUtil.dp2px(12), padV = ResUtil.dp2px(9);
+        row.setPadding(pad, padV, pad, padV);
+        row.setText((item.name == null || item.name.isEmpty() ? "接口 " + (index + 1) : item.name) + "  ·  " + item.url);
+        row.setOnClickListener(view -> openInput(R.string.danmaku_api, item.url, getString(R.string.danmaku_api_hint), value -> {
+            List<DanmakuSetting.ApiItem> all = DanmakuSetting.getApiList();
+            if (index < 0 || index >= all.size()) return;
+            if (value.isEmpty()) all.remove(index);
+            else all.get(index).url = value;
+            DanmakuSetting.saveApiList(all);
+            refreshApiList();
             notifyChanged();
         }));
+        row.setOnLongClickListener(view -> {
+            new MaterialAlertDialogBuilder(requireActivity())
+                    .setMessage(R.string.danmaku_api_delete_confirm)
+                    .setNegativeButton(R.string.dialog_negative, null)
+                    .setPositiveButton(R.string.dialog_positive, (d, w) -> {
+                        DanmakuSetting.removeApi(index);
+                        refreshApiList();
+                        notifyChanged();
+                    })
+                    .show();
+            return true;
+        });
+        return row;
     }
 
     private void openInput(int titleRes, String value, String hint, InputDialog.Callback callback) {

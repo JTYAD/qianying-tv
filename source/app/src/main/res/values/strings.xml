@@ -803,4 +803,21 @@
     <string name="danmaku_loaded">Danmaku loaded: %1$d</string>
     <string name="danmaku_not_found">No danmaku source for this video</string>
     <string name="danmaku_seek_desc">Drag the heart to adjust</string>
+    <string name="danmaku_auto_on_hint">On: collect danmaku automatically (search API + DandanPlay)</string>
+    <string name="danmaku_auto_off_hint">Off: only use the search APIs you added below</string>
+    <string name="danmaku_api_list_title">Search API list</string>
+    <string name="danmaku_api_add">Add</string>
+    <string name="danmaku_api_empty">No search API yet, tap Add</string>
+    <string name="danmaku_api_delete_confirm">Delete this search API?</string>
+    <string name="danmaku_api_name">API name</string>
+    <string name="version_check">Check for updates</string>
+    <string name="version_checking">Checking for updates…</string>
+    <string name="version_no_update">Already the latest version</string>
+    <string name="version_new_found">New version %s found</string>
+    <string name="version_ignore">Ignore</string>
+    <string name="version_download">Download</string>
+    <string name="version_downloading">Downloading %d%%</string>
+    <string name="version_download_failed">Download failed: %s</string>
+    <string name="version_install">Install</string>
+    <string name="version_latest_hint">Tap to check for updates</string>
 </resources>

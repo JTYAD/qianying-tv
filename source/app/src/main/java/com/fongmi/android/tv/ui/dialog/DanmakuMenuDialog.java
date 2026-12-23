@@ -1,7 +1,12 @@
 package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.LayoutInflater;
 import android.view.View;
 
@@ -67,8 +72,18 @@ public class DanmakuMenuDialog extends DialogFragment {
             if (listener != null) listener.onOpenDanmakuSetting();
             dismiss();
         });
-        return new MaterialAlertDialogBuilder(requireActivity())
+        binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
+        Dialog dialog = new MaterialAlertDialogBuilder(requireActivity())
                 .setView(binding.getRoot())
                 .create();
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        dialog.setOnShowListener(d -> {
+            Window window = dialog.getWindow();
+            if (window == null) return;
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(com.fongmi.android.tv.utils.ResUtil.dp2px(20));
+        });
+        return dialog;
     }
 }
