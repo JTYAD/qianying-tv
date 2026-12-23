@@ -18,7 +18,7 @@
 
 ### 1. 修 TV 桌面图标切换没反应
 
-**根因**：TV 桌面（Leanback launcher）显示的是应用的 **banner**（`android:banner`，320×180 的横图），不是 `icon`。1.1.4 里 6 个 `activity-alias` 只设了 `icon` / `roundIcon`，`banner` 还挂在 `<application>` 上（还是上游那个立方体图 `@mipmap/ic_banner`）——所以点内置图标虽然切了 alias、`icon` 变了，但 TV 桌面读的 banner 没变，看起来"没反应"。另外 `AppIconDialog` 之前只通知 `getParentFragment()`，TV 是从 `SettingActivity` 打开的，设置页的图标名不会刷新。
+**根因**：TV 桌面（Leanback launcher）显示的是应用的 **banner**（`android:banner`，320×180 的横图），不是 `icon`。1.1.4 里 6 个 `activity-alias` 只设了 `icon` / `roundIcon`，`banner` 还挂在 `<application>` 上（还是 FongMi/TV 原版立方体图 `@mipmap/ic_banner`）——所以点内置图标虽然切了 alias、`icon` 变了，但 TV 桌面读的 banner 没变，看起来"没反应"。另外 `AppIconDialog` 之前只通知 `getParentFragment()`，TV 是从 `SettingActivity` 打开的，设置页的图标名不会刷新。
 
 **修法**：
 - 用 5 套图标各生成一张 320×180 的 banner（`leanback/res/drawable/ic_banner_{holo,white,sky,mint,aurora}.png`，左图标 + 右「千映影视」文字）。
