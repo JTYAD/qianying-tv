@@ -34,6 +34,8 @@ import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.AppIconDialog;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DohDialog;
+import com.fongmi.android.tv.ui.dialog.DisclaimerDialog;
+import com.fongmi.android.tv.ui.dialog.LicenseDialog;
 import com.fongmi.android.tv.ui.dialog.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.LiveDialog;
 import com.fongmi.android.tv.ui.dialog.PySourceDialog;
@@ -132,6 +134,8 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.appIcon.setOnClickListener(view -> AppIconDialog.show(this));
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
+        mBinding.disclaimer.setOnClickListener(view -> DisclaimerDialog.show(this));
+        mBinding.license.setOnClickListener(view -> LicenseDialog.show(this));
         mBinding.vod.setOnLongClickListener(this::onVodEdit);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.live.setOnLongClickListener(this::onLiveEdit);

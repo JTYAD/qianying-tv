@@ -333,6 +333,11 @@
     <string name="setting_backup">Backup</string>
     <string name="setting_restore">Restore</string>
     <string name="setting_version">Version</string>
+    <string name="setting_disclaimer">Disclaimer</string>
+    <string name="setting_disclaimer_hint">Read</string>
+    <string name="disclaimer_title">Disclaimer</string>
+    <string name="setting_license">Open-source license (GPL-3.0)</string>
+    <string name="license_title">GNU General Public License v3.0</string>
     <string name="setting_choose">Choose</string>
     <string name="setting_off">Off</string>
     <string name="setting_on">On</string>
