@@ -2,6 +2,9 @@ package com.fongmi.android.tv.setting;
 
 import android.text.TextUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.github.catvod.utils.Prefers;
 
 /** 弹幕设置：开关、颜色、字号/行距/透明度/速度/区域/帧率/跟随倍速、搜索接口与服务类型。 */
@@ -40,7 +43,7 @@ public class DanmakuSetting {
         Prefers.put("danmaku_spider_first", first);
     }
 
-    /** 搜索接口（支持 {name}/{episode} 占位符；留空则用配置里的 danmaku）。 */
+    /** 单条搜索接口地址（旧字段，保留兼容；新代码用 apiList）。 */
     public static String getApi() {
         return Prefers.getString("danmaku_api", "");
     }
@@ -56,6 +59,63 @@ public class DanmakuSetting {
 
     public static void putName(String name) {
         Prefers.put("danmaku_api_name", name == null ? "" : name.trim());
+    }
+
+    /** 多接口列表：每行「名称|地址」，存在 Prefers 的 danmaku_api_list 里。 */
+    public static List<ApiItem> getApiList() {
+        List<ApiItem> list = new ArrayList<>();
+        String raw = Prefers.getString("danmaku_api_list", "");
+        if (TextUtils.isEmpty(raw)) {
+            // 首次升级：把旧单条接口迁进列表
+            String legacy = getApi();
+            if (!TextUtils.isEmpty(legacy)) {
+                list.add(new ApiItem(TextUtils.isEmpty(getName()) ? "接口 1" : getName(), legacy));
+                saveApiList(list);
+            }
+            return list;
+        }
+        for (String line : raw.split("\n")) {
+            if (TextUtils.isEmpty(line) || !line.contains("|")) continue;
+            int idx = line.indexOf('|');
+            list.add(new ApiItem(line.substring(0, idx), line.substring(idx + 1)));
+        }
+        return list;
+    }
+
+    public static void saveApiList(List<ApiItem> list) {
+        StringBuilder sb = new StringBuilder();
+        for (ApiItem item : list) {
+            if (item == null || TextUtils.isEmpty(item.url)) continue;
+            if (sb.length() > 0) sb.append("\n");
+            String name = TextUtils.isEmpty(item.name) ? "接口" : item.name.replace("|", " ").replace("\n", " ");
+            sb.append(name).append('|').append(item.url.replace("\n", " "));
+        }
+        Prefers.put("danmaku_api_list", sb.toString());
+    }
+
+    public static void addApi(String name, String url) {
+        if (TextUtils.isEmpty(url)) return;
+        List<ApiItem> list = getApiList();
+        list.add(new ApiItem(TextUtils.isEmpty(name) ? "接口 " + (list.size() + 1) : name.trim(), url.trim()));
+        saveApiList(list);
+    }
+
+    public static void removeApi(int index) {
+        List<ApiItem> list = getApiList();
+        if (index < 0 || index >= list.size()) return;
+        list.remove(index);
+        saveApiList(list);
+    }
+
+    public static class ApiItem {
+
+        public String name;
+        public String url;
+
+        public ApiItem(String name, String url) {
+            this.name = name;
+            this.url = url;
+        }
     }
 
     public static String getDandanAppId() {
@@ -159,11 +219,10 @@ public class DanmakuSetting {
         };
     }
 
-    /** 设置里那一行显示的接口名称：自定义名 > 接口地址 > 内置默认（搜索接口 + 弹弹Play 自动）。 */
+    /** 简短描述：自动开 → 自动采集；关 → 用填写的 N 个搜索接口。 */
     public static String apiLabel() {
-        String name = getName();
-        if (!TextUtils.isEmpty(name)) return name;
-        String api = getApi();
-        return TextUtils.isEmpty(api) ? "搜索接口 + 弹弹Play（自动）" : api;
+        if (isAuto()) return "自动采集（搜索接口 + 弹弹Play）";
+        int count = getApiList().size();
+        return count == 0 ? "未设置搜索接口" : "搜索接口 × " + count;
     }
 }

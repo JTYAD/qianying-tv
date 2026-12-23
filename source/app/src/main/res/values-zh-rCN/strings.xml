@@ -766,4 +766,21 @@
     <string name="danmaku_loaded">弹幕已加载：%1$d 条</string>
     <string name="danmaku_not_found">没有找到当前视频的弹幕源</string>
     <string name="danmaku_seek_desc">按住小爱心左右滑动调节</string>
+    <string name="danmaku_auto_on_hint">开：自动采集弹幕（搜索接口 + 弹弹Play）</string>
+    <string name="danmaku_auto_off_hint">关：只用下面填写的搜索接口</string>
+    <string name="danmaku_api_list_title">弹幕搜索接口</string>
+    <string name="danmaku_api_add">添加</string>
+    <string name="danmaku_api_empty">还没有搜索接口，点右上角「添加」</string>
+    <string name="danmaku_api_delete_confirm">删除这个搜索接口？</string>
+    <string name="danmaku_api_name">接口名称</string>
+    <string name="version_check">检查更新</string>
+    <string name="version_checking">正在检查更新…</string>
+    <string name="version_no_update">已是最新版本</string>
+    <string name="version_new_found">发现新版本 %s</string>
+    <string name="version_ignore">忽略</string>
+    <string name="version_download">下载新版本</string>
+    <string name="version_downloading">正在下载 %d%%</string>
+    <string name="version_download_failed">下载失败：%s</string>
+    <string name="version_install">安装</string>
+    <string name="version_latest_hint">点击检查更新</string>
 </resources>

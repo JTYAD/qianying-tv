@@ -16,9 +16,8 @@ import android.view.ViewConfiguration;
 import androidx.annotation.Nullable;
 
 /**
- * 迷你「小爱心」滑动调节钮：替代占位的长滑块。
- * 按住小爱心左右滑动即可调值（长按约 0.3s 后进入拖动，拖动时爱心略微放大并高亮）；
- * 横向 1dp 对应固定行程，拖得越远变化越快，整个控件只占 26dp。
+ * 「横线穿过小爱心」的滑动调节条：一条细横线（已选区高亮）+ 线上跑的 22dp 小爱心。
+ * 按住爱心左右滑动（或直接点/滑到横线上任意位置）即可调值，拖动时爱心略微放大并震动反馈。
  */
 public class HeartSeekBar extends View {
 
@@ -27,8 +26,8 @@ public class HeartSeekBar extends View {
         void onValueChanged(float value);
     }
 
-    private static final float TRAVEL_DP = 120f; // 从最小值到最大值需要的横向行程
-
+    private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint active = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path heart = new Path();
@@ -36,19 +35,9 @@ public class HeartSeekBar extends View {
     private final float density;
 
     private float min, max, step = 1f, value;
-    private float downX, startValue;
-    private boolean dragging, longPressed;
-    private int longPressId;
+    private float heartX, downX;
+    private boolean dragging;
     private OnValueChanged listener;
-    private final Runnable longPress = new Runnable() {
-        @Override
-        public void run() {
-            longPressed = true;
-            dragging = true;
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            invalidate();
-        }
-    };
 
     public HeartSeekBar(Context context) {
         this(context, null);
@@ -58,6 +47,14 @@ public class HeartSeekBar extends View {
         super(context, attrs);
         density = getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        track.setStyle(Paint.Style.STROKE);
+        track.setStrokeCap(Paint.Cap.ROUND);
+        track.setStrokeWidth(3f * density);
+        track.setColor(0x66FFFFFF);
+        active.setStyle(Paint.Style.STROKE);
+        active.setStrokeCap(Paint.Cap.ROUND);
+        active.setStrokeWidth(3f * density);
+        active.setColor(0xFFFF8FB1);
         fill.setStyle(Paint.Style.FILL);
         glow.setStyle(Paint.Style.FILL);
         setClickable(true);
@@ -68,6 +65,7 @@ public class HeartSeekBar extends View {
         this.min = min;
         this.max = max;
         this.step = Math.max(step, 0.0001f);
+        this.value = clamp(this.value);
         invalidate();
     }
 
@@ -92,36 +90,53 @@ public class HeartSeekBar extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int size = Math.round(26 * density);
-        setMeasuredDimension(resolveSize(size, widthMeasureSpec), resolveSize(size, heightMeasureSpec));
+        int height = Math.round(30 * density);
+        int width = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED ? Math.round(240 * density) : MeasureSpec.getSize(widthMeasureSpec);
+        setMeasuredDimension(width, resolveSize(height, heightMeasureSpec));
+    }
+
+    private float padding() {
+        // 爱心半径 + 一点余量，保证贴到两端时爱心不出界
+        return 12f * density;
+    }
+
+    private float fraction() {
+        if (max <= min) return 0f;
+        return (value - min) / (max - min);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         float w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
-        float scale = (dragging ? 1.18f : 1f);
-        float cx = w / 2f, cy = h / 2f;
-        float size = Math.min(w, h) * 0.82f * scale;
+        float cy = h / 2f;
+        float pad = padding();
+        float startX = pad, endX = Math.max(pad + 1, w - pad);
+        float usable = endX - startX;
+        heartX = startX + usable * Math.max(0f, Math.min(1f, fraction()));
+        float scale = dragging ? 1.16f : 1f;
+        float size = 22f * density * scale;
 
-        // 柔光底
-        glow.setShader(new RadialGradient(cx, cy, size * 0.85f,
+        // 轨道横线（贯穿爱心）
+        canvas.drawLine(startX, cy, endX, cy, track);
+        canvas.drawLine(startX, cy, heartX, cy, active);
+
+        // 柔光 + 爱心
+        glow.setShader(new RadialGradient(heartX, cy, size * 0.8f,
                 dragging ? 0x66FF6B9D : 0x33FF6B9D, Color.TRANSPARENT, Shader.TileMode.CLAMP));
-        canvas.drawCircle(cx, cy, size * 0.85f, glow);
-
-        buildHeart(cx, cy, size);
+        canvas.drawCircle(heartX, cy, size * 0.8f, glow);
+        buildHeart(heartX, cy, size);
         fill.setShader(null);
         fill.setColor(dragging ? 0xFFFF5C8A : 0xFFFF8FB1);
         canvas.drawPath(heart, fill);
-        // 左上高光小点
         fill.setColor(0x66FFFFFF);
-        canvas.drawCircle(cx - size * 0.16f, cy - size * 0.12f, size * 0.08f, fill);
+        canvas.drawCircle(heartX - size * 0.13f, cy - size * 0.12f, size * 0.07f, fill);
     }
 
-    /** 用两个半圆 + 尖底画一颗标准爱心，整体以 (cx, cy) 为中心，高约 size。 */
+    /** 两个半圆瓣 + 尖底的标准爱心，以 (cx, cy) 为中心、高约 size。 */
     private void buildHeart(float cx, float cy, float size) {
         heart.reset();
-        float r = size * 0.26f;      // 两个瓣的半径
+        float r = size * 0.26f;
         float top = cy - size * 0.30f;
         float leftX = cx - r;
         float rightX = cx + r;
@@ -135,59 +150,46 @@ public class HeartSeekBar extends View {
         heart.close();
     }
 
+    private void updateByTouch(float x) {
+        float pad = padding();
+        float usable = Math.max(1f, getWidth() - pad * 2);
+        float fraction = (x - pad) / usable;
+        fraction = Math.max(0f, Math.min(1f, fraction));
+        float next = clamp(min + (max - min) * fraction);
+        if (next != value) {
+            value = next;
+            if (listener != null) listener.onValueChanged(value);
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = event.getX();
-                startValue = value;
-                dragging = false;
-                longPressed = false;
-                postDelayed(longPress, 300);
+                // 按在爱心附近就直接进入拖动；点横线其它位置也能直接跳过去调值
+                dragging = Math.abs(downX - heartX) <= 16 * density;
+                if (!dragging) {
+                    dragging = true;
+                    updateByTouch(downX);
+                    invalidate();
+                }
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             case MotionEvent.ACTION_MOVE:
-                float dx = event.getX() - downX;
-                if (!dragging && Math.abs(dx) > touchSlop) {
-                    // 直接横向滑动也算数（不必等长按），先按住再滑更顺手
-                    dragging = true;
-                    removeCallbacks(longPress);
-                }
                 if (dragging) {
-                    float span = max - min;
-                    float delta = dx / (TRAVEL_DP * density) * span;
-                    float next = clamp(startValue + delta);
-                    if (next != value) {
-                        value = next;
-                        if (listener != null) listener.onValueChanged(value);
-                        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                    }
+                    updateByTouch(event.getX());
                     invalidate();
                 }
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                removeCallbacks(longPress);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
-                if (!dragging && !longPressed) {
-                    // 单击：小幅 +1 步，方便点按微调
-                    float next = clamp(value + step);
-                    if (next != value) {
-                        value = next;
-                        if (listener != null) listener.onValueChanged(value);
-                    }
-                }
                 dragging = false;
-                longPressed = false;
                 invalidate();
                 return true;
         }
         return super.onTouchEvent(event);
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        removeCallbacks(longPress);
-        super.onDetachedFromWindow();
     }
 }

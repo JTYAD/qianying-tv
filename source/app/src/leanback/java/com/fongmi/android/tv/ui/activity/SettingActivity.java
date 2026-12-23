@@ -295,6 +295,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     }
 
     private void onVersion(View view) {
+        com.fongmi.android.tv.VersionUpdater.get().check(this);
     }
 
     private void setWallDefault(View view) {

@@ -36,27 +36,42 @@ public final class DanmakuApi {
     }
 
     /**
-     * 搜索弹幕来源：不再让用户选服务类型。
-     * 顺序：先用用户填的搜索接口（或配置里的 danmaku），拿不到结果就自动回落到内置的弹弹Play v2。
+     * 搜索弹幕来源：
+     *  - 自动采集开（DanmakuSetting.isAuto()）：先按用户填写的搜索接口逐个试，再用内置弹弹Play v2 兜底；
+     *  - 自动采集关：只用用户填写的搜索接口（按列表顺序），没有接口就返回空。
      * 返回的 Danmaku 里 name 是名称、url 是弹幕文件地址。
      */
     public static List<Danmaku> search(String name, String episode) throws IOException {
         if (TextUtils.isEmpty(name)) return new ArrayList<>();
         List<Danmaku> items = new ArrayList<>();
-        String api = resolveApi();
-        if (!TextUtils.isEmpty(api)) {
+        List<String> apis = collectApis();
+        for (String api : apis) {
             try {
                 items.addAll(searchGeneric(api, name, episode));
             } catch (Exception ignored) {
             }
+            if (!items.isEmpty()) break;
         }
-        if (items.isEmpty()) {
+        if (items.isEmpty() && DanmakuSetting.isAuto()) {
             try {
                 items.addAll(searchDandan(name, episode));
             } catch (Exception ignored) {
             }
         }
         return items;
+    }
+
+    /** 用户填写的搜索接口列表（多接口）；为空时回落到配置里的 danmaku 字段。 */
+    private static List<String> collectApis() {
+        List<String> apis = new ArrayList<>();
+        for (DanmakuSetting.ApiItem item : DanmakuSetting.getApiList()) {
+            if (!TextUtils.isEmpty(item.url)) apis.add(item.url);
+        }
+        if (apis.isEmpty()) {
+            String api = resolveApi();
+            if (!TextUtils.isEmpty(api)) apis.add(api);
+        }
+        return apis;
     }
 
     private static String resolveApi() {

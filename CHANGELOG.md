@@ -1,5 +1,17 @@
 # 更新日志
 
+## 1.2.4（2026-12-24）
+
+**磨砂透明底**：弹幕设置面板与播放页弹幕卡片菜单（`DanmakuSettingDialog` / `DanmakuMenuDialog`）改用 `shape_danmaku_frost`（半透灰蓝 + 白边 + 20dp 圆角），Android 12+ 加 `setBackgroundBlurRadius(24dp)`。
+
+**滑块改回横线 + 小爱心**：重写 `HeartSeekBar` —— 一条贯穿面板的细横线（已选段粉色）+ 线上 22dp 小爱心，按住爱心左右滑（或直接点横线任意位置）调值；字号/行距/透明度/速度/显示区域 5 行恢复「标签+数值」一行 + 下方横线的排布。
+
+**弹幕接口：自动开关 + 多条自定义搜索接口**：新增「自动搜索」开关（开 = 搜索接口优先 + 弹弹Play 兜底；关 = 只用填写的接口）；新增「弹幕搜索接口」列表，可添加多条、点改、长按删（存 Prefers `danmaku_api_list`）；旧的单条接口自动迁移；`DanmakuApi.search()` 按列表逐个试。
+
+**修复弹幕关闭失效**：`bindEnable()` 以前只给整行设点击，`enableSwitch` 自己消费点击不落盘 → `danmaku_enabled` 一直是旧值。改为监听 `enableSwitch` 的 `OnCheckedChangeListener` 写 Prefers。
+
+**点击版本号刷新版本**：新增 `VersionUpdater` + `VersionUpdateDialog` —— 读 GitHub `JTYAD/qianying-tv` Releases（仓库已改公开），无更新提示已是最新；有更新弹卡片（新版本号 + 更新内容 + 忽略/下载新版本），下载走 `Download` 到 `cache/version/` 后调系统安装器。手机/电视设置页版本行都接上。
+
 ## 1.2.3（2026-12-23）
 
 **修复弹幕显示区域失效 + 弹幕重叠**

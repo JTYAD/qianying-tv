@@ -324,6 +324,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     }
 
     private void onVersion(View view) {
+        com.fongmi.android.tv.VersionUpdater.get().check(requireActivity());
     }
 
     private void setWallDefault(View view) {
