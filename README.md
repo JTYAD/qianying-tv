@@ -2,7 +2,7 @@
 
 基于上游项目 `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.2.2**（versionCode 1202）
+- 当前版本：**1.2.3**（versionCode 1203）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -13,21 +13,23 @@
 ├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.2.2/   1.2.2 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.2.3/   1.2.3 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.2.2 改了什么（当前版本）
+## 1.2.3 改了什么（当前版本）
 
-1. **修复弹幕接口点击即崩溃**：`InputDialog.title(int)` 在未 attach 的 Fragment 上调 `getString()` → `Fragment not attached to a context`，改到 `onCreateDialog()` 里取文案，点「Search API URL」/「Custom name」正常弹出输入框。
-2. **弹幕设置界面重排**：竖屏贴底浮层、横屏/电视右下角小面板（宽 300dp，不再铺满）；内容可上下滑动、滚动条常显；标题行固定带「重置」；可点行/滑块/色点尺寸统一。
-3. 版本号 1.2.2（versionCode 1202），体积保持 48MB/42MB。
+1. **修复弹幕显示区域失效 + 弹幕重叠**：`DanmakuView` 改成真正的轨道分配，显示区域百分比决定可用轨道数，同一轨道要等上一条完全进屏（留 28dp 间距）才放下一条，放不下的进待发队列等下一帧；固定弹幕也限制在区域内。
+2. **滑块改成小爱心**：新增 `HeartSeekBar`（26dp 迷你爱心，长按左右滑动调值，拖动放大高亮 + 震动反馈），字号/行距/透明度/速度/显示区域 5 个长滑块全部换掉。
+3. **去掉弹幕接口的服务类型选择**：删掉「自动 / 搜索接口 / 弹弹Play v2 / LogVar 兼容」那一行，改为内置自动——先用搜索接口，拿不到结果自动回落弹弹Play v2。
+4. 版本号 1.2.3（versionCode 1203），体积保持 48MB/42MB。
 
-详细说明见 `releases/v1.2.2/README.md`。
+详细说明见 `releases/v1.2.3/README.md`。
 
 ## 之前的版本
 
+- **1.2.2** — 修复弹幕接口点击崩溃（InputDialog 未 attach 调 getString）；弹幕设置面板重排（竖屏贴底浮层 / 横屏右下角小面板 / 可滑动）
 - **1.2.1** — 补齐弹幕功能（设置面板、播放界面弹幕按钮、自研渲染、自动搜弹幕）
 - **1.2.0** — 安装包精简 99→48MB（删 MPV/FFmpeg 库、按 ABI 裁 Python 资产、不发 x86_64）
 - **1.1.9** — 修复 1.1.8 检测解析崩溃（Fragment not attached）；检测简化成本地静态检查（不启 Python、不联网）

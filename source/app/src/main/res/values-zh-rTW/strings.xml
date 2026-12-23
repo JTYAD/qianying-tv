@@ -765,4 +765,5 @@
     <string name="danmaku_loading">正在載入彈幕…</string>
     <string name="danmaku_loaded">彈幕已載入：%1$d 條</string>
     <string name="danmaku_not_found">沒有找到當前影片的彈幕源</string>
+    <string name="danmaku_seek_desc">按住小愛心左右滑動調節</string>
 </resources>

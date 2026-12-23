@@ -159,19 +159,14 @@
                     android:textSize="13sp"
                     tools:text="18" />
 
-            </androidx.appcompat.widget.LinearLayoutCompat>
+                    <com.fongmi.android.tv.ui.custom.HeartSeekBar
+                        android:id="@+id/textSizeSeek"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="@string/danmaku_seek_desc" />
 
-            <com.google.android.material.slider.Slider
-                android:id="@+id/textSizeSlider"
-                android:layout_width="match_parent"
-                android:layout_height="32dp"
-                android:stepSize="1"
-                android:valueFrom="10"
-                android:valueTo="40"
-                app:haloRadius="12dp"
-                app:thumbRadius="7dp"
-                app:tickVisible="false"
-                app:trackHeight="4dp" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
             <!-- 行距 -->
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -197,19 +192,14 @@
                     android:textSize="13sp"
                     tools:text="1.0" />
 
-            </androidx.appcompat.widget.LinearLayoutCompat>
+                    <com.fongmi.android.tv.ui.custom.HeartSeekBar
+                        android:id="@+id/lineSpacingSeek"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="@string/danmaku_seek_desc" />
 
-            <com.google.android.material.slider.Slider
-                android:id="@+id/lineSpacingSlider"
-                android:layout_width="match_parent"
-                android:layout_height="32dp"
-                android:stepSize="0.1"
-                android:valueFrom="0.8"
-                android:valueTo="2.0"
-                app:haloRadius="12dp"
-                app:thumbRadius="7dp"
-                app:tickVisible="false"
-                app:trackHeight="4dp" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
             <!-- 透明度 -->
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -235,19 +225,14 @@
                     android:textSize="13sp"
                     tools:text="100%" />
 
-            </androidx.appcompat.widget.LinearLayoutCompat>
+                    <com.fongmi.android.tv.ui.custom.HeartSeekBar
+                        android:id="@+id/alphaSeek"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="@string/danmaku_seek_desc" />
 
-            <com.google.android.material.slider.Slider
-                android:id="@+id/alphaSlider"
-                android:layout_width="match_parent"
-                android:layout_height="32dp"
-                android:stepSize="5"
-                android:valueFrom="10"
-                android:valueTo="100"
-                app:haloRadius="12dp"
-                app:thumbRadius="7dp"
-                app:tickVisible="false"
-                app:trackHeight="4dp" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
             <!-- 速度 -->
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -273,19 +258,14 @@
                     android:textSize="13sp"
                     tools:text="0.7x" />
 
-            </androidx.appcompat.widget.LinearLayoutCompat>
+                    <com.fongmi.android.tv.ui.custom.HeartSeekBar
+                        android:id="@+id/speedSeek"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="@string/danmaku_seek_desc" />
 
-            <com.google.android.material.slider.Slider
-                android:id="@+id/speedSlider"
-                android:layout_width="match_parent"
-                android:layout_height="32dp"
-                android:stepSize="0.1"
-                android:valueFrom="0.3"
-                android:valueTo="2.0"
-                app:haloRadius="12dp"
-                app:thumbRadius="7dp"
-                app:tickVisible="false"
-                app:trackHeight="4dp" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
             <!-- 显示区域 -->
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -311,19 +291,14 @@
                     android:textSize="13sp"
                     tools:text="50%" />
 
-            </androidx.appcompat.widget.LinearLayoutCompat>
+                    <com.fongmi.android.tv.ui.custom.HeartSeekBar
+                        android:id="@+id/areaSeek"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="@string/danmaku_seek_desc" />
 
-            <com.google.android.material.slider.Slider
-                android:id="@+id/areaSlider"
-                android:layout_width="match_parent"
-                android:layout_height="32dp"
-                android:stepSize="5"
-                android:valueFrom="10"
-                android:valueTo="100"
-                app:haloRadius="12dp"
-                app:thumbRadius="7dp"
-                app:tickVisible="false"
-                app:trackHeight="4dp" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
             <!-- 帧率 -->
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -390,42 +365,6 @@
                     android:layout_height="wrap_content"
                     android:scaleX="0.75"
                     android:scaleY="0.75" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-            <!-- 弹幕接口 -->
-            <androidx.appcompat.widget.LinearLayoutCompat
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/shape_danmaku_card"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="8dp">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/serviceLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:text="@string/danmaku_service_title"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/serviceRow"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:gravity="end"
-                    android:maxLines="1"
-                    android:text="@string/danmaku_service_auto"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 

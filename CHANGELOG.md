@@ -1,5 +1,24 @@
 # 更新日志
 
+## 1.2.3（2026-12-23）
+
+**修复弹幕显示区域失效 + 弹幕重叠**
+
+- 根因：`DanmakuView` 算出的 `topArea` 从未被用，滚动弹幕按 `start % 12` 取模乱塞行、能画到屏幕外；`drawFixed` 也忽略 `topArea`；同一轨道两条弹幕叠着画。
+- 修：真正的轨道分配——可用轨道数 = `clamp(topArea / lineHeight, 1, 12)`，显示区域百分比直接决定轨道数；`tracks[]` 记录每条轨道当前那条，必须等它尾巴离开右边缘 28dp 才放下一条；放不下的进 `pending` 队列等下一帧；顶部/底部固定弹幕也限制在各自区域内。
+
+**滑块改「小爱心」：长按左右滑动调节**
+
+- 新增 `ui/custom/HeartSeekBar.java`（26dp 迷你爱心，长按 0.3s 进入拖动、拖动放大高亮+震动反馈、单击 +1 步）。
+- 弹幕设置面板 5 个 Material Slider（字号/行距/透明度/速度/显示区域）全部换成小爱心，面板高度压到一屏内。
+
+**去掉弹幕接口的服务类型选择（内置自动）**
+
+- 界面删掉「弹幕接口（自动/搜索接口/弹弹Play v2/LogVar 兼容）」那一行，只留 Search API URL 与 Custom name。
+- `DanmakuApi.search()` 内置顺序：搜索接口（用户填的，或配置里 danmaku）→ 拿不到结果自动回落弹弹Play v2；删 `searchLogvar`。
+- `DanmakuSetting` 删 `SERVICE_*`、`getService/putService/serviceName`。
+- 版本号 1.2.3（versionCode 1203）。
+
 ## 1.2.2（2026-12-23）
 
 **修复：弹幕接口填写点击即崩溃**

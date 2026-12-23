@@ -36,6 +36,8 @@ public class DanmakuView extends View {
     private final List<DanmakuItem> items = new ArrayList<>();
     private final List<Active> active = new ArrayList<>();
     private final List<Active> fixed = new ArrayList<>();
+    private final List<DanmakuItem> pending = new ArrayList<>();
+    private final Active[] tracks = new Active[MAX_SCROLL_LINES];
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override
@@ -77,6 +79,8 @@ public class DanmakuView extends View {
         items.clear();
         active.clear();
         fixed.clear();
+        pending.clear();
+        clearTracks();
         index = 0;
         if (list != null) items.addAll(list);
         invalidate();
@@ -94,6 +98,8 @@ public class DanmakuView extends View {
     public void seek(long positionMs) {
         active.clear();
         fixed.clear();
+        pending.clear();
+        clearTracks();
         baseTimeMs = positionMs;
         lastPositionMs = positionMs;
         index = 0;
@@ -126,42 +132,87 @@ public class DanmakuView extends View {
         int width = getWidth();
         int height = getHeight();
         if (width <= 0 || height <= 0) return;
-        float scale = getResources().getDisplayMetrics().scaledDensity;
         int textSize = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, DanmakuSetting.getTextSize(), getResources().getDisplayMetrics());
         paint.setTextSize(textSize);
         stroke.setTextSize(textSize);
         stroke.setStrokeWidth(Math.max(2f, textSize / 10f));
         lineHeight = (int) (textSize * 1.35f * DanmakuSetting.getLineSpacing());
+        // 显示区域：占屏幕高度百分比，至少保留一行；滚动弹幕只在这个区域内排轨道
         int topArea = Math.max(lineHeight, (int) (height * (DanmakuSetting.getArea() / 100f)));
-        spawn(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        spawn(now);
         drawScroll(canvas, width, topArea);
         drawFixed(canvas, width, height, topArea);
+    }
+
+    private void clearTracks() {
+        for (int i = 0; i < tracks.length; i++) tracks[i] = null;
+    }
+
+    /** 当前显示区域内可排的滚动轨道数（显示区域越小，轨道越少，弹幕不会越界）。 */
+    private int trackCount(int topArea) {
+        return Math.max(1, Math.min(MAX_SCROLL_LINES, topArea / Math.max(1, lineHeight)));
     }
 
     private void spawn(long now) {
         long position = lastPositionMs;
         if (baseTimeMs < 0) baseTimeMs = position;
-        // 每一帧把已到时间的弹幕放出去（最多 4 条，避免瞬间刷屏）
-        int spawned = 0;
-        while (index < items.size() && items.get(index).time <= position && spawned < 4) {
-            DanmakuItem item = items.get(index++);
-            if (item.isScroll()) addScroll(item, now);
-            else addFixed(item, now);
-            spawned++;
+        // 到时间的弹幕先进待发队列（每帧最多 6 条）
+        int pulled = 0;
+        while (index < items.size() && items.get(index).time <= position && pulled < 6) {
+            pending.add(items.get(index++));
+            pulled++;
+        }
+        while (pending.size() > 60) pending.remove(0);
+        // 再按轨道空闲情况放出去；放不下的留在队列里等下一帧，绝不叠在一起
+        Iterator<DanmakuItem> it = pending.iterator();
+        while (it.hasNext()) {
+            DanmakuItem item = it.next();
+            if (item.isScroll()) {
+                if (active.size() >= MAX_SCROLL_LINES || addScroll(item, now)) it.remove();
+            } else {
+                if (fixed.size() >= 4) break;
+                addFixed(item, now);
+                it.remove();
+            }
         }
     }
 
-    private void addScroll(DanmakuItem item, long now) {
-        if (active.size() >= MAX_SCROLL_LINES) return;
+    /** 找一条空闲轨道放滚动弹幕；没有空闲轨道返回 false（留待下一帧）。 */
+    private boolean addScroll(DanmakuItem item, long now) {
+        int width = getWidth();
+        if (width <= 0) return false;
+        int count = trackCount(Math.max(lineHeight, (int) (getHeight() * (DanmakuSetting.getArea() / 100f))));
+        float gap = 28f * getResources().getDisplayMetrics().density;
+        int track = -1;
+        for (int i = 0; i < count; i++) {
+            Active last = tracks[i];
+            if (last == null) {
+                track = i;
+                break;
+            }
+            long elapsed = now - last.start;
+            // 上一条已完全进屏（尾巴离开右边缘 + 间距）→ 这条轨道可用
+            float tailX = last.x + last.width;
+            if (elapsed > last.duration || tailX + gap <= width) {
+                track = i;
+                break;
+            }
+        }
+        if (track < 0) return false;
         Active a = new Active();
         a.item = item;
-        a.y = 0;
-        a.x = getWidth();
+        a.track = track;
+        a.width = paint.measureText(item.text);
+        a.x = width;
+        a.y = lineHeight * track + lineHeight;
         a.start = now;
         a.color = resolveColor(item.color);
         a.gradient = DanmakuSetting.getColorMode() == DanmakuSetting.COLOR_GRADIENT;
         a.duration = scrollDuration(a);
+        tracks[track] = a;
         active.add(a);
+        return true;
     }
 
     private long scrollDuration(Active a) {
@@ -196,29 +247,23 @@ public class DanmakuView extends View {
             Active a = it.next();
             long elapsed = now - a.start;
             if (elapsed > a.duration) {
+                if (a.track >= 0 && a.track < tracks.length && tracks[a.track] == a) tracks[a.track] = null;
                 it.remove();
                 continue;
             }
             float progress = (float) elapsed / a.duration;
-            String text = a.item.text;
-            float textWidth = paint.measureText(text);
-            float x = width - (width + textWidth) * progress;
-            int line = pickLine(a);
-            a.y = lineHeight * line + lineHeight;
-            setupFill(a, x, textWidth);
+            float x = width - (width + a.width) * progress;
+            a.x = x;
+            setupFill(a, x, a.width);
             paint.setAlpha(alpha());
-            canvas.drawText(text, x, a.y, paint);
+            canvas.drawText(a.item.text, x, a.y, paint);
         }
-    }
-
-    private int pickLine(Active a) {
-        // 简单避让：按当前条目数取模，避免全挤在同一行
-        int used = (int) (a.start % Math.max(1, MAX_SCROLL_LINES));
-        return used;
     }
 
     private void drawFixed(Canvas canvas, int width, int height, int topArea) {
         long now = System.currentTimeMillis();
+        int topLines = trackCount(topArea);
+        int bottomLines = Math.max(1, (height - topArea) / Math.max(1, lineHeight));
         Iterator<Active> it = fixed.iterator();
         int topIndex = 0, bottomIndex = 0;
         while (it.hasNext()) {
@@ -228,20 +273,21 @@ public class DanmakuView extends View {
                 it.remove();
                 continue;
             }
-            String text = a.item.text;
-            float textWidth = paint.measureText(text);
+            float textWidth = paint.measureText(a.item.text);
             float x = (width - textWidth) / 2f;
             float y;
             if (a.item.isTop()) {
-                y = lineHeight * (topIndex + 1) + lineHeight;
+                if (topIndex >= topLines) continue;
+                y = lineHeight * topIndex + lineHeight;
                 topIndex++;
             } else {
-                y = height - lineHeight * (bottomIndex + 1);
+                if (bottomIndex >= bottomLines) continue;
+                y = height - lineHeight * bottomIndex;
                 bottomIndex++;
             }
             setupFill(a, x, textWidth);
             paint.setAlpha(alpha());
-            canvas.drawText(text, x, y, paint);
+            canvas.drawText(a.item.text, x, y, paint);
         }
     }
 
@@ -268,8 +314,10 @@ public class DanmakuView extends View {
         private int color;
         private boolean gradient;
         private boolean pinned;
+        private int track = -1;
         private float x;
         private float y;
+        private float width;
         private long start;
         private long duration;
     }
