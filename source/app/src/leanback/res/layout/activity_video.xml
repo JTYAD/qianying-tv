@@ -34,6 +34,12 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
+        <com.fongmi.android.tv.danmaku.DanmakuView
+            android:id="@+id/danmakuView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
         <include
             android:id="@+id/control"
             layout="@layout/view_control_vod"

@@ -93,7 +93,6 @@
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/danmaku"
-            android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -107,6 +106,16 @@
                     android:text="@string/setting_danmaku"
                     android:textColor="@color/white"
                     android:textSize="16sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/danmakuText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:singleLine="true"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    tools:text="开启" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 

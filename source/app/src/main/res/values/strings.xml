@@ -779,4 +779,27 @@
     <string name="content_translation_ocr_korean">Korean</string>
     <string name="content_translation_ocr_progress">Recognizing subtitles %1$d</string>
 
+    <string name="danmaku_enable">Enable danmaku</string>
+    <string name="danmaku_color">Danmaku color</string>
+    <string name="danmaku_color_random">Random</string>
+    <string name="danmaku_speed_title">Speed</string>
+    <string name="danmaku_area">Display area</string>
+    <string name="danmaku_fps_title">Frame rate</string>
+    <string name="danmaku_follow_speed">Follow playback speed</string>
+    <string name="danmaku_service_title">Danmaku service</string>
+    <string name="danmaku_service_auto">Auto</string>
+    <string name="danmaku_api_hint">Search API URL</string>
+    <string name="danmaku_name_hint">Custom name</string>
+    <string name="danmaku_name">Danmaku name</string>
+    <string name="danmaku_toggle_off">Turn off danmaku</string>
+    <string name="danmaku_toggle_on">Turn on danmaku</string>
+    <string name="danmaku_reload">Reload danmaku</string>
+    <string name="danmaku_search_title">Search danmaku</string>
+    <string name="danmaku_search">Search</string>
+    <string name="danmaku_search_hint">Title keyword</string>
+    <string name="danmaku_search_episode_hint">Episode (optional)</string>
+    <string name="danmaku_search_empty">No danmaku found</string>
+    <string name="danmaku_loading">Loading danmaku…</string>
+    <string name="danmaku_loaded">Danmaku loaded: %1$d</string>
+    <string name="danmaku_not_found">No danmaku source for this video</string>
 </resources>
