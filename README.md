@@ -2,7 +2,7 @@
 
 基于上游项目 `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.2.1**（versionCode 1201）
+- 当前版本：**1.2.2**（versionCode 1202）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -13,20 +13,22 @@
 ├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.2.1/   1.2.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.2.2/   1.2.2 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.2.1 改了什么（当前版本）
+## 1.2.2 改了什么（当前版本）
 
-1. **弹幕功能补齐**：播放设置新增「弹幕设置」（启用开关、颜色 随机/渐变等、接口 搜索接口/弹弹Play v2/LogVar 兼容 + 自定义名称）；播放界面弹幕按钮含 关闭弹幕/重新加载/搜索弹幕/弹幕设置；自研渲染层，识别当前播放视频自动搜弹幕联动。
-2. 版本号 1.2.1（versionCode 1201），体积保持 48MB/42MB。
+1. **修复弹幕接口点击即崩溃**：`InputDialog.title(int)` 在未 attach 的 Fragment 上调 `getString()` → `Fragment not attached to a context`，改到 `onCreateDialog()` 里取文案，点「Search API URL」/「Custom name」正常弹出输入框。
+2. **弹幕设置界面重排**：竖屏贴底浮层、横屏/电视右下角小面板（宽 300dp，不再铺满）；内容可上下滑动、滚动条常显；标题行固定带「重置」；可点行/滑块/色点尺寸统一。
+3. 版本号 1.2.2（versionCode 1202），体积保持 48MB/42MB。
 
-详细说明见 `releases/v1.2.1/README.md`。
+详细说明见 `releases/v1.2.2/README.md`。
 
 ## 之前的版本
 
+- **1.2.1** — 补齐弹幕功能（设置面板、播放界面弹幕按钮、自研渲染、自动搜弹幕）
 - **1.2.0** — 安装包精简 99→48MB（删 MPV/FFmpeg 库、按 ABI 裁 Python 资产、不发 x86_64）
 - **1.1.9** — 修复 1.1.8 检测解析崩溃（Fragment not attached）；检测简化成本地静态检查（不启 Python、不联网）
 - **1.1.8** — PY 资源管理新增隐私分组（长按入口 + 启用开关，隐私组目录 files/py_private）

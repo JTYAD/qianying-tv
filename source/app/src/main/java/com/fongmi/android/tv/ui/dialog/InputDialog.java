@@ -23,13 +23,14 @@ public class InputDialog extends DialogFragment {
         void onText(String text);
     }
 
+    private int titleRes;
     private String title;
     private String value;
     private String hint;
     private Callback callback;
 
     public InputDialog title(int titleRes) {
-        this.title = getString(titleRes);
+        this.titleRes = titleRes;
         return this;
     }
 
@@ -67,8 +68,9 @@ public class InputDialog extends DialogFragment {
         int pad = Math.round(24 * getResources().getDisplayMetrics().density);
         wrapper.setPadding(pad, pad / 2, pad, 0);
         wrapper.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        String text = title != null ? title : (titleRes == 0 ? "" : getString(titleRes));
         return new MaterialAlertDialogBuilder(requireActivity())
-                .setTitle(title)
+                .setTitle(text)
                 .setView(wrapper)
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {

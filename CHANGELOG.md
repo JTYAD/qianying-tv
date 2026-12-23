@@ -1,5 +1,19 @@
 # 更新日志
 
+## 1.2.2（2026-12-23）
+
+**修复：弹幕接口填写点击即崩溃**
+
+- 根因：`DanmakuSettingDialog` 里 `new InputDialog().title(R.string.danmaku_api)`，`InputDialog.title(int)` 在未 attach 的 Fragment 上调 `getString()` → `IllegalStateException: Fragment not attached to a context`，点「Search API URL」/「Custom name」必崩。
+- 修：`InputDialog` 的标题只存资源 id，改到 `onCreateDialog()`（已 attach）里取字符串；弹幕设置改走 `openInput(...)`；回调补 `binding != null` 守卫。
+
+**弹幕设置界面重排**
+
+- 竖屏贴底浮层（宽铺满、高 60%），横屏/电视改**右下角小面板**（宽 300dp、高 78%），不再铺满屏幕；旋转后自动跟随。
+- 内容整条包进 `NestedScrollView`，可上下滑动，滚动条常显；标题行固定，右侧「重置」一键恢复默认并刷新控件。
+- 可点行统一圆角卡片高度与内边距，接口行改左标签右值单行；滑块统一 32dp/thumb 7dp/track 4dp；9 个色点统一 19dp 全部放得下。
+- 版本号 1.2.2（versionCode 1202）。
+
 ## 1.2.1（2026-12-23）
 
 **弹幕功能补齐（上游 5.9.4 只有空壳）**
