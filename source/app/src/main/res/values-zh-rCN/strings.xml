@@ -332,6 +332,11 @@
     <string name="setting_backup">备份</string>
     <string name="setting_restore">恢复</string>
     <string name="setting_version">版本</string>
+    <string name="setting_disclaimer">免责声明</string>
+    <string name="setting_disclaimer_hint">点击查看</string>
+    <string name="disclaimer_title">千映影视软件免责声明</string>
+    <string name="setting_license">开源许可（GPL-3.0）</string>
+    <string name="license_title">GNU 通用公共许可证 v3.0</string>
     <string name="setting_choose">选择</string>
     <string name="setting_off">关</string>
     <string name="setting_on">开</string>

@@ -93,7 +93,7 @@
 ## 1.1.7（2026-12-22）
 
 **TV 版：修图标库点了没反应**
-- 根因：TV 桌面读的是 `android:banner`（320×180 横图），6 个 `activity-alias` 之前只设了 `icon`，banner 还挂在 application 上（上游立方体图）。
+- 根因：TV 桌面读的是 `android:banner`（320×180 横图），6 个 `activity-alias` 之前只设了 `icon`，banner 还挂在 application 上（FongMi/TV 原版立方体图）。
 - 修：5 套图标各生成一张 banner，5 个 alias 各挂自己的 banner，application banner 换全息黑；`AppIconDialog` 的通知同时支持 Activity（TV 设置页图标名点完即时刷新）。
 
 **TV 版：PY 资源管理可选单个源、可移除、遥控器上下移动排序**
@@ -172,6 +172,6 @@
 
 ## 5.9.4（2026-12-19）
 
-- 以上游项目 release 5.9.4 为底，改名「千映影视」、换图标、静态启动页。
+- 以 FongMi/TV release 5.9.4 为底，改名「千映影视」、换图标、静态启动页。
 - 固定 ExoPlayer 引擎，去掉在线升级。
 - 播放界面新增全屏按钮。

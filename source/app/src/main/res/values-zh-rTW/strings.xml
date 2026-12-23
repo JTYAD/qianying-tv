@@ -332,6 +332,11 @@
     <string name="setting_backup">備份</string>
     <string name="setting_restore">還原</string>
     <string name="setting_version">版本</string>
+    <string name="setting_disclaimer">免責聲明</string>
+    <string name="setting_disclaimer_hint">點擊查看</string>
+    <string name="disclaimer_title">千映影視軟體免責聲明</string>
+    <string name="setting_license">開源授權條款（GPL-3.0）</string>
+    <string name="license_title">GNU 通用公眾授權條款 v3.0</string>
     <string name="setting_choose">選擇</string>
     <string name="setting_off">關</string>
     <string name="setting_on">開</string>

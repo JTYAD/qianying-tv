@@ -1,11 +1,13 @@
 # 千映影视（Qianying TV）
 
-基于上游项目 `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
+基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
 - 当前版本：**1.2.5**（versionCode 1205）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
+
+[免责声明](DISCLAIMER.md) | [GPL-3.0 说明](source/LICENSE.md)
 
 ```
 千映影视-仓库/
