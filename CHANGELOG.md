@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.2.0（2026-12-23）
+
+**安装包精简：99 MB → 48 MB（arm64）**
+
+- **删掉废弃的 MPV/FFmpeg 库（-24.8 MB）**：1.1.1 起引擎固定 Exo，libmpv.aar 里的 libmpv/libavcodec/libavformat 等从不加载。删除 libmpv.aar、player/mpv 代码、MpvConfDialog、assets/mpv、相关布局；设置页去掉 MPV 配置行与 GPU-next/Vulkan 两行；PlayerEngineFactory.isMpv 恒 false。
+- **只保留本 ABI 的 Python 资产（-25 MB）**：新增 `scripts/strip_other_abi.py`，构建后删掉非本 ABI 的 assets/python/<abi>，再 zipalign -P 4 + apksigner 重签（证书不变，可覆盖升级）。
+- **不再发 x86_64 包**：ABI splits 只留 arm64-v8a / armeabi-v7a（x86_64 仅供模拟器，需要时临时加回）。
+- 版本号 1.2.0（versionCode 1200）。
+
 ## 1.1.9（2026-12-23）
 
 **修复 1.1.8 崩溃（Fragment not attached to a context）**

@@ -11,12 +11,10 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivitySettingPlayerBinding;
 import com.fongmi.android.tv.impl.BufferListener;
 import com.fongmi.android.tv.impl.UaListener;
-import com.fongmi.android.tv.player.mpv.MpvPlayerEngine;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.BufferDialog;
-import com.fongmi.android.tv.ui.dialog.MpvConfDialog;
 import com.fongmi.android.tv.ui.dialog.UaDialog;
 import com.fongmi.android.tv.utils.ResUtil;
 
@@ -48,7 +46,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     protected void initEvent() {
         mBinding.engine.setOnClickListener(this::setEngine);
         mBinding.output.setOnClickListener(this::onOutputSetting);
-        mBinding.mpvConf.setOnClickListener(this::onMpvConf);
         mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.background.setOnClickListener(this::onBackground);
         mBinding.buffer.setOnClickListener(this::onBuffer);
@@ -72,20 +69,13 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         boolean exo = PlayerSetting.isExo();
         if (PlayerSetting.isBackgroundPiP()) PlayerSetting.putBackground(1);
         mBinding.buffer.setVisibility(exo ? View.VISIBLE : View.GONE);
-        mBinding.mpvConf.setVisibility(exo ? View.GONE : View.VISIBLE);
-        mBinding.engine.setNextFocusDownId(exo ? R.id.output : R.id.mpvConf);
-        int nextFocusUpId = exo ? R.id.engine : R.id.mpvConf;
-        mBinding.output.setNextFocusUpId(nextFocusUpId);
-        mBinding.preload.setNextFocusUpId(nextFocusUpId);
-        mBinding.danmaku.setNextFocusUpId(nextFocusUpId);
-        int nextFocusDownId = exo ? R.id.buffer : R.id.ua;
-        mBinding.adblock.setNextFocusDownId(nextFocusDownId);
-        mBinding.background.setNextFocusDownId(nextFocusDownId);
+        mBinding.engine.setNextFocusDownId(R.id.output);
+        mBinding.output.setNextFocusUpId(R.id.engine);
+        mBinding.preload.setNextFocusUpId(R.id.engine);
+        mBinding.danmaku.setNextFocusUpId(R.id.engine);
+        mBinding.adblock.setNextFocusDownId(exo ? R.id.buffer : R.id.ua);
+        mBinding.background.setNextFocusDownId(exo ? R.id.buffer : R.id.ua);
         mBinding.ua.setNextFocusUpId(exo ? R.id.buffer : R.id.adblock);
-    }
-
-    private void onMpvConf(View view) {
-        MpvConfDialog.show(this);
     }
 
     private void onBuffer(View view) {

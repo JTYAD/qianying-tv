@@ -20,8 +20,8 @@ android {
         applicationId "com.fongmi.android.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 1119
-        versionName "1.1.9"
+        versionCode 1200
+        versionName "1.2.0"
         manifestPlaceholders.runtimeCatalog = providers.gradleProperty('tvRuntimeCatalog').getOrElse('https://github.com/FongMi/Release/releases/download/module/catalog.json')
         javaCompileOptions {
             annotationProcessorOptions {
@@ -41,7 +41,7 @@ android {
         abi {
             enable = true
             reset()
-            include "arm64-v8a", "armeabi-v7a", "x86_64"
+            include "arm64-v8a", "armeabi-v7a"
             universalApk = false
         }
     }
@@ -114,8 +114,6 @@ AbiApkPackaging.configure(project, SingleArtifact.APK.INSTANCE)
 
 dependencies {
     implementation files('libs/hook-release.aar', 'libs/tvbus-release.aar')
-    // MPV 播放器：libmpv.so + MPVLib（dev.jdtech.mpv:libmpv 1.1.0 的 AAR，从 Maven Central 取回）
-    implementation files('libs/libmpv.aar')
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.10'
     implementation project(':catvod')
     // 内置 Python 运行时：chaquopy 桥接 + Python 启停逻辑直接编进软件本体

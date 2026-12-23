@@ -17,7 +17,6 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.BufferDialog;
-import com.fongmi.android.tv.ui.dialog.MpvConfDialog;
 import com.fongmi.android.tv.ui.dialog.UaDialog;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -50,7 +49,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     protected void initEvent() {
         mBinding.engine.setOnClickListener(this::setEngine);
         mBinding.output.setOnClickListener(this::onOutput);
-        mBinding.mpvConf.setOnClickListener(this::onMpvConf);
         mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.background.setOnClickListener(this::onBackground);
         mBinding.buffer.setOnClickListener(this::onBuffer);
@@ -73,12 +71,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
 
     private void setVisible() {
         boolean exo = PlayerSetting.isExo();
-        mBinding.mpvConf.setVisibility(exo ? View.GONE : View.VISIBLE);
         mBinding.buffer.setVisibility(exo ? View.VISIBLE : View.GONE);
-    }
-
-    private void onMpvConf(View view) {
-        MpvConfDialog.show(this);
     }
 
     private void onBuffer(View view) {
