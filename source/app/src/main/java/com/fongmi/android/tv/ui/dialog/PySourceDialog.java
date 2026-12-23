@@ -23,18 +23,14 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.api.loader.BaseLoader;
-import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.DialogPySourceBinding;
 import com.fongmi.android.tv.databinding.ItemPySourceBinding;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PySourceManager;
-import com.github.catvod.crawler.Spider;
+import com.fongmi.android.tv.utils.ResUtil;
+import com.github.catvod.utils.Path;
 import com.github.catvod.utils.Task;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -191,6 +187,16 @@ public class PySourceDialog extends DialogFragment {
         dialog.setOnKeyListener((d, keyCode, event) -> event.getAction() == android.view.KeyEvent.ACTION_DOWN && handleMoveKey(keyCode));
     }
 
+    /** 对话框关闭时释放视图引用：后台检测的回调回来时不能再去碰已经销毁的界面。 */
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+        adapter = null;
+        movingIndex = -1;
+        testing = false;
+    }
+
     /** 宿主导入/移除后调用，刷新列表内容。 */
     public void refresh() {
         files = new ArrayList<>(privateGroup ? PySourceManager.listPrivate() : PySourceManager.list());
@@ -210,7 +216,7 @@ public class PySourceDialog extends DialogFragment {
 
     /** RecyclerView 在对话框里的高度上限：最多显示 5 行，多了内部滚动。 */
     private void resizeList() {
-        int row = (int) (getResources().getDisplayMetrics().density * 64);
+        int row = ResUtil.dp2px(64);
         int height = Math.min(files.size(), 5) * row;
         ViewGroup.LayoutParams params = binding.list.getLayoutParams();
         if (params != null && params.height != height) {
@@ -236,7 +242,9 @@ public class PySourceDialog extends DialogFragment {
         for (Result result : results.values()) if (result.ok) ok++;
         int fail = results.size() - ok;
         binding.summary.setVisibility(View.VISIBLE);
-        binding.summary.setText(getString(R.string.py_source_test_summary, ok, fail));
+        // 用 App 的 resources 取字符串：对话框可能已经关闭（后台检测回调时），不能用 Fragment.getContext()
+        binding.summary.setText(ResUtil.getString(R.string.py_source_test_summary, ok, fail));
+        binding.summary.setTextColor(ResUtil.getColor(fail > 0 ? R.color.py_status_fail : R.color.py_status_ok));
     }
 
     private void setButtonsEnabled(boolean enabled) {
@@ -247,7 +255,11 @@ public class PySourceDialog extends DialogFragment {
         binding.testPy.setAlpha(enabled ? 1f : 0.5f);
     }
 
-    /** 检测解析：逐个跑一遍当前分组的全部 PY 源的 homeContent，把成功/失败与原因列出来。 */
+    /**
+     * 检测解析（已简化）：只做本地静态检查，不启动 Python、不发网络请求、不弹进度框/报告框。
+     * 检查项：文件可读、非空、是否含 class Spider、是否含 homeContent。
+     * 结果直接标在列表每一行，下面汇总「正常 N 个，有问题 M 个」。
+     */
     private void testAll() {
         if (files.isEmpty()) {
             Notify.show(privateGroup ? R.string.py_private_empty : R.string.py_source_empty);
@@ -256,89 +268,50 @@ public class PySourceDialog extends DialogFragment {
         if (testing) return;
         testing = true;
         setButtonsEnabled(false);
-        Notify.progress(requireActivity());
         List<File> targets = new ArrayList<>(files);
         Task.execute(() -> {
             List<Result> list = new ArrayList<>();
-            for (File file : targets) list.add(testOne(file));
+            for (File file : targets) list.add(check(file));
             App.post(() -> {
                 testing = false;
-                Notify.dismiss();
-                if (binding == null) return;
-                setButtonsEnabled(true);
+                if (binding == null || !isAdded()) return;
                 for (Result result : list) results.put(result.name, result);
                 adapter.notifyDataSetChanged();
                 updateSummary();
-                showReport(list);
+                setButtonsEnabled(true);
             });
         });
     }
 
-    private Result testOne(File file) {
+    /** 静态检查单个 py 文件：只读文本，不执行、不联网。 */
+    private static Result check(File file) {
+        String name = file.getName();
+        if (!file.isFile()) return new Result(name, false, App.get().getString(R.string.py_check_missing));
+        if (file.length() == 0) return new Result(name, false, App.get().getString(R.string.py_check_empty));
+        String source;
         try {
-            Site site = PySourceManager.site(file);
-            Spider spider = BaseLoader.get().getSpider(site.getKey(), site.getApi(), "", "");
-            String home = spider.homeContent(true);
-            return parseResult(file.getName(), home);
+            source = Path.read(file);
         } catch (Throwable e) {
-            return new Result(file.getName(), false, App.get().getString(R.string.py_source_test_fail_detail, reason(e)));
+            return new Result(name, false, App.get().getString(R.string.py_check_unreadable, e.getMessage() == null ? e.toString() : e.getMessage()));
         }
-    }
-
-    private Result parseResult(String name, String home) {
-        String text = home == null ? "" : home.trim();
-        try {
-            JSONObject object = new JSONObject(text);
-            JSONArray classes = object.optJSONArray("class");
-            JSONArray videos = object.optJSONArray("list");
-            int c = classes == null ? 0 : classes.length();
-            int v = videos == null ? 0 : videos.length();
-            return new Result(name, true, App.get().getString(R.string.py_source_test_ok_detail, c, v));
-        } catch (Exception e) {
-            return new Result(name, true, App.get().getString(R.string.py_source_test_ok_raw, summarize(text)));
-        }
-    }
-
-    /** 把异常翻译成人能看懂的原因：优先 Python 侧报错，其次根因 message。 */
-    private static String reason(Throwable e) {
-        String message = Notify.getError(e);
-        if (TextUtils.isEmpty(message)) {
-            Throwable root = e;
-            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
-            message = TextUtils.isEmpty(root.getMessage()) ? root.toString() : root.getMessage();
-        }
-        message = message.replace('\n', ' ').replace('\r', ' ').trim();
-        return message.length() > 300 ? message.substring(0, 300) + "…" : message;
-    }
-
-    private static String summarize(String text) {
-        String value = text.replace('\n', ' ').replace('\r', ' ').trim();
-        if (value.isEmpty()) return "null";
-        return value.length() > 120 ? value.substring(0, 120) + "…" : value;
-    }
-
-    private void showReport(List<Result> list) {
-        StringBuilder builder = new StringBuilder();
-        for (Result result : list) {
-            if (builder.length() > 0) builder.append('\n');
-            builder.append(result.name).append(" — ").append(result.detail);
-        }
-        new MaterialAlertDialogBuilder(requireActivity())
-                .setTitle(R.string.py_source_test_report_title)
-                .setMessage(builder.toString())
-                .setPositiveButton(R.string.dialog_positive, null)
-                .create()
-                .show();
+        if (TextUtils.isEmpty(source) || source.trim().isEmpty()) return new Result(name, false, App.get().getString(R.string.py_check_empty));
+        boolean spider = source.contains("class Spider");
+        boolean home = source.contains("homeContent");
+        if (!spider) return new Result(name, false, App.get().getString(R.string.py_check_no_spider));
+        if (!home) return new Result(name, false, App.get().getString(R.string.py_check_no_home));
+        int lines = source.split("\n").length;
+        return new Result(name, true, App.get().getString(R.string.py_check_ok, lines));
     }
 
     private void confirmRemove(File file) {
+        if (!isAdded()) return;
         new MaterialAlertDialogBuilder(requireActivity())
                 .setTitle(privateGroup ? R.string.py_private_title : R.string.py_source_title)
                 .setMessage(file.getName())
                 .setPositiveButton(R.string.py_source_remove, (d, which) -> {
                     if (PySourceManager.remove(file)) {
                         PySourceManager.apply();
-                        Notify.show(getString(R.string.py_source_removed, file.getName()));
+                        Notify.show(ResUtil.getString(R.string.py_source_removed, file.getName()));
                     }
                     refresh();
                 })
@@ -438,7 +411,7 @@ public class PySourceDialog extends DialogFragment {
             } else {
                 holder.binding.status.setVisibility(View.VISIBLE);
                 holder.binding.status.setText(result.ok ? R.string.py_source_status_ok : R.string.py_source_status_fail);
-                holder.binding.status.setTextColor(getResources().getColor(result.ok ? R.color.py_status_ok : R.color.py_status_fail, requireActivity().getTheme()));
+                holder.binding.status.setTextColor(ResUtil.getColor(result.ok ? R.color.py_status_ok : R.color.py_status_fail));
             }
             holder.binding.getRoot().setSelected(position == movingIndex);
             // 触摸模式下点条目什么都不做（长按拖动即可排序）；遥控器模式下点（OK 键）进入/退出移动模式
