@@ -742,4 +742,27 @@
     <string name="content_translation_ocr_korean">韓文</string>
     <string name="content_translation_ocr_progress">正在辨識字幕 %1$d</string>
 
+    <string name="danmaku_enable">啟用彈幕</string>
+    <string name="danmaku_color">彈幕顏色</string>
+    <string name="danmaku_color_random">隨機</string>
+    <string name="danmaku_speed_title">速度</string>
+    <string name="danmaku_area">顯示區域</string>
+    <string name="danmaku_fps_title">幀率</string>
+    <string name="danmaku_follow_speed">跟隨倍速</string>
+    <string name="danmaku_service_title">彈幕接口</string>
+    <string name="danmaku_service_auto">自動</string>
+    <string name="danmaku_api_hint">填寫彈幕搜尋接口</string>
+    <string name="danmaku_name_hint">自訂名稱</string>
+    <string name="danmaku_name">彈幕名稱</string>
+    <string name="danmaku_toggle_off">關閉彈幕</string>
+    <string name="danmaku_toggle_on">啟用彈幕</string>
+    <string name="danmaku_reload">重新載入彈幕</string>
+    <string name="danmaku_search_title">搜尋彈幕</string>
+    <string name="danmaku_search">搜尋</string>
+    <string name="danmaku_search_hint">片名關鍵字</string>
+    <string name="danmaku_search_episode_hint">集數（可選）</string>
+    <string name="danmaku_search_empty">沒有找到彈幕</string>
+    <string name="danmaku_loading">正在載入彈幕…</string>
+    <string name="danmaku_loaded">彈幕已載入：%1$d 條</string>
+    <string name="danmaku_not_found">沒有找到當前影片的彈幕源</string>
 </resources>

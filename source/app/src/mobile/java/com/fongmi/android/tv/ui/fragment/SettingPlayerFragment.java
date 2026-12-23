@@ -12,16 +12,23 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.FragmentSettingPlayerBinding;
 import com.fongmi.android.tv.impl.BufferListener;
 import com.fongmi.android.tv.impl.UaListener;
+import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.BufferDialog;
+import com.fongmi.android.tv.ui.dialog.DanmakuSettingDialog;
 import com.fongmi.android.tv.ui.dialog.UaDialog;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-public class SettingPlayerFragment extends BaseFragment implements UaListener, BufferListener {
+public class SettingPlayerFragment extends BaseFragment implements UaListener, BufferListener, DanmakuSettingDialog.Listener {
+
+    @Override
+    public void onDanmakuSettingChanged() {
+        if (mBinding != null) mBinding.danmakuText.setText(DanmakuSetting.isEnabled() ? R.string.danmaku_toggle_on : R.string.danmaku_toggle_off);
+    }
 
     private FragmentSettingPlayerBinding mBinding;
     private String[] background;
@@ -41,6 +48,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         setVisible();
         updateEngine();
         mBinding.adblockText.setText(Setting.getSwitch(Setting.isAdblock()));
+        mBinding.danmakuText.setText(DanmakuSetting.isEnabled() ? R.string.danmaku_toggle_on : R.string.danmaku_toggle_off);
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
         mBinding.backgroundText.setText((background = ResUtil.getStringArray(R.array.select_background))[PlayerSetting.getBackground()]);
     }
@@ -53,6 +61,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.background.setOnClickListener(this::onBackground);
         mBinding.buffer.setOnClickListener(this::onBuffer);
         mBinding.preload.setOnClickListener(this::onPreload);
+        mBinding.danmaku.setOnClickListener(this::onDanmaku);
         mBinding.ua.setOnClickListener(this::onUa);
     }
 
@@ -76,6 +85,10 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
 
     private void onBuffer(View view) {
         BufferDialog.show(this);
+    }
+
+    private void onDanmaku(View view) {
+        DanmakuSettingDialog.create().setListener(this).show(this);
     }
 
     @Override

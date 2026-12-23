@@ -88,6 +88,9 @@ import com.fongmi.android.tv.ui.custom.CustomMovement;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.CastDialog;
 import com.fongmi.android.tv.ui.dialog.ControlDialog;
+import com.fongmi.android.tv.ui.dialog.DanmakuMenuDialog;
+import com.fongmi.android.tv.ui.dialog.DanmakuSearchDialog;
+import com.fongmi.android.tv.ui.dialog.DanmakuSettingDialog;
 import com.fongmi.android.tv.ui.dialog.EpisodeGridDialog;
 import com.fongmi.android.tv.ui.dialog.EpisodeListDialog;
 import com.fongmi.android.tv.ui.dialog.InfoDialog;
@@ -113,11 +116,13 @@ import org.greenrobot.eventbus.ThreadMode;
 import java.util.List;
 import java.util.Objects;
 
-public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, ControlDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener {
+public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, ControlDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener, DanmakuMenuDialog.Listener, DanmakuSearchDialog.Listener, DanmakuSettingDialog.Listener {
 
     private ActivityVideoBinding mBinding;
     private VideoViewModel mViewModel;
     private VodPlaybackController mVod;
+    private com.fongmi.android.tv.danmaku.DanmakuView mDanmakuView;
+    private long mDanmakuPlaybackId = -1;
     private FlagAdapter mFlagAdapter;
     private EpisodeAdapter mEpisodeAdapter;
     private QualityAdapter mQualityAdapter;
@@ -354,6 +359,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         showProgress();
         setAnimator();
         renderFallbackName(getName());
+        initDanmaku();
         checkId();
     }
 
@@ -1248,10 +1254,124 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.widget.error.setText("");
     }
 
+    /** 弹幕开关/设置变了以后刷新弹幕层显示。 */
     private void syncDanmakuEnabled() {
+        if (mDanmakuView == null) return;
+        mDanmakuView.setVisibility(com.fongmi.android.tv.setting.DanmakuSetting.isEnabled() ? View.VISIBLE : View.GONE);
+        mDanmakuView.invalidate();
     }
 
     private void hideDanmaku() {
+        if (mDanmakuView == null) return;
+        mDanmakuView.setVisibility(View.GONE);
+    }
+
+    private void initDanmaku() {
+        mDanmakuView = mBinding.danmakuView;
+        mDanmakuView.setVisibility(com.fongmi.android.tv.setting.DanmakuSetting.isEnabled() ? View.VISIBLE : View.GONE);
+        mBinding.control.danmaku.setVisibility(View.VISIBLE);
+        mBinding.control.danmaku.setOnClickListener(view -> onDanmakuMenu());
+        mBinding.control.action.danmaku.setOnClickListener(view -> onDanmakuMenu());
+    }
+
+    private void onDanmakuMenu() {
+        DanmakuMenuDialog.create(this).show(this);
+    }
+
+    /** 用当前播放的片名/集数自动找弹幕并加载。 */
+    private void autoLoadDanmaku(boolean manual) {
+        if (!com.fongmi.android.tv.setting.DanmakuSetting.isEnabled() && !manual) return;
+        String name = getName();
+        String episode = "";
+        if (mHistory != null) {
+            if (TextUtils.isEmpty(name)) name = mHistory.getVodName();
+            episode = Objects.toString(mHistory.getVodRemarks(), "");
+        }
+        if (TextUtils.isEmpty(name) || !mHistoryKeyChanged()) return;
+        final String keyword = name;
+        final String ep = episode;
+        Notify.show(R.string.danmaku_loading);
+        new Thread(() -> {
+            try {
+                java.util.List<com.fongmi.android.tv.bean.Danmaku> list = com.fongmi.android.tv.danmaku.DanmakuApi.search(keyword, ep);
+                if (list.isEmpty()) {
+                    runOnUiThread(() -> Notify.show(R.string.danmaku_not_found));
+                    return;
+                }
+                com.fongmi.android.tv.bean.Danmaku first = list.get(0);
+                java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.load(first.getUrl());
+                runOnUiThread(() -> {
+                    if (mDanmakuView == null) return;
+                    mDanmakuView.setItems(items);
+                    mDanmakuView.seek(player().getPosition());
+                    Notify.show(getString(R.string.danmaku_loaded, items.size()));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Notify.show(e.getMessage() == null ? e.toString() : e.getMessage()));
+            }
+        }).start();
+    }
+
+    private boolean mHistoryKeyChanged() {
+        if (mHistory == null) return false;
+        long id = mHistory.getVodId() == null ? 0 : mHistory.getVodId().hashCode();
+        if (id == mDanmakuPlaybackId) return false;
+        mDanmakuPlaybackId = id;
+        return true;
+    }
+
+    private void syncDanmakuPosition() {
+        if (mDanmakuView == null || player() == null) return;
+        mDanmakuView.setSpeedMultiplier(player().getSpeed());
+        mDanmakuView.sync(player().getPosition());
+        mDanmakuView.setVisibility(com.fongmi.android.tv.setting.DanmakuSetting.isEnabled() ? View.VISIBLE : View.GONE);
+    }
+
+    @Override
+    public void onToggleDanmaku() {
+        boolean next = !com.fongmi.android.tv.setting.DanmakuSetting.isEnabled();
+        com.fongmi.android.tv.setting.DanmakuSetting.putEnabled(next);
+        syncDanmakuEnabled();
+        Notify.show(next ? R.string.danmaku_toggle_on : R.string.danmaku_toggle_off);
+    }
+
+    @Override
+    public void onReloadDanmaku() {
+        mDanmakuPlaybackId = -1;
+        autoLoadDanmaku(true);
+    }
+
+    @Override
+    public void onSearchDanmaku() {
+        DanmakuSearchDialog.create(player(), this).show(this);
+    }
+
+    @Override
+    public void onOpenDanmakuSetting() {
+        DanmakuSettingDialog.create().show(getSupportFragmentManager(), "danmaku_setting");
+    }
+
+    @Override
+    public void onDanmakuPicked(com.fongmi.android.tv.bean.Danmaku item) {
+        Notify.show(R.string.danmaku_loading);
+        new Thread(() -> {
+            try {
+                java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.load(item.getUrl());
+                runOnUiThread(() -> {
+                    if (mDanmakuView == null) return;
+                    mDanmakuView.setItems(items);
+                    mDanmakuView.seek(player().getPosition());
+                    Notify.show(getString(R.string.danmaku_loaded, items.size()));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Notify.show(e.getMessage() == null ? e.toString() : e.getMessage()));
+            }
+        }).start();
+    }
+
+    @Override
+    public void onDanmakuSettingChanged() {
+        syncDanmakuEnabled();
     }
 
     private void showControl() {
@@ -1491,6 +1611,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 player().reset();
                 mVod.bindNativeSkip();
                 mClock.setCallback(this);
+                autoLoadDanmaku(false);
                 break;
             case Player.STATE_ENDED:
                 hideProgress();
@@ -1559,6 +1680,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         long duration = getPlayerDuration();
         if (position < 0) return;
         mVod.onTimeChanged(time, position, duration);
+        syncDanmakuPosition();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

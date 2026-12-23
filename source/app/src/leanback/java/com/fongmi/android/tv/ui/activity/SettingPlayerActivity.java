@@ -11,10 +11,12 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivitySettingPlayerBinding;
 import com.fongmi.android.tv.impl.BufferListener;
 import com.fongmi.android.tv.impl.UaListener;
+import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.BufferDialog;
+import com.fongmi.android.tv.ui.dialog.DanmakuSettingDialog;
 import com.fongmi.android.tv.ui.dialog.UaDialog;
 import com.fongmi.android.tv.utils.ResUtil;
 
@@ -40,6 +42,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.adblockText.setText(Setting.getSwitch(Setting.isAdblock()));
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
         mBinding.backgroundText.setText(Setting.getSwitch(PlayerSetting.isBackgroundOn()));
+        mBinding.danmakuText.setText(DanmakuSetting.isEnabled() ? R.string.danmaku_toggle_on : R.string.danmaku_toggle_off);
     }
 
     @Override
@@ -49,6 +52,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.background.setOnClickListener(this::onBackground);
         mBinding.buffer.setOnClickListener(this::onBuffer);
+        mBinding.danmaku.setOnClickListener(this::onDanmaku);
         mBinding.ua.setOnClickListener(this::onUa);
     }
 
@@ -82,6 +86,15 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         BufferDialog.show(this);
     }
 
+    private void onDanmaku(View view) {
+        DanmakuSettingDialog.create(new DanmakuSettingDialog.Listener() {
+            @Override
+            public void onDanmakuSettingChanged() {
+                mBinding.danmakuText.setText(DanmakuSetting.isEnabled() ? R.string.danmaku_toggle_on : R.string.danmaku_toggle_off);
+            }
+        }).show(getSupportFragmentManager(), "danmaku_setting");
+    }
+
     @Override
     public void setBuffer(int times) {
         mBinding.bufferText.setText(String.valueOf(times));
@@ -91,6 +104,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     private void onBackground(View view) {
         PlayerSetting.putBackground(PlayerSetting.isBackgroundOn() ? 0 : 1);
         mBinding.backgroundText.setText(Setting.getSwitch(PlayerSetting.isBackgroundOn()));
+        mBinding.danmakuText.setText(DanmakuSetting.isEnabled() ? R.string.danmaku_toggle_on : R.string.danmaku_toggle_off);
     }
 
     private void setAdblock(View view) {
