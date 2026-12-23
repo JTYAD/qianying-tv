@@ -1,8 +1,29 @@
 # 千映影视（Qianying TV）
 
+基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
+
+- 当前版本：**1.2.4**（versionCode 1204）
+
+## 目录
+
+[免责声明](#disclaimer) | [GPL-3.0 说明](#gpl-3-0)
+
+```
+千映影视-仓库/
+├─ source/            可编译的安卓工程（gradle 项目根）
+├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
+├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
+├─ docs/              HANDOFF.md（移植与交接笔记）
+├─ releases/v1.2.4/   1.2.4 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ CHANGELOG.md
+└─ .gitignore
+```
+
+<a id="disclaimer"></a>
 ## 免责声明
 
-以下列出完整免责声明；应用内也可在“设置 → 免责声明”中查看。
+<details>
+<summary>展开免责声明全文</summary>
 
 ### 千映影视软件免责声明
 
@@ -46,12 +67,13 @@
 
 开发者倡议用户遵守所在地法律法规、尊重知识产权，并仅通过合法授权渠道获取和使用媒体内容。本软件旨在为用户管理其合法拥有或已获授权的媒体文件提供便利。
 
-## GPL-3.0 许可证
+</details>
 
-以下为 GPL-3.0 许可证全文，应用内也可在“设置 → 开源许可”中查看。
+<a id="gpl-3-0"></a>
+## GPL-3.0 说明
 
-<details open>
-<summary>GNU General Public License, Version 3 (29 June 2007)</summary>
+<details>
+<summary>展开 GPL-3.0 许可证全文</summary>
 
 ```text
 GNU GENERAL PUBLIC LICENSE
@@ -731,23 +753,6 @@ Public License instead of this License.  But first, please read
 ```
 
 </details>
-
-基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
-
-- 当前版本：**1.2.4**（versionCode 1204）
-
-## 目录
-
-```
-千映影视-仓库/
-├─ source/            可编译的安卓工程（gradle 项目根）
-├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
-├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
-├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.2.4/   1.2.4 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
-├─ CHANGELOG.md
-└─ .gitignore
-```
 
 ## 1.2.4 改了什么（当前版本）
 
