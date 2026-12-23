@@ -6,7 +6,7 @@
 |---|---|---|
 | 千映影视-手机版-1.2.5-arm64_v8a.apk | 48.1 MB | 手机版，arm64-v8a |
 | 千映影视-手机版-1.2.5-armeabi_v7a.apk | 41.9 MB | 手机版，armeabi-v7a |
-| 千映影视-电视版-1.2.5-arm64_v8a.apk | 48.2 MB | 电视版，arm64-v8a |
+| 千映影视-电视版-1.2.5-arm64_v8a.apk | 48.3 MB | 电视版，arm64-v8a |
 | 千映影视-电视版-1.2.5-armeabi_v7a.apk | 42.1 MB | 电视版，armeabi-v7a |
 | SHA256SUMS.txt | — | 4 个包的 SHA-256 |
 
@@ -22,6 +22,7 @@
   2. **免责声明** → 点进 `AboutTextActivity` 展示仓库 `DISCLAIMER.md` 原文（全文照搬，Markdown 的 `##` 小标题转成【】），文案在 `assets/about_disclaimer.txt`。
   3. **进入仓库查看** → 用系统浏览器打开 `https://github.com/JTYAD/qianying-tv`（没有浏览器则复制地址并提示）。
 - 正文页文本可长按选中复制，可上下滚动；两个页面都已在 `app/src/main/AndroidManifest.xml` 注册。
+- 已合并上游 main（`223c4ea`：设置页「免责声明 / 开源许可（GPL-3.0）」两行 + `DisclaimerDialog` / `LicenseDialog`）。设置页底部顺序：版本 → 关于 → 免责声明 → 开源许可（GPL-3.0）。
 
 ## 已验证
 

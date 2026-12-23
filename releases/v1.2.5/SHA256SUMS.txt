@@ -1,4 +1,4 @@
-766e91dbdd89cf1564da81cfb9f723be58ea93f4111a98b5f8518e9f3af7a54c *千映影视-电视版-1.2.5-arm64_v8a.apk
-d270a7b18701d3acc1b331c4677dcba3a4a1c52866d33c840420b04178c3b1b2 *千映影视-电视版-1.2.5-armeabi_v7a.apk
-0564eb5b93a989e854e9aa18ad456faa3182d3dff8d2b051b23f57dc6c51df3b *千映影视-手机版-1.2.5-arm64_v8a.apk
-ec3b5b491588d8e67a5900e8c620d413f6e8d59a7a9458c3655afb3d22cbd2be *千映影视-手机版-1.2.5-armeabi_v7a.apk
+821f7300eaa61fd64b1d4ce89f37b2e286fed517932dab4a35ef566993641bee *千映影视-电视版-1.2.5-arm64_v8a.apk
+ca533324f1eea7258344cd9af667ce84e35233aa2c16a347bcebd5f03bdebdff *千映影视-电视版-1.2.5-armeabi_v7a.apk
+d54c50aef7305cf504e9cf3f754c9ab2b06aac67647f81edb42f9a50910ab452 *千映影视-手机版-1.2.5-arm64_v8a.apk
+7fc4994ac39e0fcc3df3e86cfc438bf4672e8d6f372274ae8ff64215bb064e00 *千映影视-手机版-1.2.5-armeabi_v7a.apk
