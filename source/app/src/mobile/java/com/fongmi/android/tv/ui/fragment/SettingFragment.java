@@ -311,10 +311,10 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
             final String lastName = last;
             final String lastError = error;
             App.post(() -> {
-                if (count > 0) Notify.show(count == 1 ? getString(R.string.py_source_import_ok, lastName) : getString(R.string.py_source_import_multi_ok, count));
-                else if (lastError != null) Notify.show(getString(R.string.py_source_import_fail, lastError));
+                if (count > 0) Notify.show(count == 1 ? ResUtil.getString(R.string.py_source_import_ok, lastName) : ResUtil.getString(R.string.py_source_import_multi_ok, count));
+                else if (lastError != null) Notify.show(ResUtil.getString(R.string.py_source_import_fail, lastError));
                 if (pyDialog != null && pyDialog.isAdded()) pyDialog.refresh();
-                mBinding.pySourceText.setText(String.valueOf(PySourceManager.list().size()));
+                if (isAdded()) mBinding.pySourceText.setText(String.valueOf(PySourceManager.list().size()));
             });
         });
     }

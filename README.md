@@ -2,7 +2,7 @@
 
 基于上游项目 `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.1.8**（versionCode 1118）
+- 当前版本：**1.1.9**（versionCode 1119）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -13,20 +13,21 @@
 ├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.1.8/   1.1.8 版 6 个 APK + SHA256SUMS.txt + 打包说明 README.md（只保留当前版本）
+├─ releases/v1.1.9/   1.1.9 版 6 个 APK + SHA256SUMS.txt + 打包说明 README.md（只保留当前版本）
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.1.8 改了什么（当前版本）
+## 1.1.9 改了什么（当前版本）
 
-1. **PY 资源管理新增「隐私分组」**：长按设置页「PY 资源管理」进入隐私分组（手机/电视都支持）；隐私组目录 `files/py_private`，组内同样支持导入（多选）、检测解析、移除单条、拖动/遥控器排序。
-2. **隐私分组开关**：组内顶部「启用隐私分组」开关 —— 启用后隐私组源进入首页站点列表可点选播放，关闭则不进入站点列表。
+1. **修复 1.1.8 崩溃（Fragment not attached to a context）**：PY 资源管理点「检测解析」后对话框被关掉时，主线程回调仍调用 `Fragment.getString()` → `requireContext()` 导致崩溃重启。已改用 `App` / `ResUtil` 取资源、加 `isAdded()` 守卫、`onDestroyView()` 释放引用。
+2. **检测解析简化**：不再启动 Python / 联网，改成本地静态检查（文件存在/非空/可读、`class Spider`、`homeContent`），列表行显示「正常/有问题」，下方汇总「正常 N 个，有问题 M 个」。
 
-详细说明见 `releases/v1.1.8/README.md`。
+详细说明见 `releases/v1.1.9/README.md`。
 
 ## 之前的版本
 
+- **1.1.8** — PY 资源管理新增隐私分组（长按入口 + 启用开关，隐私组目录 files/py_private）
 - **1.1.7** — TV 图标库改 banner 修复点了没反应；TV PY 资源管理条目可聚焦、遥控器 OK 选中后上下键移动排序
 - **1.1.6** — PY 资源管理背景改磨砂透明（半透底 + 亮边 + 圆角，Android 12+ 模糊）；PY 源长按拖动排序（RecyclerView + ItemTouchHelper，顺序存 Prefers）
 - **1.1.5** — TV 历史页按钮改「清空」；本地 PY 源改名「PY 资源管理」；导入/检测按钮改浅底色描边样式；检测解析一次检测全部 PY 源并给结果与原因；导入 PY 支持多选（系统选择器 + 内置选择器）

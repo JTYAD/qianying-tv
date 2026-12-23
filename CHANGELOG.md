@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.1.9（2026-12-23）
+
+**修复 1.1.8 崩溃（Fragment not attached to a context）**
+- 根因：Py 资源管理点「检测解析」后，后台跑完回主线程调 `updateSummary()` → `getString()` → `Fragment.requireContext()`，此时对话框已被关掉 → `IllegalStateException` 崩溃重启。
+- 修：异步回调里不再使用 Fragment 上下文，文案/颜色改走 `App` / `ResUtil`；回调加 `isAdded()` / `binding == null` 守卫；新增 `onDestroyView()` 释放 binding/adapter；设置页导入回调也换成 `ResUtil.getString`。
+
+**检测解析简化**
+- 不再启动 Python、不再联网，改成本地静态检查：文件存在/非空/可读、含 `class Spider`、含 `homeContent`。
+- 列表每行显示「正常 / 有问题」，下方汇总「正常 N 个，有问题 M 个」，有问题时带具体原因。
+
 ## 1.1.8（2026-12-22）
 
 **新增：PY 资源管理「隐私分组」**
