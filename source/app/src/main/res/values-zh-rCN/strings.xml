@@ -307,6 +307,12 @@
     <string name="py_source_drag_tip">长按条目拖动即可自由排序</string>
     <string name="py_source_move_tip">按上下键移动位置，再按 OK 完成</string>
     <string name="py_source_move_done">顺序已保存</string>
+    <string name="py_private_title">PY 隐私分组</string>
+    <string name="py_private_empty">还没有隐私分组的 PY 源</string>
+    <string name="py_private_enable">启用隐私分组</string>
+    <string name="py_private_enabled">已启用隐私分组：隐私源将进入首页站点列表</string>
+    <string name="py_private_disabled">已关闭隐私分组：隐私源不进首页站点列表</string>
+    <string name="py_source_longpress_private">长按进入隐私分组</string>
     <string name="menu_select_file">选择 PY 文件（可多选）</string>
     <string name="setting_danmaku">弹幕设置</string>
     <string name="setting_incognito">无痕模式</string>

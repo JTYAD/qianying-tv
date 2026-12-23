@@ -47,16 +47,21 @@ import java.util.Map;
  * 列表支持长按拖动排序（ItemTouchHelper），顺序存 Prefers。
  * 文件选择交给宿主（SettingFragment / SettingActivity）的 ActivityResultLauncher——
  * 对话框本身可能因点击而重建，放在这里会丢结果。
+ *
+ * 隐私分组：privateGroup=true 时只列隐私目录的源，并多一个「启用隐私分组」开关；
+ * 启用后隐私组源才进入首页站点列表。
  */
 public class PySourceDialog extends DialogFragment {
 
     private static final String TAG = "py_source";
+    private static final String TAG_PRIVATE = "py_source_private";
 
     public interface Listener {
         void onImportRequest();
     }
 
     private Listener listener;
+    private boolean privateGroup;
     private DialogPySourceBinding binding;
     private FileAdapter adapter;
     private List<File> files = new ArrayList<>();
@@ -66,23 +71,33 @@ public class PySourceDialog extends DialogFragment {
     private int movingIndex = -1;
 
     public static PySourceDialog create(Listener listener) {
+        return create(listener, false);
+    }
+
+    public static PySourceDialog create(Listener listener, boolean privateGroup) {
         PySourceDialog dialog = new PySourceDialog();
         dialog.listener = listener;
+        dialog.privateGroup = privateGroup;
         return dialog;
     }
 
+    public boolean isPrivateGroup() {
+        return privateGroup;
+    }
+
     public void show(Fragment fragment) {
-        show(fragment.getChildFragmentManager(), TAG);
+        show(fragment.getChildFragmentManager(), privateGroup ? TAG_PRIVATE : TAG);
     }
 
     public void show(FragmentActivity activity) {
-        show(activity.getSupportFragmentManager(), TAG);
+        show(activity.getSupportFragmentManager(), privateGroup ? TAG_PRIVATE : TAG);
     }
 
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         binding = DialogPySourceBinding.inflate(LayoutInflater.from(requireActivity()));
+        binding.title.setText(privateGroup ? R.string.py_private_title : R.string.py_source_title);
         binding.list.setLayoutManager(new LinearLayoutManager(requireActivity()));
         binding.list.setAdapter(adapter = new FileAdapter());
         binding.list.setHasFixedSize(false);
@@ -91,10 +106,28 @@ public class PySourceDialog extends DialogFragment {
             if (listener != null) listener.onImportRequest();
         });
         binding.testPy.setOnClickListener(view -> testAll());
+        setupPrivateSwitch();
         refresh();
         return new MaterialAlertDialogBuilder(requireActivity())
                 .setView(binding.getRoot())
                 .create();
+    }
+
+    /** 隐私分组才有「启用隐私分组」开关：启用后隐私源进入首页站点，关闭则不进。 */
+    private void setupPrivateSwitch() {
+        if (!privateGroup) {
+            binding.privateRow.setVisibility(View.GONE);
+            return;
+        }
+        binding.privateRow.setVisibility(View.VISIBLE);
+        binding.privateSwitch.setChecked(PySourceManager.isPrivateEnabled());
+        binding.privateRow.setOnClickListener(view -> {
+            boolean next = !PySourceManager.isPrivateEnabled();
+            PySourceManager.setPrivateEnabled(next);
+            binding.privateSwitch.setChecked(next);
+            PySourceManager.apply();
+            Notify.show(next ? R.string.py_private_enabled : R.string.py_private_disabled);
+        });
     }
 
     /** 遥控器上下键 / OK 键：没有选中项时上下键走正常焦点，选中后上下键换位、OK 结束。 */
@@ -125,7 +158,7 @@ public class PySourceDialog extends DialogFragment {
         int index = movingIndex;
         movingIndex = -1;
         adapter.setMoving(-1);
-        PySourceManager.saveOrder(files);
+        PySourceManager.saveOrder(files, PySourceManager.orderKey(privateGroup));
         PySourceManager.apply();
         binding.hint.setText(R.string.py_source_drag_hint);
         if (index >= 0 && index < adapter.getItemCount()) adapter.notifyItemChanged(index);
@@ -160,12 +193,13 @@ public class PySourceDialog extends DialogFragment {
 
     /** 宿主导入/移除后调用，刷新列表内容。 */
     public void refresh() {
-        files = new ArrayList<>(PySourceManager.list());
+        files = new ArrayList<>(privateGroup ? PySourceManager.listPrivate() : PySourceManager.list());
         results.keySet().retainAll(names(files));
         if (binding == null) return;
         adapter.notifyDataSetChanged();
         resizeList();
         updateSummary();
+        if (privateGroup) binding.privateSwitch.setChecked(PySourceManager.isPrivateEnabled());
     }
 
     private static List<String> names(List<File> items) {
@@ -191,7 +225,7 @@ public class PySourceDialog extends DialogFragment {
         if (binding == null) return;
         if (files.isEmpty()) {
             binding.summary.setVisibility(View.VISIBLE);
-            binding.summary.setText(R.string.py_source_empty);
+            binding.summary.setText(privateGroup ? R.string.py_private_empty : R.string.py_source_empty);
             return;
         }
         if (results.isEmpty()) {
@@ -213,10 +247,10 @@ public class PySourceDialog extends DialogFragment {
         binding.testPy.setAlpha(enabled ? 1f : 0.5f);
     }
 
-    /** 检测解析：逐个跑一遍所有 PY 源的 homeContent，把成功/失败与原因列出来。 */
+    /** 检测解析：逐个跑一遍当前分组的全部 PY 源的 homeContent，把成功/失败与原因列出来。 */
     private void testAll() {
         if (files.isEmpty()) {
-            Notify.show(R.string.py_source_empty);
+            Notify.show(privateGroup ? R.string.py_private_empty : R.string.py_source_empty);
             return;
         }
         if (testing) return;
@@ -299,7 +333,7 @@ public class PySourceDialog extends DialogFragment {
 
     private void confirmRemove(File file) {
         new MaterialAlertDialogBuilder(requireActivity())
-                .setTitle(R.string.py_source_title)
+                .setTitle(privateGroup ? R.string.py_private_title : R.string.py_source_title)
                 .setMessage(file.getName())
                 .setPositiveButton(R.string.py_source_remove, (d, which) -> {
                     if (PySourceManager.remove(file)) {
@@ -355,7 +389,7 @@ public class PySourceDialog extends DialogFragment {
         public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
             super.clearView(recyclerView, viewHolder);
             viewHolder.itemView.setSelected(false);
-            PySourceManager.saveOrder(files);
+            PySourceManager.saveOrder(files, PySourceManager.orderKey(privateGroup));
             PySourceManager.apply();
         }
     }

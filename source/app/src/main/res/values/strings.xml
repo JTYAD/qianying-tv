@@ -308,6 +308,12 @@
     <string name="py_source_drag_tip">Long-press an item and drag to sort</string>
     <string name="py_source_move_tip">Move with Up/Down, press OK to finish</string>
     <string name="py_source_move_done">Order saved</string>
+    <string name="py_private_title">PY private group</string>
+    <string name="py_private_empty">No private PY source yet</string>
+    <string name="py_private_enable">Enable private group</string>
+    <string name="py_private_enabled">Private group enabled: its sources appear in the site list</string>
+    <string name="py_private_disabled">Private group disabled: its sources are hidden from the site list</string>
+    <string name="py_source_longpress_private">Long-press to open the private group</string>
     <string name="menu_select_file">Select PY files</string>
     <string name="setting_danmaku">Danmaku setting</string>
     <string name="setting_incognito">Incognito mode</string>

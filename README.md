@@ -2,7 +2,7 @@
 
 基于 FongMi/TV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.1.7**（versionCode 1117）
+- 当前版本：**1.1.8**（versionCode 1118）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -13,20 +13,21 @@
 ├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.1.7/   1.1.7 版 6 个 APK + SHA256SUMS.txt + 打包说明 README.md（只保留当前版本）
+├─ releases/v1.1.8/   1.1.8 版 6 个 APK + SHA256SUMS.txt + 打包说明 README.md（只保留当前版本）
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.1.7 改了什么（当前版本）
+## 1.1.8 改了什么（当前版本）
 
-1. **TV 图标库点了没反应**：TV 桌面读的是 `android:banner` 而不是 `icon`。5 套图标各生成 320×180 banner，5 个 `activity-alias` 各挂自己的 banner，application banner 换全息黑；TV 设置页图标名即时刷新。
-2. **TV 版 PY 资源管理**：条目整行可聚焦（焦点高亮）；遥控器 OK 选中某条进入移动模式（高亮），上下键换位，再按 OK 保存顺序；「移除」按钮可确认删除单条。触摸模式仍为长按拖动排序。
+1. **PY 资源管理新增「隐私分组」**：长按设置页「PY 资源管理」进入隐私分组（手机/电视都支持）；隐私组目录 `files/py_private`，组内同样支持导入（多选）、检测解析、移除单条、拖动/遥控器排序。
+2. **隐私分组开关**：组内顶部「启用隐私分组」开关 —— 启用后隐私组源进入首页站点列表可点选播放，关闭则不进入站点列表。
 
-详细说明见 `releases/v1.1.7/README.md`。
+详细说明见 `releases/v1.1.8/README.md`。
 
 ## 之前的版本
 
+- **1.1.7** — TV 图标库改 banner 修复点了没反应；TV PY 资源管理条目可聚焦、遥控器 OK 选中后上下键移动排序
 - **1.1.6** — PY 资源管理背景改磨砂透明（半透底 + 亮边 + 圆角，Android 12+ 模糊）；PY 源长按拖动排序（RecyclerView + ItemTouchHelper，顺序存 Prefers）
 - **1.1.5** — TV 历史页按钮改「清空」；本地 PY 源改名「PY 资源管理」；导入/检测按钮改浅底色描边样式；检测解析一次检测全部 PY 源并给结果与原因；导入 PY 支持多选（系统选择器 + 内置选择器）
 - **1.1.4** — 图标库恢复内置 5 套（全息黑/纯白/天蓝/青绿/极光）；TV 设置页加桌面图标入口；TV 首页历史按钮 + 历史页（两段式一键清空）；TV 首页分类行 + 滚动置顶

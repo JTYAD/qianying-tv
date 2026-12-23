@@ -307,6 +307,12 @@
     <string name="py_source_drag_tip">長按項目拖曳即可自由排序</string>
     <string name="py_source_move_tip">按上下鍵移動位置，再按 OK 完成</string>
     <string name="py_source_move_done">順序已儲存</string>
+    <string name="py_private_title">PY 隱私分組</string>
+    <string name="py_private_empty">還沒有隱私分組的 PY 源</string>
+    <string name="py_private_enable">啟用隱私分組</string>
+    <string name="py_private_enabled">已啟用隱私分組：隱私源將進入首頁站點列表</string>
+    <string name="py_private_disabled">已關閉隱私分組：隱私源不進首頁站點列表</string>
+    <string name="py_source_longpress_private">長按進入隱私分組</string>
     <string name="menu_select_file">選擇 PY 檔案（可多選）</string>
     <string name="setting_danmaku">彈幕設定</string>
     <string name="setting_incognito">無痕模式</string>
