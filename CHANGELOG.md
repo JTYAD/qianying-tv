@@ -1,5 +1,85 @@
 # 更新日志
 
+## 1.2.4（2026-12-24）
+
+**磨砂透明底**：弹幕设置面板与播放页弹幕卡片菜单（`DanmakuSettingDialog` / `DanmakuMenuDialog`）改用 `shape_danmaku_frost`（半透灰蓝 + 白边 + 20dp 圆角），Android 12+ 加 `setBackgroundBlurRadius(24dp)`。
+
+**滑块改回横线 + 小爱心**：重写 `HeartSeekBar` —— 一条贯穿面板的细横线（已选段粉色）+ 线上 22dp 小爱心，按住爱心左右滑（或直接点横线任意位置）调值；字号/行距/透明度/速度/显示区域 5 行恢复「标签+数值」一行 + 下方横线的排布。
+
+**弹幕接口：自动开关 + 多条自定义搜索接口**：新增「自动搜索」开关（开 = 搜索接口优先 + 弹弹Play 兜底；关 = 只用填写的接口）；新增「弹幕搜索接口」列表，可添加多条、点改、长按删（存 Prefers `danmaku_api_list`）；旧的单条接口自动迁移；`DanmakuApi.search()` 按列表逐个试。
+
+**修复弹幕关闭失效**：`bindEnable()` 以前只给整行设点击，`enableSwitch` 自己消费点击不落盘 → `danmaku_enabled` 一直是旧值。改为监听 `enableSwitch` 的 `OnCheckedChangeListener` 写 Prefers。
+
+**点击版本号刷新版本**：新增 `VersionUpdater` + `VersionUpdateDialog` —— 读 GitHub `JTYAD/qianying-tv` Releases（仓库已改公开），无更新提示已是最新；有更新弹卡片（新版本号 + 更新内容 + 忽略/下载新版本），下载走 `Download` 到 `cache/version/` 后调系统安装器。手机/电视设置页版本行都接上。
+
+## 1.2.3（2026-12-23）
+
+**修复弹幕显示区域失效 + 弹幕重叠**
+
+- 根因：`DanmakuView` 算出的 `topArea` 从未被用，滚动弹幕按 `start % 12` 取模乱塞行、能画到屏幕外；`drawFixed` 也忽略 `topArea`；同一轨道两条弹幕叠着画。
+- 修：真正的轨道分配——可用轨道数 = `clamp(topArea / lineHeight, 1, 12)`，显示区域百分比直接决定轨道数；`tracks[]` 记录每条轨道当前那条，必须等它尾巴离开右边缘 28dp 才放下一条；放不下的进 `pending` 队列等下一帧；顶部/底部固定弹幕也限制在各自区域内。
+
+**滑块改「小爱心」：长按左右滑动调节**
+
+- 新增 `ui/custom/HeartSeekBar.java`（26dp 迷你爱心，长按 0.3s 进入拖动、拖动放大高亮+震动反馈、单击 +1 步）。
+- 弹幕设置面板 5 个 Material Slider（字号/行距/透明度/速度/显示区域）全部换成小爱心，面板高度压到一屏内。
+
+**去掉弹幕接口的服务类型选择（内置自动）**
+
+- 界面删掉「弹幕接口（自动/搜索接口/弹弹Play v2/LogVar 兼容）」那一行，只留 Search API URL 与 Custom name。
+- `DanmakuApi.search()` 内置顺序：搜索接口（用户填的，或配置里 danmaku）→ 拿不到结果自动回落弹弹Play v2；删 `searchLogvar`。
+- `DanmakuSetting` 删 `SERVICE_*`、`getService/putService/serviceName`。
+- 版本号 1.2.3（versionCode 1203）。
+
+## 1.2.2（2026-12-23）
+
+**修复：弹幕接口填写点击即崩溃**
+
+- 根因：`DanmakuSettingDialog` 里 `new InputDialog().title(R.string.danmaku_api)`，`InputDialog.title(int)` 在未 attach 的 Fragment 上调 `getString()` → `IllegalStateException: Fragment not attached to a context`，点「Search API URL」/「Custom name」必崩。
+- 修：`InputDialog` 的标题只存资源 id，改到 `onCreateDialog()`（已 attach）里取字符串；弹幕设置改走 `openInput(...)`；回调补 `binding != null` 守卫。
+
+**弹幕设置界面重排**
+
+- 竖屏贴底浮层（宽铺满、高 60%），横屏/电视改**右下角小面板**（宽 300dp、高 78%），不再铺满屏幕；旋转后自动跟随。
+- 内容整条包进 `NestedScrollView`，可上下滑动，滚动条常显；标题行固定，右侧「重置」一键恢复默认并刷新控件。
+- 可点行统一圆角卡片高度与内边距，接口行改左标签右值单行；滑块统一 32dp/thumb 7dp/track 4dp；9 个色点统一 19dp 全部放得下。
+- 版本号 1.2.2（versionCode 1202）。
+
+## 1.2.1（2026-12-23）
+
+**弹幕功能补齐（上游 5.9.4 只有空壳）**
+
+- 设置 → 播放设置 → 「弹幕设置」：启用弹幕开关、弹幕颜色（色点 + 默认/随机/固定/渐变色）、字号/行距/透明度/速度/显示区域滑块、帧率、跟随倍速、弹幕接口（自动 / 搜索接口 / 弹弹Play v2 / LogVar 兼容）+ 自定义接口地址与名称。
+- 播放界面弹幕按钮：关闭/启用弹幕、重新加载弹幕、搜索弹幕（片名+集数）、弹幕设置；手机电视都接上。
+- 自研弹幕渲染层 `DanmakuView`（滚动/顶部/底部，随机/固定/渐变颜色，跟随倍速），解析 B站 XML / 逐行 TXT / 弹弹Play JSON。
+- 识别当前播放视频（片名 + 集数）自动搜弹幕并加载，切集自动重搜，播放位置/倍速实时同步。
+
+## 1.2.0（2026-12-23）
+
+**安装包精简：99 MB → 48 MB（arm64）**
+
+- **删掉废弃的 MPV/FFmpeg 库（-24.8 MB）**：1.1.1 起引擎固定 Exo，libmpv.aar 里的 libmpv/libavcodec/libavformat 等从不加载。删除 libmpv.aar、player/mpv 代码、MpvConfDialog、assets/mpv、相关布局；设置页去掉 MPV 配置行与 GPU-next/Vulkan 两行；PlayerEngineFactory.isMpv 恒 false。
+- **只保留本 ABI 的 Python 资产（-25 MB）**：新增 `scripts/strip_other_abi.py`，构建后删掉非本 ABI 的 assets/python/<abi>，再 zipalign -P 4 + apksigner 重签（证书不变，可覆盖升级）。
+- **不再发 x86_64 包**：ABI splits 只留 arm64-v8a / armeabi-v7a（x86_64 仅供模拟器，需要时临时加回）。
+- 版本号 1.2.0（versionCode 1200）。
+
+## 1.1.9（2026-12-23）
+
+**修复 1.1.8 崩溃（Fragment not attached to a context）**
+- 根因：Py 资源管理点「检测解析」后，后台跑完回主线程调 `updateSummary()` → `getString()` → `Fragment.requireContext()`，此时对话框已被关掉 → `IllegalStateException` 崩溃重启。
+- 修：异步回调里不再使用 Fragment 上下文，文案/颜色改走 `App` / `ResUtil`；回调加 `isAdded()` / `binding == null` 守卫；新增 `onDestroyView()` 释放 binding/adapter；设置页导入回调也换成 `ResUtil.getString`。
+
+**检测解析简化**
+- 不再启动 Python、不再联网，改成本地静态检查：文件存在/非空/可读、含 `class Spider`、含 `homeContent`。
+- 列表每行显示「正常 / 有问题」，下方汇总「正常 N 个，有问题 M 个」，有问题时带具体原因。
+
+## 1.1.8（2026-12-22）
+
+**新增：PY 资源管理「隐私分组」**
+- 长按设置页「PY 资源管理」进入 PY 隐私分组（普通点击仍是普通组）；手机/电视都支持。
+- 隐私组目录 `files/py_private`（不落到 TV/py）；组内同样支持「导入 PY（多选）」「检测解析（全部源 + 报告）」「移除单条」「拖动/遥控器排序」。
+- 隐私组顶部有「启用隐私分组」开关：启用 → 隐私源进入首页站点列表可点选播放；关闭 → 不入站点列表。状态存 Prefers，切换即时刷新。
+
 ## 1.1.7（2026-12-22）
 
 **TV 版：修图标库点了没反应**

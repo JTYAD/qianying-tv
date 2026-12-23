@@ -47,8 +47,6 @@ public class SettingOutputFragment extends BaseFragment {
         mBinding.audioPassThrough.setOnClickListener(this::setAudioPassThrough);
         mBinding.tunnel.setOnClickListener(this::setTunnel);
         mBinding.motion.setOnClickListener(this::showMotion);
-        mBinding.mpvGpuNext.setOnClickListener(this::setMpvGpuNext);
-        mBinding.mpvVulkan.setOnClickListener(this::setMpvVulkan);
         mBinding.aac.setOnClickListener(this::setAAC);
     }
 
@@ -56,8 +54,6 @@ public class SettingOutputFragment extends BaseFragment {
         boolean exo = PlayerSetting.isExo();
         mBinding.tunnel.setVisibility(exo ? View.VISIBLE : View.GONE);
         mBinding.audioPassThrough.setVisibility(View.VISIBLE);
-        mBinding.mpvGpuNext.setVisibility(exo ? View.GONE : View.VISIBLE);
-        mBinding.mpvVulkan.setVisibility(exo ? View.GONE : View.VISIBLE);
     }
 
     private void setAudioPassThrough(View view) {
@@ -65,21 +61,9 @@ public class SettingOutputFragment extends BaseFragment {
         mBinding.audioPassThroughText.setText(Setting.getSwitch(OutputSetting.isAudioPassThrough()));
     }
 
-    private void setMpvGpuNext(View view) {
-        OutputSetting.putMpvGpuNext(!OutputSetting.isMpvGpuNext());
-        mBinding.mpvGpuNextText.setText(Setting.getSwitch(OutputSetting.isMpvGpuNext()));
-    }
-
-    private void setMpvVulkan(View view) {
-        OutputSetting.putMpvVulkan(!OutputSetting.isMpvVulkan());
-        mBinding.mpvVulkanText.setText(Setting.getSwitch(OutputSetting.isMpvVulkan()));
-    }
-
     private void refresh() {
         updateRenderAndTunnel();
         mBinding.audioPassThroughText.setText(Setting.getSwitch(OutputSetting.isAudioPassThrough()));
-        mBinding.mpvGpuNextText.setText(Setting.getSwitch(OutputSetting.isMpvGpuNext()));
-        mBinding.mpvVulkanText.setText(Setting.getSwitch(OutputSetting.isMpvVulkan()));
         mBinding.aacText.setText(Setting.getSwitch(OutputSetting.isPreferAAC()));
     }
 
