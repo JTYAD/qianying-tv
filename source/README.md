@@ -19,6 +19,6 @@ Android TV、手機、平板都能用，支援本地檔案與網址播放。
 <a href="https://www.star-history.com/?repos=FongMi%2FTV&amp;type=date">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=FongMi/TV&amp;type=date&amp;theme=dark" />
-    <img alt="FongMi/TV Star History" src="https://api.star-history.com/chart?repos=FongMi/TV&amp;type=date" />
+    <img alt="上游项目 Star History" src="https://api.star-history.com/chart?repos=FongMi/TV&amp;type=date" />
   </picture>
 </a>
