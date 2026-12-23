@@ -102,6 +102,14 @@
             android:theme="@android:style/Theme.NoDisplay" />
 
         <activity
+            android:name=".ui.activity.AboutActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden" />
+
+        <activity
+            android:name=".ui.activity.AboutTextActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden" />
+
+        <activity
             android:name=".ui.activity.WebActivity"
             android:enableOnBackInvokedCallback="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden"

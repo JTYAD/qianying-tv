@@ -132,6 +132,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.appIcon.setOnClickListener(view -> AppIconDialog.show(this));
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
+        mBinding.about.setOnClickListener(this::onAbout);
         mBinding.vod.setOnLongClickListener(this::onVodEdit);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.live.setOnLongClickListener(this::onLiveEdit);
@@ -296,6 +297,10 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
 
     private void onVersion(View view) {
         com.fongmi.android.tv.VersionUpdater.get().check(this);
+    }
+
+    private void onAbout(View view) {
+        com.fongmi.android.tv.ui.activity.AboutActivity.start(this);
     }
 
     private void setWallDefault(View view) {

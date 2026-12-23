@@ -2,7 +2,7 @@
 
 基于上游项目 `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.2.4**（versionCode 1204）
+- 当前版本：**1.2.5**（versionCode 1205）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -13,24 +13,22 @@
 ├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.2.4/   1.2.4 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.2.5/   1.2.5 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.2.4 改了什么（当前版本）
+## 1.2.5 改了什么（当前版本）
 
-1. **磨砂透明底**：弹幕设置面板、播放页弹幕卡片菜单改半透磨砂底（Android 12+ 窗口模糊）。
-2. **滑块改回横线 + 小爱心**：一条横线贯穿面板，22dp 小爱心在线上，按住爱心左右滑（或点横线任意位置）调字号/行距/透明度/速度/显示区域。
-3. **弹幕接口：自动开关 + 多条自定义搜索接口**：自动开 = 自动采集（搜索接口 + 弹弹Play）；关 = 只用填写的搜索接口，可添加多条。
-4. **修复弹幕关闭失效**：开关监听写 Prefers，关弹幕立即生效。
-5. **点击版本号刷新版本**：从 GitHub 仓库 Releases 检查，无更新提示已是最新，有更新弹卡片（新版本号 + 忽略/下载新版本）。
-6. 版本号 1.2.4（versionCode 1204），体积 48MB/42MB。
+1. **新增「关于」页**：设置页最下栏加入口，进入后顶部显示应用名+版本号，三个按钮——隐私政策说明（不保存任何账号密码等）、免责声明（仓库 `DISCLAIMER.md` 原文）、进入仓库查看（浏览器打开 GitHub）。
+2. 隐私说明与免责声明各自点开进只读正文页（`AboutTextActivity`），可上下滑动、可长按复制；文案放 `assets/about_privacy.txt` / `assets/about_disclaimer.txt`。
+3. 版本号 1.2.5（versionCode 1205），体积 48MB/42MB。
 
-详细说明见 `releases/v1.2.4/README.md`。
+详细说明见 `releases/v1.2.5/README.md`。
 
 ## 之前的版本
 
+- **1.2.4** — 弹幕设置/弹幕卡片磨砂透明底；滑块改回横线穿小爱心；弹幕接口自动开关+多条自定义；修弹幕关闭失效；点版本号从 GitHub Releases 检查更新
 - **1.2.3** — 修弹幕显示区域失效+重叠（轨道分配重写）；滑块改 26dp 小爱心；去掉弹幕接口服务类型选择
 - **1.2.2** — 修复弹幕接口点击崩溃（InputDialog 未 attach 调 getString）；弹幕设置面板重排（竖屏贴底浮层 / 横屏右下角小面板 / 可滑动）
 - **1.2.1** — 补齐弹幕功能（设置面板、播放界面弹幕按钮、自研渲染、自动搜弹幕）

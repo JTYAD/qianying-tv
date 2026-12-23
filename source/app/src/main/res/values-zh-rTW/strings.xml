@@ -783,4 +783,9 @@
     <string name="version_download_failed">下載失敗：%s</string>
     <string name="version_install">安裝</string>
     <string name="version_latest_hint">點擊檢查更新</string>
+    <string name="setting_about">關於</string>
+    <string name="about_privacy_title">隱私政策說明</string>
+    <string name="about_disclaimer_title">免責聲明</string>
+    <string name="about_open_repo">進入倉庫查看</string>
+    <string name="about_repo_url">https://github.com/JTYAD/qianying-tv</string>
 </resources>

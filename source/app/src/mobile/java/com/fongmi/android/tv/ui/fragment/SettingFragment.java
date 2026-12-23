@@ -143,6 +143,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.appIcon.setOnClickListener(view -> AppIconDialog.show(this));
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
+        mBinding.about.setOnClickListener(this::onAbout);
         mBinding.vod.setOnLongClickListener(this::onVodEdit);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.live.setOnLongClickListener(this::onLiveEdit);
@@ -325,6 +326,10 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     private void onVersion(View view) {
         com.fongmi.android.tv.VersionUpdater.get().check(requireActivity());
+    }
+
+    private void onAbout(View view) {
+        com.fongmi.android.tv.ui.activity.AboutActivity.start(requireActivity());
     }
 
     private void setWallDefault(View view) {

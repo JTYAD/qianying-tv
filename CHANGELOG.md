@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.2.5（2026-12-24）
+
+**新增「关于」页**：设置页最下栏（版本行下面）加「关于」入口（手机 `fragment_setting.xml` / 电视 `activity_setting.xml` 各加一行 `about`），点进 `AboutActivity`：
+
+- 顶部：应用名 + 当前版本号。
+- 按钮一「隐私政策说明」→ `AboutTextActivity` 只读正文页：不收集、不保存任何账号密码 / 数据只存在本机 / 联网用途 / 用到的权限 / 未成年人保护 / 说明更新；文案在 `assets/about_privacy.txt`。
+- 按钮二「免责声明」→ `AboutTextActivity` 展示仓库 `DISCLAIMER.md` 原文（`##` 标题转【】）；文案在 `assets/about_disclaimer.txt`。
+- 按钮三「进入仓库查看」→ 系统浏览器打开 `https://github.com/JTYAD/qianying-tv`。
+- 版本号 1.2.5（versionCode 1205）。
+
 ## 1.2.4（2026-12-24）
 
 **磨砂透明底**：弹幕设置面板与播放页弹幕卡片菜单（`DanmakuSettingDialog` / `DanmakuMenuDialog`）改用 `shape_danmaku_frost`（半透灰蓝 + 白边 + 20dp 圆角），Android 12+ 加 `setBackgroundBlurRadius(24dp)`。
