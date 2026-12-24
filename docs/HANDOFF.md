@@ -64,6 +64,6 @@
 
 1. `app/build.gradle` 改 `versionCode`（1.2.x → 12xx）与 `versionName`。
 2. 构建 → `strip_other_abi.py` 裁剪重签 → `apksigner verify` 四包。
-3. `releases/vX.Y.Z/` 只留当前版本（旧版本目录删掉，历史留在 CHANGELOG），写入四个 APK + `SHA256SUMS.txt` + `README.md`。
+3. `releases/vX.Y.Z/` 只保留 `SHA256SUMS.txt` 与 `README.md`（旧版本目录删掉，历史留在 CHANGELOG）；4 个 APK 上传到 GitHub Release 附件，不进 git。
 4. 更新 `CHANGELOG.md`、`README.md`、`docs/HANDOFF.md`。
 5. 提交 → 推送 `main` → 打 tag `vX.Y.Z` → 建 GitHub Release（附件用 ASCII 名 `QianyingTV-<ver>-{mobile,tv}-{arm64_v8a,armeabi_v7a}.apk`）。
