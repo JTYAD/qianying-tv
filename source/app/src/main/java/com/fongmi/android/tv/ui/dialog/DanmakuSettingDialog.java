@@ -93,7 +93,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         if (binding != null) binding.getRoot().post(this::applyWindow);
     }
 
-    /** 竖屏：贴底浮层（宽铺满、高 62%）；横屏/电视：右下角小面板（宽 300dp、高 78%）。 */
+    /** 竖屏：贴底浮层（宽铺满、高 72%）；横屏/电视：右下角面板（宽 420dp / 42% 屏宽、高 86%）。 */
     private void applyWindow() {
         Dialog dialog = getDialog();
         if (dialog == null || binding == null) return;
@@ -103,8 +103,8 @@ public final class DanmakuSettingDialog extends DialogFragment {
         int width = screen[0], height = screen[1];
         boolean side = width > height || com.fongmi.android.tv.utils.Util.isLeanback();
         int margin = ResUtil.dp2px(side ? 12 : 8);
-        int panelWidth = side ? Math.min(ResUtil.dp2px(300), (int) (width * 0.30f)) : width;
-        int panelHeight = (int) (height * (side ? 0.78f : 0.62f));
+        int panelWidth = side ? Math.min(ResUtil.dp2px(420), (int) (width * 0.42f)) : width;
+        int panelHeight = (int) (height * (side ? 0.86f : 0.72f));
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = panelWidth;
         params.height = panelHeight;

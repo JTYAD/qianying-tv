@@ -17,13 +17,28 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 
 /**
  * 版本刷新：点设置页版本号 → 从 GitHub 仓库 JTYAD/qianying-tv 的 Releases 检查是否有新版本。
  * 有更新 → 弹「发现新版本」卡片（忽略 / 下载新版本）；无更新 → 提示已是最新版本。
- * 下载完成后直接调系统安装器。
+ *
+ * 下载优化（国内直连 GitHub 慢、易失败）：
+ *  - 多线程分片：Download.threads(4) + 独立 OkHttp 客户端（连接 15s / 读取 60s，比默认 30s 更耐抖）；
+ *  - 镜像测速择优：直连 + 多个 GitHub 加速镜像并发探活（Range 0-0），选最快的那条；
+ *  - 失败重试：某条线路失败自动换下一条（最多 3 条），支持断点续传（Download 自带 .part）；
+ *  - 完整性校验：下完对 Release 附件的 sha256 digest 校验，不一致删掉重下。
  */
 public final class VersionUpdater {
 
@@ -31,6 +46,15 @@ public final class VersionUpdater {
     private static final String API_LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String API_LIST = "https://api.github.com/repos/" + REPO + "/releases?per_page=10";
     private static final String IGNORED_KEY = "version_ignored";
+    /** GitHub 下载加速镜像前缀（拼在原地址前，取第一条可用的）。 */
+    private static final String[] MIRRORS = {
+            "https://ghfast.top/",
+            "https://gh-proxy.com/",
+            "https://ghproxy.net/",
+            "https://mirror.ghproxy.com/",
+    };
+    private static final int THREADS = 4;
+    private static final int MAX_ATTEMPTS = 3;
 
     private static final VersionUpdater INSTANCE = new VersionUpdater();
 
@@ -45,6 +69,7 @@ public final class VersionUpdater {
     private Download download;
     private VersionUpdateDialog dialog;
     private int progress;
+    private int attempt;
 
     private VersionUpdater() {
     }
@@ -80,18 +105,27 @@ public final class VersionUpdater {
         }).start();
     }
 
-    /** 拉 Releases，找比当前 versionName 新的最新一条（带本机对应 ABI 的 APK 附件）。 */
+    /** 拉 Releases（带重试），找比当前 versionName 新的最新一条（带本机对应 ABI 的 APK 附件）。 */
     private JSONObject findNewerRelease() throws Exception {
         JSONObject latest = null;
-        String text = OkHttp.string(API_LATEST);
-        if (!TextUtils.isEmpty(text) && text.trim().startsWith("{")) {
-            latest = new JSONObject(text);
+        for (int i = 0; i < 3 && latest == null; i++) {
+            try {
+                String text = apiText(API_LATEST);
+                if (!TextUtils.isEmpty(text) && text.trim().startsWith("{")) latest = new JSONObject(text);
+            } catch (Exception ignored) {
+            }
         }
         JSONArray array = new JSONArray();
-        if (latest != null) array.put(latest);
-        else {
-            String listText = OkHttp.string(API_LIST);
-            if (!TextUtils.isEmpty(listText) && listText.trim().startsWith("[")) array = new JSONArray(listText);
+        if (latest != null) {
+            array.put(latest);
+        } else {
+            for (int i = 0; i < 3 && array.length() == 0; i++) {
+                try {
+                    String listText = apiText(API_LIST);
+                    if (!TextUtils.isEmpty(listText) && listText.trim().startsWith("[")) array = new JSONArray(listText);
+                } catch (Exception ignored) {
+                }
+            }
         }
         String current = BuildConfig.VERSION_NAME;
         JSONObject best = null;
@@ -105,6 +139,21 @@ public final class VersionUpdater {
             if (best == null || isNewer(tag, best.optString("tag_name", ""))) best = rel;
         }
         return best;
+    }
+
+    private String apiText(String url) throws Exception {
+        OkHttpClient client = OkHttp.client().newBuilder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .build();
+        Request request = new Request.Builder().url(url)
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "QianyingTV")
+                .build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) throw new IllegalStateException("HTTP " + response.code());
+            return response.body().string();
+        }
     }
 
     private JSONObject findAsset(JSONObject rel) {
@@ -156,7 +205,7 @@ public final class VersionUpdater {
         downloadUrl = asset.optString("browser_download_url", "");
         downloadSize = asset.optLong("size", 0);
         String d = asset.isNull("digest") ? "" : asset.optString("digest", "");
-        digest = d.startsWith("sha256:") ? d : "";
+        digest = d.startsWith("sha256:") ? d.substring(7) : "";
     }
 
     private void showDialog(FragmentActivity activity) {
@@ -200,50 +249,143 @@ public final class VersionUpdater {
     private void startDownload() {
         if (downloading || TextUtils.isEmpty(downloadUrl)) return;
         downloading = true;
+        attempt = 0;
         progress = 0;
         new Thread(() -> {
             try {
                 File dir = new File(Path.cache(), "version");
                 if (!dir.exists()) dir.mkdirs();
                 target = new File(dir, "QianyingTV-" + newVersion + "-" + BuildConfig.FLAVOR + ".apk");
-                if (target.isFile() && downloadSize > 0 && target.length() != downloadSize) {
-                    //noinspection ResultOfMethodCallIgnored
-                    target.delete();
-                }
-                if (target.isFile() && target.length() == downloadSize && downloadSize > 0) {
-                    onDownloaded(target);
+                // 上次下完但没装（或校验通过）的文件直接复用
+                if (target.isFile() && downloadSize > 0 && target.length() == downloadSize && verify(target)) {
+                    App.post(() -> onDownloaded(target));
                     return;
                 }
-                download = Download.create(downloadUrl, target);
-                if (downloadSize > 0) download.size(downloadSize);
-                download.start(new Download.Callback() {
-                    @Override
-                    public void progress(int p) {
-                        progress = p;
-                        App.post(() -> {
-                            if (dialog != null) dialog.setProgress(p);
-                        });
-                    }
-
-                    @Override
-                    public void success(File file) {
-                        App.post(() -> onDownloaded(file));
-                    }
-
-                    @Override
-                    public void error(String msg) {
-                        downloading = false;
-                        App.post(() -> {
-                            if (dialog != null) dialog.setFailed(msg);
-                            Notify.show(ResUtil.getString(R.string.version_download_failed, msg == null ? "" : msg));
-                        });
-                    }
-                });
+                List<String> urls = pickUrls();
+                startAttempt(urls);
             } catch (Exception e) {
                 downloading = false;
                 App.post(() -> Notify.show(e.getMessage() == null ? e.toString() : e.getMessage()));
             }
         }).start();
+    }
+
+    /** 直连 + 镜像并发探活，按响应时间排序；直连可用就排前面。 */
+    private List<String> pickUrls() {
+        List<String> candidates = new ArrayList<>();
+        candidates.add(downloadUrl);
+        for (String mirror : MIRRORS) candidates.add(mirror + downloadUrl);
+        List<String> alive = Collections.synchronizedList(new ArrayList<>());
+        List<Thread> probes = new ArrayList<>();
+        OkHttpClient probeClient = OkHttp.client().newBuilder()
+                .connectTimeout(5, TimeUnit.SECONDS)
+                .readTimeout(6, TimeUnit.SECONDS)
+                .build();
+        for (String url : candidates) {
+            Thread thread = new Thread(() -> {
+                long start = System.nanoTime();
+                Request request = new Request.Builder().url(url).header("Range", "bytes=0-0").header("User-Agent", "QianyingTV").build();
+                try (Response response = probeClient.newCall(request).execute()) {
+                    if (response.isSuccessful() || response.code() == 206) {
+                        // 用耗时排序：越小越靠前（把耗时写进字符串前缀，后续再剥掉）
+                        alive.add(String.format("%06d|%s", (System.nanoTime() - start) / 1_000_000L, url));
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+            probes.add(thread);
+            thread.start();
+        }
+        for (Thread thread : probes) {
+            try {
+                thread.join(7000);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        List<String> sorted = new ArrayList<>(alive);
+        Collections.sort(sorted);
+        List<String> out = new ArrayList<>();
+        for (String item : sorted) {
+            int idx = item.indexOf('|');
+            if (idx > 0) out.add(item.substring(idx + 1));
+        }
+        // 一个都没探到（比如被中间网络拦了 HEAD）就把直连放第一、镜像兜底
+        if (out.isEmpty()) out.addAll(candidates);
+        return out;
+    }
+
+    private void startAttempt(List<String> urls) {
+        if (attempt >= Math.min(MAX_ATTEMPTS, urls.size())) {
+            downloading = false;
+            App.post(() -> {
+                if (dialog != null) dialog.setFailed(ResUtil.getString(R.string.version_download_failed, "all mirrors failed"));
+                Notify.show(ResUtil.getString(R.string.version_download_failed, "all mirrors failed"));
+            });
+            return;
+        }
+        String url = urls.get(attempt);
+        attempt++;
+        if (target.isFile() && downloadSize > 0 && target.length() != downloadSize) {
+            // 断点文件长度不对就清掉重来（Download 自己也有 .part 续传）
+            //noinspection ResultOfMethodCallIgnored
+            target.delete();
+        }
+        OkHttpClient client = OkHttp.client().newBuilder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
+                .build();
+        download = Download.create(url, target);
+        if (downloadSize > 0) download.size(downloadSize);
+        download.factory(client);
+        download.threads(THREADS);
+        download.start(new Download.Callback() {
+            @Override
+            public void progress(int p) {
+                progress = p;
+                App.post(() -> {
+                    if (dialog != null) dialog.setProgress(p);
+                });
+            }
+
+            @Override
+            public void success(File file) {
+                if (downloadSize > 0 && file.length() != downloadSize) {
+                    //noinspection ResultOfMethodCallIgnored
+                    file.delete();
+                    App.post(() -> startAttempt(urls));
+                    return;
+                }
+                if (!verify(file)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    file.delete();
+                    App.post(() -> startAttempt(urls));
+                    return;
+                }
+                App.post(() -> onDownloaded(file));
+            }
+
+            @Override
+            public void error(String msg) {
+                App.post(() -> startAttempt(urls));
+            }
+        });
+    }
+
+    /** 对 Release 的 sha256 digest 校验（没有 digest 时跳过）。 */
+    private boolean verify(File file) {
+        if (TextUtils.isEmpty(digest) || file == null || !file.isFile()) return true;
+        try (InputStream in = new FileInputStream(file)) {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0) md.update(buffer, 0, read);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            return digest.equalsIgnoreCase(sb.toString());
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     private void onDownloaded(File file) {

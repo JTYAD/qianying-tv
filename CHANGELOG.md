@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.2.7（2026-12-24）
+
+**弹幕设置弹窗放大**：横屏/电视 宽 min(420dp, 屏宽 42%)、高 86%；竖屏 高 72%。
+
+**TV 遥控器可调弹幕滑块**：`HeartSeekBar` 加 `onKeyDown`（DPAD 左右键每次 ±5% 量程、确认键 +1 step、焦点态白圈高亮）；修 TV 播放设置焦点链（output → danmaku → subtitleServices，之前 danmaku 行被跳过）。
+
+**TV 桌面图标生效**：`AppIconSwitcher` 改用真实系统 `PackageManager`（`getBaseContext().getPackageManager()`），不再走 TVBus 的 `Hook`（其 `setComponentEnabledSetting` 是空实现）。
+
+**在线检测/下载优化**：API 请求带 UA/Accept + 重试 3 次；下载走独立 OkHttpClient（连接 15s/读写 60s）+ `threads(4)` 四线程分片；直连 + 4 个 GitHub 加速镜像并发探活按耗时排序；失败自动换线（最多 3 条）、sha256 digest 校验、已有完整文件复用。
+
 ## 1.2.6（2026-12-24）
 
 **仓库合规整改（P0）**

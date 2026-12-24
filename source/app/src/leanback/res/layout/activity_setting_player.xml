@@ -64,7 +64,7 @@
                 android:background="@drawable/selector_item"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
-                android:nextFocusDown="@id/subtitleServices"
+                android:nextFocusDown="@id/danmaku"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -108,7 +108,8 @@
                 android:background="@drawable/selector_item"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
-                android:nextFocusDown="@id/translationService"
+                android:nextFocusDown="@id/subtitleServices"
+                android:nextFocusUp="@id/output"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -149,7 +150,7 @@
                 android:focusable="true"
                 android:focusableInTouchMode="true"
                 android:nextFocusDown="@id/adblock"
-                android:nextFocusUp="@id/output"
+                android:nextFocusUp="@id/danmaku"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView

@@ -8,7 +8,9 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.util.AttributeSet;
+import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -38,6 +40,7 @@ public class HeartSeekBar extends View {
     private float heartX, downX;
     private boolean dragging;
     private OnValueChanged listener;
+    private final Paint focusRing = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public HeartSeekBar(Context context) {
         this(context, null);
@@ -57,8 +60,53 @@ public class HeartSeekBar extends View {
         active.setColor(0xFFFF8FB1);
         fill.setStyle(Paint.Style.FILL);
         glow.setStyle(Paint.Style.FILL);
+        focusRing.setStyle(Paint.Style.STROKE);
+        focusRing.setStrokeWidth(2f * density);
+        focusRing.setColor(0xEEFFFFFF);
         setClickable(true);
         setFocusable(true);
+        setFocusableInTouchMode(false);
+    }
+
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        invalidate();
+    }
+
+    @Override
+    public boolean isFocused() {
+        return super.isFocused();
+    }
+
+    /** 遥控器：左右键（或确认键 +1 步）调值；上下键交给系统换焦点。 */
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            stepBy(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+        } else if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            stepBy(1);
+        } else {
+            return super.onKeyDown(keyCode, event);
+        }
+        return true;
+    }
+
+    /** 一次按键走 5% 量程（至少 1 个 step），长按连续走。 */
+    private void stepBy(int direction) {
+        float span = max - min;
+        float delta = Math.max(step, span * 0.05f);
+        float next = clamp(value + direction * delta);
+        if (next == value) return;
+        value = next;
+        if (listener != null) listener.onValueChanged(value);
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        invalidate();
+    }
+
+    /** 焦点态：横线整条变亮 + 爱心放大，告诉遥控器用户当前选中了这一条。 */
+    private boolean focused() {
+        return isFocused() || isSelected();
     }
 
     public void setRange(float min, float max, float step) {
@@ -114,12 +162,15 @@ public class HeartSeekBar extends View {
         float startX = pad, endX = Math.max(pad + 1, w - pad);
         float usable = endX - startX;
         heartX = startX + usable * Math.max(0f, Math.min(1f, fraction()));
-        float scale = dragging ? 1.16f : 1f;
+        boolean focus = focused();
+        float scale = dragging ? 1.16f : (focus ? 1.12f : 1f);
         float size = 22f * density * scale;
 
-        // 轨道横线（贯穿爱心）
-        canvas.drawLine(startX, cy, endX, cy, track);
+        // 轨道横线（贯穿爱心）；焦点态整条提亮 + 外圈描白
+        if (focus) canvas.drawLine(startX, cy, endX, cy, focusRing);
+        canvas.drawLine(startX, cy, endX, cy, focus ? active : track);
         canvas.drawLine(startX, cy, heartX, cy, active);
+        if (focus) canvas.drawCircle(heartX, cy, size * 0.72f, focusRing);
 
         // 柔光 + 爱心
         glow.setShader(new RadialGradient(heartX, cy, size * 0.8f,
