@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.3.3**（versionCode 1303）
+- 当前版本：**1.3.4**（versionCode 1304）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,22 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.3.3/   1.3.3 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.3.4/   1.3.4 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.3.3 改了什么（当前版本）
+## 1.3.4 改了什么（当前版本）
 
-1. **修复 TV 选完 PY 文件点「确定」闪退**：FileActivity 返回 Intent 里的 `file://` URI 触发 `FileUriExposedException`，改为 `FileProvider` 的 `content://`（`FileChooser.toShareUri`），TV/手机两端都改。
-2. 其余同 1.3.2。
-3. 版本号 1.3.3（versionCode 1303）。
+1. **修复弹幕加载中切剧集/返回偶发崩溃**：弹幕后台回调里 `player()` 在 `mService` 为 null 时 NPE；两端 VideoActivity 加 `danmakuPosition()` / `canApplyDanmaku()` 守卫，`syncDanmakuPosition` 改判 `service()`，`DanmakuSearchDialog` 搜索回调改 `App.post`。
+2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+3. 版本号 1.3.4（versionCode 1304）。
 
-详细说明见 `releases/v1.3.3/README.md`。
+详细说明见 `releases/v1.3.4/README.md`。
 
 ## 之前的版本
 
+- **1.3.3** — 修复 TV 选完 PY 点「确定」闪退（FileUriExposedException → FileProvider content://）
 - **1.3.2** — 恢复下载进度百分比（状态行带 %d%%），只去掉下载按钮上的数字文案
 - **1.3.1** — 修 TV FileActivity 焦点（选 PY 点不到确定）；版本行红点；下载文案（1.3.2 已修正百分比）
 - **1.3.0** — 性能优化（refresh 节流/繁简缓存/站点去重/首页短缓存）+ TV 关于页正文可连续滚动 + 手机扫码推送页弹幕接口推送

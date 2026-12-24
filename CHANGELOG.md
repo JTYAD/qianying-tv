@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.3.4（2026-12-24）
+
+**修复：弹幕加载中切剧集/返回 → 偶发崩溃（NullPointerException）**
+
+- 崩溃：`Attempt to read from field 'PlayerManager PlaybackService.player' on a null object reference in method 'void xwew.run()'`。
+- 反混淆（1.3.3 mapping）：`xwew` = `VideoActivity$$ExternalSyntheticLambda47` = `VideoActivity.lambda$onDanmakuPicked$43`，崩在 `mDanmakuView.seek(player().getPosition())` → `PlaybackActivity.player()` 里 `mService.player()`。
+- 根因：弹幕加载是后台线程（搜片名 → 下载解析 → runOnUiThread 回调），期间切剧集/退出播放页后 `mService` 已为 null，回调里调 `player()` 直接 NPE。
+- 修（手机 + TV 两端 VideoActivity）：新增 `danmakuPosition()`（Activity 结束或 service 为 null 时返回 0）与 `canApplyDanmaku()` 守卫，`autoLoadDanmaku`/`onDanmakuPicked`/「弹幕未找到」回调都先过守卫；`syncDanmakuPosition()` 空值判断改为 `service() == null`；`DanmakuSearchDialog` 搜索回调改用 `App.post` + binding/adapter 判空。
+- 版本号 1.3.4（versionCode 1304）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.3.3（2026-12-24）
 
 **致命崩溃修复：TV 端 PY 源导入选完文件点「确定」直接闪退**

@@ -1278,6 +1278,23 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         DanmakuMenuDialog.create(this).show(this);
     }
 
+    /** 当前播放进度（弹幕异步回调时用）：Activity 已销毁 / Service 已断开时返回 0，不能直接调 player()。 */
+    private long danmakuPosition() {
+        if (isFinishing() || isDestroyed()) return 0;
+        PlaybackService service = service();
+        if (service == null) return 0;
+        try {
+            return service.player().getPosition();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** 弹幕异步回调里还能不能更新界面。 */
+    private boolean canApplyDanmaku() {
+        return mDanmakuView != null && !isFinishing() && !isDestroyed() && service() != null;
+    }
+
     /** 用当前播放的片名/集数自动找弹幕并加载。 */
     private void autoLoadDanmaku(boolean manual) {
         if (!com.fongmi.android.tv.setting.DanmakuSetting.isEnabled() && !manual) return;
@@ -1295,19 +1312,25 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
             try {
                 java.util.List<com.fongmi.android.tv.bean.Danmaku> list = com.fongmi.android.tv.danmaku.DanmakuApi.search(keyword, ep);
                 if (list.isEmpty()) {
-                    runOnUiThread(() -> Notify.show(R.string.danmaku_not_found));
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        Notify.show(R.string.danmaku_not_found);
+                    });
                     return;
                 }
                 com.fongmi.android.tv.bean.Danmaku first = list.get(0);
                 java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.load(first.getUrl());
                 runOnUiThread(() -> {
-                    if (mDanmakuView == null) return;
+                    if (!canApplyDanmaku()) return;
                     mDanmakuView.setItems(items);
-                    mDanmakuView.seek(player().getPosition());
+                    mDanmakuView.seek(danmakuPosition());
                     Notify.show(getString(R.string.danmaku_loaded, items.size()));
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Notify.show(e.getMessage() == null ? e.toString() : e.getMessage()));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Notify.show(e.getMessage() == null ? e.toString() : e.getMessage());
+                });
             }
         }).start();
     }
@@ -1321,7 +1344,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void syncDanmakuPosition() {
-        if (mDanmakuView == null || player() == null) return;
+        if (mDanmakuView == null || service() == null) return;
         mDanmakuView.setSpeedMultiplier(player().getSpeed());
         mDanmakuView.sync(player().getPosition());
         mDanmakuView.setVisibility(com.fongmi.android.tv.setting.DanmakuSetting.isEnabled() ? View.VISIBLE : View.GONE);
@@ -1358,13 +1381,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
             try {
                 java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.load(item.getUrl());
                 runOnUiThread(() -> {
-                    if (mDanmakuView == null) return;
+                    if (!canApplyDanmaku()) return;
                     mDanmakuView.setItems(items);
-                    mDanmakuView.seek(player().getPosition());
+                    mDanmakuView.seek(danmakuPosition());
                     Notify.show(getString(R.string.danmaku_loaded, items.size()));
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Notify.show(e.getMessage() == null ? e.toString() : e.getMessage()));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Notify.show(e.getMessage() == null ? e.toString() : e.getMessage());
+                });
             }
         }).start();
     }

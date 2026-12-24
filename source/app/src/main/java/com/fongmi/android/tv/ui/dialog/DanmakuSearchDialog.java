@@ -93,8 +93,10 @@ public class DanmakuSearchDialog extends DialogFragment implements DanmakuAdapte
         new Thread(() -> {
             try {
                 List<Danmaku> items = DanmakuApi.search(name, episode);
-                requireActivity().runOnUiThread(() -> {
-                    if (binding == null) return;
+                // 用 App.post 而不是 requireActivity()：搜索期间对话框/Activity 可能已经关闭（切剧集、
+                // 退出页面），后台线程里调 requireActivity 会抛 IllegalStateException 直接崩进程。
+                com.fongmi.android.tv.App.post(() -> {
+                    if (binding == null || adapter == null) return;
                     binding.progress.setVisibility(View.GONE);
                     adapter.clear();
                     adapter.addAll(items);
@@ -102,7 +104,7 @@ public class DanmakuSearchDialog extends DialogFragment implements DanmakuAdapte
                     if (items.isEmpty()) com.fongmi.android.tv.utils.Notify.show(R.string.danmaku_search_empty);
                 });
             } catch (Exception e) {
-                requireActivity().runOnUiThread(() -> {
+                com.fongmi.android.tv.App.post(() -> {
                     if (binding == null) return;
                     binding.progress.setVisibility(View.GONE);
                     com.fongmi.android.tv.utils.Notify.show(e.getMessage() == null ? e.toString() : e.getMessage());
