@@ -25,7 +25,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK 37
-        run: yes | sdkmanager --channel=3 "platforms;android-37" "build-tools;37.0.0"
+        run: yes | sdkmanager --channel=0 "platforms;android-37.0" "build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Prepare local.properties (debug keystore)
         run: |

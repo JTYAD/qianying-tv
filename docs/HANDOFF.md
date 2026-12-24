@@ -12,7 +12,9 @@
 ## 构建环境
 
 - JDK 21：`JAVA_HOME` 指向 JDK 21 安装目录（Android Studio 自带 JBR 或 Temurin 均可）。
-- Android SDK：`ANDROID_HOME` 指向 SDK 目录（Platform 37 / Build Tools 37.0.0）。
+- Android SDK：`ANDROID_HOME` 指向 SDK 目录；需要的包是 `platforms;android-37.0`（stable channel 的包名带 `.0`）与 `build-tools;37.0.0`。
+  `compileSdk` 固定 37（glide 5.0.10 要求 minCompileSdk=37，别降），`targetSdk` 36，`buildTools` 37.0.0。
+  CI 里安装命令：`yes | sdkmanager --channel=0 "platforms;android-37.0" "build-tools;37.0.0"`。
 - 一次性准备（Windows 示例，跨平台同理）：
 
   ```bash

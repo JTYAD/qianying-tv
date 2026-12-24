@@ -12,7 +12,7 @@
 
 `versionCode=1210`、`versionName=1.2.10`，4 个包均 `apksigner verify` 通过；签名证书 SHA-256 `2eb43904…6b93e` 不变，可直接覆盖安装 1.2.9。
 
-> 打包前已合并上游 PR #7~#9：`targetSdk` 37 → 36、CI `sdkmanager --channel=3`、`gradlew` 可执行位。
+> 打包前已合并上游 PR #7~#9：`targetSdk` 37 → 36（`compileSdk` 保持 37、`buildTools` 37.0.0）、CI SDK 包名修正（`platforms;android-37.0` + `build-tools;37.0.0`，stable channel）、`gradlew` 可执行位。
 
 ## 1.2.10 改了什么
 
