@@ -126,7 +126,10 @@ public class VersionUpdateDialog extends DialogFragment {
         ignoreButton.setTextColor(Color.WHITE);
         ignoreButton.setTextSize(14);
         ignoreButton.setGravity(android.view.Gravity.CENTER);
-        ignoreButton.setBackgroundResource(R.drawable.shape_danmaku_card);
+        ignoreButton.setBackgroundResource(R.drawable.selector_dialog_button);
+        ignoreButton.setFocusable(true);
+        ignoreButton.setFocusableInTouchMode(true);
+        ignoreButton.setClickable(true);
         ignoreButton.setPadding(0, ResUtil.dp2px(10), 0, ResUtil.dp2px(10));
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         ip.setMargins(0, 0, ResUtil.dp2px(8), 0);
@@ -137,7 +140,10 @@ public class VersionUpdateDialog extends DialogFragment {
         actionButton.setTextColor(0xFFFF8FB1);
         actionButton.setTextSize(14);
         actionButton.setGravity(android.view.Gravity.CENTER);
-        actionButton.setBackgroundResource(R.drawable.shape_danmaku_card);
+        actionButton.setBackgroundResource(R.drawable.selector_dialog_button);
+        actionButton.setFocusable(true);
+        actionButton.setFocusableInTouchMode(true);
+        actionButton.setClickable(true);
         actionButton.setPadding(0, ResUtil.dp2px(10), 0, ResUtil.dp2px(10));
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         buttons.addView(actionButton, ap);
@@ -153,6 +159,9 @@ public class VersionUpdateDialog extends DialogFragment {
 
         Dialog dialog = new MaterialAlertDialogBuilder(requireActivity()).setView(root).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        dialog.setOnShowListener(d -> {
+            if (actionButton != null) actionButton.requestFocus();
+        });
         return dialog;
     }
 

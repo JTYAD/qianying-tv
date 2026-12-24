@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.2.8（2026-12-24）
+
+**TV 版本更新卡片可遥控选中**：`VersionUpdateDialog` 两个按钮加 focusable + `selector_dialog_button` 焦点高亮（亮底+白描边），弹窗默认聚焦「下载新版本」。
+
+**TV 播放页上下键控制卡片**：`shape_controller` 改磨砂半透底 + 白亮边；`shape_chip_focused` 亮底 + 2dp 白描边、文字焦点变黄，遥控器能看出当前选中项。
+
+**仓库自动化整改**：`scripts/sync_version.py`（build.gradle 真源同步 HANDOFF/README，`--check` CI 门禁）；`scripts/rename_release_apks.py`（APK 统一英文名 + SHA256SUMS 同批生成）；build-check/release workflow 升级（SDK37、版本门禁、自动回写）；v1.2.7 校验清单/说明对齐英文名并补传附件；`git filter-repo` 瘦身 `.git` 153MB→53MB，强推 main 与 tags。
+
 ## 1.2.7（2026-12-24）
 
 **弹幕设置弹窗放大**：横屏/电视 宽 min(420dp, 屏宽 42%)、高 86%；竖屏 高 72%。

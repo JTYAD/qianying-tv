@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.2.7**（versionCode 1207）
+- 当前版本：**1.2.8**（versionCode 1208）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,23 +23,23 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.2.7/   1.2.7 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.2.8/   1.2.8 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.2.7 改了什么（当前版本）
+## 1.2.8 改了什么（当前版本）
 
-1. **弹幕设置弹窗放大**：横屏/电视 420dp×86%（原 300dp×78%），竖屏高 72%。
-2. **TV 遥控器能调弹幕滑块**：`HeartSeekBar` 支持 DPAD 左右键/确认键 + 焦点高亮；修 TV 播放设置焦点链，danmaku 行不再被跳过。
-3. **TV 桌面图标切换生效**：`AppIconSwitcher` 改用真实系统 PackageManager（绕开 TVBus 的 Hook 空实现）。
-4. **在线检测/下载优化**：API 重试、四线程分片下载、多镜像测速择优、失败自动换线、sha256 校验。
-5. 版本号 1.2.7（versionCode 1207）。
+1. **TV 版本更新卡片可选中**：忽略/下载新版本按钮可聚焦 + 焦点高亮，默认聚焦「下载新版本」。
+2. **TV 播放页上下键控制卡片**：改磨砂半透底 + 白亮边；功能按钮焦点时亮底白描边、文字变黄。
+3. **仓库自动化**：版本真源 `build.gradle` 自动同步 HANDOFF/README；APK 统一英文发布名 + 同一批文件生成 SHA256SUMS；CI 版本门禁 + SDK37；git 历史瘦身 153MB→53MB。
+4. 版本号 1.2.8（versionCode 1208）。
 
-详细说明见 `releases/v1.2.7/README.md`。
+详细说明见 `releases/v1.2.8/README.md`。
 
 ## 之前的版本
 
+- **1.2.7** — 弹幕设置弹窗放大；TV 遥控器可调 HeartSeekBar + 修播放设置焦点链；TV 图标切换改真实 PackageManager；版本检测/下载优化
 - **1.2.6** — 仓库合规整改 P0-P2（LICENSE/README 二改声明/CI 门禁等）；设置页只留版本+关于，关于页加开源许可按钮
 - **1.2.5** — 设置页最下栏「关于」（隐私政策说明 / 免责声明 / 进仓库查看）
 - **1.2.4** — 弹幕设置/弹幕卡片磨砂透明底；滑块改回横线穿小爱心；弹幕接口自动开关+多条自定义；修弹幕关闭失效；点版本号从 GitHub Releases 检查更新
