@@ -1,5 +1,8 @@
 # 千映影视（Qianying TV）
 
+> **[📊 查询最新版本 APK 下载量](https://github.com/JTYAD/qianying-tv/actions/workflows/download-counts.yml)**
+> 打开后点击 **Run workflow**，运行摘要会自动列出各 APK 下载次数和总数。
+
 > **上游来源与二改声明**
 > 本项目基于 [FongMi/TV](https://github.com/FongMi/TV) 5.9.4（GPL-3.0）二次开发，
 > 二改起始日期：2026-12-20，当前版本见下文。
