@@ -831,4 +831,9 @@
     <string name="about_open_repo">View project repository</string>
     <string name="about_repo_url">https://github.com/JTYAD/qianying-tv</string>
     <string name="about_source">Based on FongMi/TV 5.9.4 (GPL-3.0), modified since 2026-12-20. Free &amp; open source forever.</string>
+    <string name="danmaku_api_pushed">Danmaku API received from phone</string>
+    <string name="danmaku_api_push">Danmaku API</string>
+    <string name="danmaku_api_push_hint">Fill in a danmaku search API and tap Send; it will be written into the TV danmaku settings.</string>
+    <string name="danmaku_api_push_sent">Danmaku API sent to device</string>
+    <string name="danmaku_api_push_empty">Please fill in the danmaku API URL</string>
 </resources>

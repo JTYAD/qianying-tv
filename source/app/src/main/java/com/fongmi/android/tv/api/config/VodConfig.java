@@ -24,10 +24,12 @@ import com.github.catvod.bean.Proxy;
 import com.github.catvod.runtime.NodeRuntimeApi;
 import com.github.catvod.utils.Decoder;
 import com.github.catvod.utils.Json;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -221,7 +223,13 @@ public class VodConfig extends BaseConfig {
     private void initSite(Config config, JsonObject object) {
         String spider = Json.safeString(object, "spider");
         BaseLoader.get().parseJar(spider, true);
-        setSites(mergeLocalPy(Json.safeListElement(object, "sites").stream().map(e -> Site.objectFrom(e, spider)).distinct().collect(Collectors.toCollection(ArrayList::new))));
+        // 用 LinkedHashMap 按 key 去重：Site.hashCode/equals 每次都要 Objects.hash，几百个站点时 distinct() 开销明显
+        LinkedHashMap<String, Site> unique = new LinkedHashMap<>();
+        for (JsonElement element : Json.safeListElement(object, "sites")) {
+            Site site = Site.objectFrom(element, spider);
+            unique.putIfAbsent(site.getKey(), site);
+        }
+        setSites(mergeLocalPy(new ArrayList<>(unique.values())));
         Map<String, Site> items = Site.findAll().stream().collect(Collectors.toMap(Site::getKey, Function.identity()));
         getSites().forEach(site -> site.sync(items.get(site.getKey())));
         setHome(config, getSites().isEmpty() ? new Site() : getSites().stream().filter(item -> item.getKey().equals(config.getHome())).findFirst().orElse(getSites().get(0)), false);

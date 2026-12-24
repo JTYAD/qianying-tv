@@ -1,5 +1,24 @@
 # 更新日志
 
+## 1.3.0（2026-12-24）
+
+**性能优化（识别/加载更流畅）**
+
+- `RuntimeModule.refresh()` 加 5 秒节流：`App.onActivityResumed` 不再每次切页都对 8 个模块做 PackageManager IPC 查询，且改为 `handler.post` 延后执行。
+- `Trans` 繁简转换加结果缓存（上限 4096 条），站点名/分类名不再反复遍历转换。
+- `VodConfig.initSite` 站点去重由 `stream().distinct()`（每次都 `Objects.hash`）改 `LinkedHashMap.putIfAbsent` 一遍过。
+- `SiteViewModel` 首页内容 15 秒短缓存（同一站点重复进首页不重发请求，手动刷新不走缓存）。
+
+**TV 关于页正文可连续滚动**
+
+- `activity_about_text.xml`：ScrollView 可聚焦、content 不抢焦点（去掉 textIsSelectable）；`AboutTextActivity` TV 进入默认聚焦滚动容器，上下键每次滚半屏（能滚就滚，到顶/底交回系统）。隐私政策 / 免责声明 / GPL-3.0 长文都能一路滚到底。
+
+**手机扫码「推送」页新增弹幕接口配置推送**
+
+- `index.html` Push 面板下部新增「弹幕接口」输入框 + 推送按钮（`danmaku_api_url` / `pushDanmakuApi()`），三语 i18n 补齐。
+- 新端点 `POST /action` `do=danmaku_api&url=...`（Action.onDanmakuApi）：校验 http/https、去重后 `DanmakuSetting.addApi()` 写入电视端弹幕搜索接口列表并 Toast 提示。
+- 版本号 1.3.0（versionCode 1300）。
+
 ## 1.2.10（2026-12-24）
 
 **TV 弹幕设置面板焦点链修复**：显式写死纵向 `nextFocus` 链（reset ↓ enableRow ↓ colorModeText ↓ 色点 ↓ textSizeSeek…areaSeek ↓ fpsRow ↓ followRow ↓ autoRow ↓ apiAdd），并补反向 `nextFocusUp`；reset 加 `nextFocusDown/Left → enableRow`。之前 reset 按 ↓ 跳不过去、要按右键绕的问题解决。

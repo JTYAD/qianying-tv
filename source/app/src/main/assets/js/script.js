@@ -45,6 +45,27 @@ function push() {
     doAction('push', { url }, () => rememberInput('push', url));
 }
 
+function pushDanmakuApi() {
+    const url = $('#danmaku_api_url').val().trim();
+    if (!url) {
+        warnToast(t('danmaku_api_push_empty'));
+        return;
+    }
+    if (!/^https?:\/\//i.test(url)) {
+        warnToast(t('danmaku_api_push_empty'));
+        return;
+    }
+    const button = document.getElementById('action_danmaku_api');
+    if (button) button.disabled = true;
+    return $.ajax({ url: '/action', type: 'POST', data: { do: 'danmaku_api', url }, timeout: 10000 })
+        .done(() => {
+            warnToast(t('danmaku_api_push_sent'));
+            try { inputLibrary.remember('danmaku_api', url); renderInputLibrary(); } catch (error) { }
+        })
+        .fail(() => warnToast(t('actionFailed')))
+        .always(() => { if (button) button.disabled = false; });
+}
+
 function setting() {
     const text = $('#setting_text').val().trim();
     if (!text) {
@@ -728,6 +749,12 @@ $(function () {
         if (e.key === 'Enter') {
             this.blur();
             push();
+        }
+    });
+    $('#danmaku_api_url').on('keydown', function (e) {
+        if (e.key === 'Enter') {
+            this.blur();
+            pushDanmakuApi();
         }
     });
     $('#danmaku_text').on('keydown', function (e) {

@@ -3,6 +3,7 @@ package com.fongmi.android.tv.server.process;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Config;
@@ -56,6 +57,7 @@ public class Action implements Process {
             case "cast" -> onCast(params);
             case "search" -> onSearch(params);
             case "setting" -> onSetting(params);
+            case "danmaku_api" -> onDanmakuApi(params);
             case "control" -> onControl(params);
         }
     }
@@ -78,6 +80,24 @@ public class Action implements Process {
         String word = params.get("word");
         if (TextUtils.isEmpty(word)) return;
         ServerEvent.search(word);
+    }
+
+    /** 手机网页「弹幕接口推送」：把填的地址直接写进电视端弹幕搜索接口列表（去重）。 */
+    private void onDanmakuApi(Map<String, String> params) {
+        String url = params.get("url");
+        if (TextUtils.isEmpty(url)) return;
+        String value = url.trim();
+        if (!value.startsWith("http://") && !value.startsWith("https://")) return;
+        App.post(() -> {
+            for (com.fongmi.android.tv.setting.DanmakuSetting.ApiItem item : com.fongmi.android.tv.setting.DanmakuSetting.getApiList()) {
+                if (value.equals(item.url)) {
+                    Notify.show(R.string.danmaku_api_pushed);
+                    return;
+                }
+            }
+            com.fongmi.android.tv.setting.DanmakuSetting.addApi("", value);
+            Notify.show(R.string.danmaku_api_pushed);
+        });
     }
 
     private void onSetting(Map<String, String> params) {

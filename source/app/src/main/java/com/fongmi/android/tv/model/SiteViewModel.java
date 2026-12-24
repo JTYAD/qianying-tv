@@ -64,13 +64,48 @@ public class SiteViewModel extends ViewModel {
     }
 
     private void loadHomeContent(Site site, boolean notifyCategories) {
+        if (!notifyCategories && tryCachedHome(site, false)) return;
         tasks.execute(TaskType.RESULT, Constant.TIMEOUT_VOD, () -> SiteApi.homeContent(site), value -> onHomeContent(site.getKey(), value, notifyCategories), this::handleHomeError);
+    }
+
+    /** 首页内容短时缓存：同一站点 15 秒内重复进入首页直接用上次结果，不再重新请求（切回来不卡）。 */
+    private static final String CACHE_SITE = "home_cache_site";
+    private static final String CACHE_TIME = "home_cache_time";
+    private static final String CACHE_BODY = "home_cache_body";
+
+    private boolean tryCachedHome(Site site, boolean notifyCategories) {
+        if (site == null || site.isEmpty()) return false;
+        String cachedSite = com.github.catvod.utils.Prefers.getString(CACHE_SITE, "");
+        if (!site.getKey().equals(cachedSite)) return false;
+        long time = com.github.catvod.utils.Prefers.getLong(CACHE_TIME, 0);
+        if (System.currentTimeMillis() - time > 15_000) return false;
+        String json = com.github.catvod.utils.Prefers.getString(CACHE_BODY, "");
+        if (json.isEmpty()) return false;
+        try {
+            Result value = Result.fromJson(json);
+            if (value.getList().isEmpty() && value.getTypes().isEmpty()) return false;
+            loadingHome = false;
+            onHomeContent(site.getKey(), value, notifyCategories);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void cacheHome(String json) {
+        if (json == null || json.isEmpty() || json.length() > 512 * 1024) return;
+        com.github.catvod.utils.Prefers.put(CACHE_TIME, System.currentTimeMillis());
+        com.github.catvod.utils.Prefers.put(CACHE_BODY, json);
     }
 
     private void onHomeContent(String siteKey, Result value, boolean notifyCategories) {
         boolean success = value.getCode() == 0;
         if (!loadingHome && !success) return;
         loadingHome = false;
+        if (success) {
+            com.github.catvod.utils.Prefers.put(CACHE_SITE, siteKey);
+            cacheHome(value.toString());
+        }
         result.setValue(value);
         if (notifyCategories && success) RefreshEvent.homeContentLoaded(siteKey, value);
     }

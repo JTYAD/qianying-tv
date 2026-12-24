@@ -141,8 +141,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override
     public void onActivityResumed(@NonNull Activity activity) {
         if (activity != activity()) this.activity = activity;
-        RuntimeModule.refresh();
         RuntimeInstaller.resumeUpdate(activity);
+        // RuntimeModule.refresh 自带 5 秒节流，这里放到主线程空闲时再跑，别影响页面显示
+        get().handler.post(() -> RuntimeModule.refresh());
     }
 
     @Override

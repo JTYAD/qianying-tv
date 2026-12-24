@@ -79,6 +79,16 @@
                             <button id="action_push" class="md-btn md-btn-filled panel-action" onclick="push()"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="icons.svg#send"/></svg><span data-i18n="push">推送</span></button>
                         </div>
                     </div>
+                    <div class="md-card panel-content">
+                        <div class="panel-intro"><h2 data-i18n="danmaku_api_push">彈幕接口</h2><p data-i18n="danmaku_api_push_hint">填寫彈幕搜尋介面後傳送，會自動寫入電視端彈幕設定。</p></div>
+                        <div class="submit-row">
+                            <div class="md-field">
+                                <label for="danmaku_api_url" data-i18n="danmaku_api_push">彈幕接口</label>
+                                <input id="danmaku_api_url" class="md-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/danmaku/search?name={name}&amp;episode={episode}" />
+                            </div>
+                            <button id="action_danmaku_api" class="md-btn md-btn-filled panel-action" onclick="pushDanmakuApi()"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="icons.svg#send"/></svg><span data-i18n="push">推送</span></button>
+                        </div>
+                    </div>
                     <details id="input_library" class="md-card input-library">
                         <summary class="disclosure-heading"><span data-i18n="recentPush">最近推送</span></summary>
                         <div class="library-sections"><div id="push_history"></div><p class="panel-hint history-hint" data-i18n="historyHint">紀錄保存在此瀏覽器。</p></div>

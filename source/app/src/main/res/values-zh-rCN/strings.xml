@@ -794,4 +794,9 @@
     <string name="about_open_repo">进入仓库查看</string>
     <string name="about_repo_url">https://github.com/JTYAD/qianying-tv</string>
     <string name="about_source">上游来源：FongMi/TV 5.9.4（GPL-3.0）二次开发，永久免费开源，不收费、不设卡密</string>
+    <string name="danmaku_api_pushed">已收到手机推送的弹幕接口</string>
+    <string name="danmaku_api_push">弹幕接口</string>
+    <string name="danmaku_api_push_hint">填写弹幕搜索接口后发送，会自动写入电视端弹幕设置。</string>
+    <string name="danmaku_api_push_sent">弹幕接口已推送到设备</string>
+    <string name="danmaku_api_push_empty">请填写弹幕接口地址</string>
 </resources>
