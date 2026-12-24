@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.2.10（2026-12-24）
+
+**TV 弹幕设置面板焦点链修复**：显式写死纵向 `nextFocus` 链（reset ↓ enableRow ↓ colorModeText ↓ 色点 ↓ textSizeSeek…areaSeek ↓ fpsRow ↓ followRow ↓ autoRow ↓ apiAdd），并补反向 `nextFocusUp`；reset 加 `nextFocusDown/Left → enableRow`。之前 reset 按 ↓ 跳不过去、要按右键绕的问题解决。
+
+**TV「关于」页遥控可选 + 整块高亮**：四个按钮（隐私政策/免责声明/开源许可/进仓库）补 `focusableInTouchMode`、背景换 `selector_danmaku_card`（焦点亮底+白描边）；进入页面默认聚焦第一个按钮 `privacyRow`。
+
 ## 1.2.9（2026-12-24）
 
 **TV 弹幕设置卡片选中项整块背景高亮**（设置页里和播放页弹幕卡片打开的面板都生效）：

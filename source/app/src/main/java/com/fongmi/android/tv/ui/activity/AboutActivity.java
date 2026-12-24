@@ -50,6 +50,10 @@ public class AboutActivity extends BaseActivity {
         mBinding.disclaimerRow.setOnClickListener(view -> AboutTextActivity.start(this, AboutTextActivity.TYPE_DISCLAIMER));
         mBinding.licenseRow.setOnClickListener(view -> AboutTextActivity.start(this, AboutTextActivity.TYPE_LICENSE));
         mBinding.repoRow.setOnClickListener(view -> openRepo());
+        // TV：进页面就把焦点放到第一个按钮，遥控器一进来就有整块高亮
+        mBinding.privacyRow.post(() -> {
+            if (com.fongmi.android.tv.utils.Util.isLeanback()) mBinding.privacyRow.requestFocus();
+        });
     }
 
     /** 打开 GitHub 仓库；没有浏览器就复制地址。 */
