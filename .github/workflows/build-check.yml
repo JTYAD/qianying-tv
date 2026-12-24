@@ -1,0 +1,41 @@
+name: Build Check
+
+on:
+  push:
+    paths: ["source/**"]
+  pull_request:
+    paths: ["source/**"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare local.properties (debug keystore)
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.jks" -alias debug \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -storepass android -keypass android -dname "CN=Debug"
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "storeFile=$RUNNER_TEMP/debug.jks"
+            echo "keyAlias=debug"
+            echo "keyPassword=android"
+            echo "storePassword=android"
+          } > local.properties
+      - name: Assemble debug variants
+        run: ./gradlew assembleMobileDebug assembleLeanbackDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apks
+          path: |
+            source/app/build/outputs/apk/**/debug/*.apk

@@ -10,7 +10,9 @@ node_modules/
 
 *.jks
 *.properties
-!runtime/gradle.properties
+!gradle/wrapper/gradle-wrapper.properties
+!gradle.properties
+!local.properties.example
 lib-*.aar
 /Release/
 /docs/

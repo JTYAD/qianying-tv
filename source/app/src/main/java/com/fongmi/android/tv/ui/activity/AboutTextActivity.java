@@ -22,6 +22,7 @@ public class AboutTextActivity extends BaseActivity {
 
     public static final int TYPE_PRIVACY = 0;
     public static final int TYPE_DISCLAIMER = 1;
+    public static final int TYPE_LICENSE = 2;
     private static final String EXTRA_TYPE = "type";
 
     private ActivityAboutTextBinding mBinding;
@@ -46,8 +47,9 @@ public class AboutTextActivity extends BaseActivity {
         int type = getIntent().getIntExtra(EXTRA_TYPE, TYPE_PRIVACY);
         setSupportActionBar(mBinding.toolbar);
         mBinding.toolbar.setNavigationOnClickListener(view -> onBackInvoked());
-        mBinding.toolbar.setTitle(type == TYPE_DISCLAIMER ? R.string.about_disclaimer_title : R.string.about_privacy_title);
-        mBinding.content.setText(readAsset(type == TYPE_DISCLAIMER ? "about_disclaimer.txt" : "about_privacy.txt"));
+        if (type == TYPE_LICENSE) mBinding.toolbar.setTitle(R.string.license_title);
+        else mBinding.toolbar.setTitle(type == TYPE_DISCLAIMER ? R.string.about_disclaimer_title : R.string.about_privacy_title);
+        mBinding.content.setText(readAsset(type == TYPE_LICENSE ? "license.md" : (type == TYPE_DISCLAIMER ? "about_disclaimer.txt" : "about_privacy.txt")));
     }
 
     /** 读 assets 文本：Markdown 的 # / ## 标题转成【】行，其余原样。 */

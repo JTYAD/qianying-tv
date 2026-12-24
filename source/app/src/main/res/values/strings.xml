@@ -830,4 +830,5 @@
     <string name="about_disclaimer_title">Disclaimer</string>
     <string name="about_open_repo">View project repository</string>
     <string name="about_repo_url">https://github.com/JTYAD/qianying-tv</string>
+    <string name="about_source">Based on FongMi/TV 5.9.4 (GPL-3.0), modified since 2026-12-20. Free &amp; open source forever.</string>
 </resources>

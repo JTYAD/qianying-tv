@@ -1,35 +1,46 @@
 # 千映影视（Qianying TV）
 
+> **上游来源与二改声明**
+> 本项目基于 [FongMi/TV](https://github.com/FongMi/TV) 5.9.4（GPL-3.0）二次开发，
+> 二改起始日期：2026-12-20，当前版本见下文。
+> 本版本**永久免费、完整源码公开，不收费、不设卡密、不隐藏代码**，
+> 并依照 GPL-3.0 以相同协议开放全部修改源码（见 [LICENSE.md](LICENSE.md)）。
+> 本项目不内置、不分发任何影音资源；用户自行导入的第三方来源请自行评估合规风险。
+
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.2.5**（versionCode 1205）
+- 当前版本：**1.2.6**（versionCode 1206）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
 
-[免责声明](DISCLAIMER.md) | [GPL-3.0 说明](source/LICENSE.md)
+[免责声明](DISCLAIMER.md) | [许可证 GPL-3.0](LICENSE.md) | [源码工程说明](source/README.md)
 
 ```
 千映影视-仓库/
 ├─ source/            可编译的安卓工程（gradle 项目根）
 ├─ assets/icons/      5 套 Q 标原图（居中高清 2048 PNG）+ qgram-skeuo-holo.svg
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
-├─ docs/              HANDOFF.md（移植与交接笔记）
-├─ releases/v1.2.5/   1.2.5 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
+├─ docs/              HANDOFF.md（交接与构建说明）
+├─ releases/v1.2.6/   1.2.6 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.2.5 改了什么（当前版本）
+## 1.2.6 改了什么（当前版本）
 
-1. **新增「关于」页**：设置页最下栏加入口，进入后顶部显示应用名+版本号，三个按钮——隐私政策说明（不保存任何账号密码等）、免责声明（仓库 `DISCLAIMER.md` 原文）、进入仓库查看（浏览器打开 GitHub）。
-2. 隐私说明与免责声明各自点开进只读正文页（`AboutTextActivity`），可上下滑动、可长按复制；文案放 `assets/about_privacy.txt` / `assets/about_disclaimer.txt`。
-3. 版本号 1.2.5（versionCode 1205），体积 48MB/42MB。
+1. **仓库合规整改（P0）**：根目录 `LICENSE.md`、HANDOFF 去明文密码与本机路径、删 `FUNDING.yml`、重写 `source/README.md`、`local.properties.example`、README 顶部二改声明、关于页上游来源说明。
+2. **仓库整洁（P1）**：归档 `PORT_NOTES.md`、清 `runtimeCatalog`、删未 include 的 nodejs/thunder/quickjs/runtime/newpipe/website/bfg.jar、删 pages.yml、修 `.gitignore`、补 `source/gradle.properties`。
+3. **工程质量（P2）**：`build-check.yml`、`release.yml`、`scripts/sync_disclaimer.py`、Issue 模板移到根 `.github/` 并改本仓库链接、打开 Issues。
+4. **设置页 / 关于页**：设置页只留版本 + 关于两行（外面去掉免责声明、开源许可两行）；关于页四个按钮：隐私政策说明 / 免责声明 / 开源许可（GPL-3.0）/ 进入仓库查看。
+5. 版本号 1.2.6（versionCode 1206），体积 48MB/42MB。
 
-详细说明见 `releases/v1.2.5/README.md`。
+详细说明见 `releases/v1.2.6/README.md`。
 
 ## 之前的版本
 
+- **1.2.5** — 设置页最下栏「关于」（隐私政策说明 / 免责声明 / 进仓库查看）
 - **1.2.4** — 弹幕设置/弹幕卡片磨砂透明底；滑块改回横线穿小爱心；弹幕接口自动开关+多条自定义；修弹幕关闭失效；点版本号从 GitHub Releases 检查更新
 - **1.2.3** — 修弹幕显示区域失效+重叠（轨道分配重写）；滑块改 26dp 小爱心；去掉弹幕接口服务类型选择
 - **1.2.2** — 修复弹幕接口点击崩溃（InputDialog 未 attach 调 getString）；弹幕设置面板重排（竖屏贴底浮层 / 横屏右下角小面板 / 可滑动）
@@ -45,15 +56,34 @@
 - **1.1.1** — Python 运行时完全内嵌（chaquo 编进宿主、9 个 .so 进 jniLibs、资产进 assets/python）、取消模块管理、本地 PY 源、桌面图标可切换
 - **5.9.4** — 从上游项目 5.9.4 全新移植（千映影视）、固定 Exo 引擎、去掉在线升级、播放界面全屏按钮
 
-## 构建
+## 从源码构建
 
-```
-cd source
-set JAVA_HOME=D:\软件\Android\android-studio\jbr
-set ANDROID_HOME=D:\软件\Android\Sdk
-gradlew.bat assembleMobileRelease assembleLeanbackRelease
-```
+要求：JDK 21、Android SDK Platform 37 / Build Tools 37.0.0。
 
-需要 `source/local.properties`（从 `千映影视-签名备份.zip` 里取，`sdk.dir` 按本机改）和 `source/app/libs/oksys-release.jks`。
+1. 生成自己的签名证书（仅示意，密码请自行替换）：
+
+   ```bash
+   keytool -genkeypair -v -keystore my-release.jks -alias mykey \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. 复制 `source/local.properties.example` 为 `source/local.properties`，
+   填写 `sdk.dir` 与 keystore 路径、alias、密码，并把 keystore 放到 `source/app/libs/`（或把 `storeFile` 写成绝对路径）。
+
+3. 构建手机 / 电视版：
+
+   ```bash
+   cd source
+   ./gradlew assembleMobileRelease assembleLeanbackRelease
+   # Windows: gradlew.bat assembleMobileRelease assembleLeanbackRelease
+   ```
+
+产物在 `source/app/build/outputs/apk/`。
+签名证书与 `local.properties` 属本地私有文件，不随仓库分发；
+使用自签证书构建的包无法覆盖安装官方发布版，需先卸载。
 
 改 Python 侧代码后，先跑 `python source/scripts/pack_python_app.py` 重打 `app.imy` 并同步 `build.json` 的 sha1，再构建。
+
+## 反馈
+
+问题反馈请在本仓库提 Issue（<https://github.com/JTYAD/qianying-tv/issues>），勿提交到上游 FongMi/TV。

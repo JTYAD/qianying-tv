@@ -793,4 +793,5 @@
     <string name="about_disclaimer_title">免責聲明</string>
     <string name="about_open_repo">進入倉庫查看</string>
     <string name="about_repo_url">https://github.com/JTYAD/qianying-tv</string>
+    <string name="about_source">上游來源：FongMi/TV 5.9.4（GPL-3.0）二次開發，永久免費開源，不收費、不設卡密</string>
 </resources>

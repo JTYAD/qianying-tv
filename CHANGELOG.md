@@ -1,5 +1,31 @@
 # 更新日志
 
+## 1.2.6（2026-12-24）
+
+**仓库合规整改（P0）**
+
+- 根目录新增 `LICENSE.md`（GPL-3.0 全文）。
+- `docs/HANDOFF.md` 重写：删掉明文签名密码/alias 与本机硬编码路径，补 `JAVA_HOME`/`ANDROID_HOME`、`strip_other_abi.py` 用法、发版流程。
+- 删 `source/.github/FUNDING.yml`；重写 `source/README.md`（去上游导流）；新增 `source/local.properties.example`。
+- 根 `README.md` 顶部加「上游来源与二改声明」；App 关于页加一行上游来源说明（`about_source`）。
+
+**仓库整洁（P1）**
+
+- `source/PORT_NOTES.md` → `docs/archive/PORT_NOTES-oktv-mpv.md`。
+- 删 `runtimeCatalog` 占位与 manifest meta-data；删未 include 的 `nodejs/thunder/quickjs/runtime/newpipe/website`、`other/tools/{bfg.jar,cleaner.bat}`、`source/.github/workflows/pages.yml`。
+- 重写 `.gitignore`（不误伤 `gradle-wrapper.properties`），`source/gradle.properties` 入库。
+
+**工程质量（P2）**
+
+- 新增 `.github/workflows/build-check.yml`（双 flavor Debug 构建门禁）、`.github/workflows/release.yml`（tag 触发）、`scripts/sync_disclaimer.py`。
+- Issue 模板移到根 `.github/ISSUE_TEMPLATE/` 并改成本仓库链接；仓库 Issues 已打开。
+
+**设置页 / 关于页**
+
+- 设置页只留「版本」「关于」两行：外面的「免责声明」「开源许可（GPL-3.0）」两行移除。
+- 关于页四个按钮：隐私政策说明 / 免责声明 / 开源许可（GPL-3.0）/ 进入仓库查看；开源许可点进只读正文页展示 `assets/license.md`。
+- 版本号 1.2.6（versionCode 1206）。
+
 ## 1.2.5（2026-12-24）
 
 **新增「关于」页**：设置页最下栏（版本行下面）加「关于」入口（手机 `fragment_setting.xml` / 电视 `activity_setting.xml` 各加一行 `about`），点进 `AboutActivity`：

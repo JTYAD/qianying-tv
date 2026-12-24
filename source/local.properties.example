@@ -1,0 +1,8 @@
+# 复制为 local.properties 后按本机路径填写；此文件已加入 .gitignore，切勿提交
+sdk.dir=/path/to/Android/Sdk
+
+# 自备任意 release keystore（示例生成命令见 README）
+storeFile=/absolute/path/to/your-release.jks
+keyAlias=your_alias
+keyPassword=your_password
+storePassword=your_password

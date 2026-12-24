@@ -8,13 +8,11 @@ build/
 *.pyc
 __pycache__/
 
-# 签名与本地配置（单独离线备份，绝不入库）
+# 签名与本地配置（绝不入库）
 *.jks
 *.keystore
 local.properties
-*.properties
-!gradle.properties
-!**/gradle.properties
+!local.properties.example
 
 # 大文件（APK 走 Releases，不进 git）
 releases/**/*.apk
@@ -22,7 +20,6 @@ releases/**/*.apk
 *.aar
 !source/app/libs/hook-release.aar
 !source/app/libs/tvbus-release.aar
-!source/app/libs/libmpv.aar
 
 # 临时
 *.tmp

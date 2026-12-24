@@ -143,7 +143,6 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <meta-data android:name="com.fongmi.runtime.catalog" android:value="${runtimeCatalog}" />
 
         <service
             android:name=".api.node.NodeService"

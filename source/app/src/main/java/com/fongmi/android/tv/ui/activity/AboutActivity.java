@@ -17,7 +17,7 @@ import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.utils.Notify;
 
 /**
- * 「关于」页：顶部应用名+版本，下面三个按钮——隐私政策说明、免责声明、进入仓库查看。
+ * 「关于」页：顶部应用名+版本，下面四个按钮——隐私政策说明、免责声明、开源许可（GPL-3.0）、进入仓库查看。
  * 点前两个各自跳到只读正文页（AboutTextActivity）展示内容；文案来自 assets（about_privacy.txt / about_disclaimer.txt）。
  */
 public class AboutActivity extends BaseActivity {
@@ -48,6 +48,7 @@ public class AboutActivity extends BaseActivity {
         mBinding.versionText.setText(BuildConfig.VERSION_NAME);
         mBinding.privacyRow.setOnClickListener(view -> AboutTextActivity.start(this, AboutTextActivity.TYPE_PRIVACY));
         mBinding.disclaimerRow.setOnClickListener(view -> AboutTextActivity.start(this, AboutTextActivity.TYPE_DISCLAIMER));
+        mBinding.licenseRow.setOnClickListener(view -> AboutTextActivity.start(this, AboutTextActivity.TYPE_LICENSE));
         mBinding.repoRow.setOnClickListener(view -> openRepo());
     }
 

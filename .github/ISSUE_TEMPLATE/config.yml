@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 千映影视 仓库主页
+    url: https://github.com/JTYAD/qianying-tv
+    about: 下載最新版本、查看更新日誌與免責聲明（反饋請在本倉庫提 Issue，勿提交到上游 FongMi/TV）

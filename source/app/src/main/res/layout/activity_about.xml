@@ -128,7 +128,40 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 按钮三：进仓库查看 -->
+            <!-- 按钮三：开源许可（GPL-3.0） -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/licenseRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/shape_danmaku_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="16dp">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_license"
+                    android:textColor="@color/white"
+                    android:textSize="15sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="›"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="20sp" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- 按钮四：进仓库查看 -->
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/repoRow"
                 android:layout_width="match_parent"
@@ -168,6 +201,17 @@
                 android:layout_marginTop="10dp"
                 android:gravity="center"
                 android:text="@string/about_repo_url"
+                android:textColor="#99FFFFFF"
+                android:textSize="11sp" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/sourceText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/about_source"
                 android:textColor="#99FFFFFF"
                 android:textSize="11sp" />
 
