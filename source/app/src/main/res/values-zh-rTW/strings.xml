@@ -784,7 +784,7 @@
     <string name="version_new_found">發現新版本 %s</string>
     <string name="version_ignore">忽略</string>
     <string name="version_download">下載新版本</string>
-    <string name="version_downloading">正在下載 %d%%</string>
+    <string name="version_downloading">正在下載</string>
     <string name="version_download_failed">下載失敗：%s</string>
     <string name="version_install">安裝</string>
     <string name="version_latest_hint">點擊檢查更新</string>

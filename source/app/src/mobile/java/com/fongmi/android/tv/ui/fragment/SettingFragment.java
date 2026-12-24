@@ -106,8 +106,21 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.liveUrl.setText(LiveConfig.getDesc());
         mBinding.wallUrl.setText(WallConfig.getDesc());
         mBinding.versionText.setText(BuildConfig.VERSION_NAME);
+        updateVersionDot();
+        com.fongmi.android.tv.VersionUpdater.get().checkSilently();
         setOtherText();
         setCacheText();
+    }
+
+    /** 有新版 → 版本行右侧红点。 */
+    private void updateVersionDot() {
+        if (mBinding == null) return;
+        mBinding.versionDot.setVisibility(com.fongmi.android.tv.VersionUpdater.get().hasUpdate() ? android.view.View.VISIBLE : android.view.View.GONE);
+    }
+
+    @org.greenrobot.eventbus.Subscribe(threadMode = org.greenrobot.eventbus.ThreadMode.MAIN)
+    public void onVersionDot(com.fongmi.android.tv.VersionUpdater.VersionDotEvent event) {
+        updateVersionDot();
     }
 
     private void setOtherText() {

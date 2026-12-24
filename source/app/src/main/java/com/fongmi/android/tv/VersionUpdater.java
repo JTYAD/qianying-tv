@@ -46,6 +46,8 @@ public final class VersionUpdater {
     private static final String API_LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String API_LIST = "https://api.github.com/repos/" + REPO + "/releases?per_page=10";
     private static final String IGNORED_KEY = "version_ignored";
+    /** 后台静默检测到的新版本号（有值就在设置页版本行显示红点）。 */
+    private static final String LATEST_KEY = "version_latest";
     /** GitHub 下载加速镜像前缀（拼在原地址前，取第一条可用的）。 */
     private static final String[] MIRRORS = {
             "https://ghfast.top/",
@@ -93,11 +95,19 @@ public final class VersionUpdater {
                 JSONObject found = findNewerRelease();
                 checking = false;
                 if (found == null) {
-                    App.post(() -> Notify.show(R.string.version_no_update));
+                    Prefers.put(LATEST_KEY, "");
+                    App.post(() -> {
+                        Notify.show(R.string.version_no_update);
+                        notifyDot();
+                    });
                     return;
                 }
                 prepare(found);
-                App.post(() -> showDialog(activity));
+                Prefers.put(LATEST_KEY, newVersion);
+                App.post(() -> {
+                    showDialog(activity);
+                    notifyDot();
+                });
             } catch (Exception e) {
                 checking = false;
                 App.post(() -> Notify.show(e.getMessage() == null ? e.toString() : e.getMessage()));
@@ -217,6 +227,7 @@ public final class VersionUpdater {
             public void onIgnore() {
                 Prefers.put(IGNORED_KEY, newVersion);
                 dialog = null;
+                notifyDot();
             }
 
             @Override
@@ -236,6 +247,49 @@ public final class VersionUpdater {
             list.add(text.replaceFirst("^[-*]\\s*", ""));
         }
         return list;
+    }
+
+    /** 静默检测：不弹提示，只更新「有新版本」标记，供设置页版本行红点用。 */
+    public void checkSilently() {
+        if (checking || downloading) return;
+        if (System.currentTimeMillis() - lastSilent < 30 * 60 * 1000L) return;
+        lastSilent = System.currentTimeMillis();
+        new Thread(() -> {
+            try {
+                JSONObject found = findNewerRelease();
+                if (found == null) {
+                    if (!Prefers.getString(LATEST_KEY, "").isEmpty()) Prefers.put(LATEST_KEY, "");
+                } else {
+                    String tag = found.optString("tag_name", "").replaceFirst("^v", "");
+                    if (!tag.isEmpty() && !tag.equals(Prefers.getString(LATEST_KEY, ""))) Prefers.put(LATEST_KEY, tag);
+                }
+                App.post(this::notifyDot);
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    /** 后台检测到的新版本号（空串表示无新版）。忽略过的版本不算。 */
+    public String getLatestVersion() {
+        String tag = Prefers.getString(LATEST_KEY, "");
+        if (TextUtils.isEmpty(tag)) return "";
+        if (tag.equals(Prefers.getString(IGNORED_KEY, ""))) return "";
+        return tag;
+    }
+
+    public boolean hasUpdate() {
+        return !getLatestVersion().isEmpty();
+    }
+
+    private long lastSilent;
+
+    /** 状态变化后通知界面刷新红点。 */
+    private void notifyDot() {
+        org.greenrobot.eventbus.EventBus.getDefault().post(new VersionDotEvent());
+    }
+
+    /** 简单事件：版本行红点该刷新了。 */
+    public static class VersionDotEvent {
     }
 
     public boolean isDownloading() {

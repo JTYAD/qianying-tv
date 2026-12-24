@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.3.0**（versionCode 1300）
+- 当前版本：**1.3.1**（versionCode 1301）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,22 +23,23 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.3.0/   1.3.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.3.1/   1.3.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.3.0 改了什么（当前版本）
+## 1.3.1 改了什么（当前版本）
 
-1. **性能优化**：`RuntimeModule.refresh()` 5 秒节流 + 延后执行；繁简转换加缓存；站点去重换 LinkedHashMap；首页内容 15 秒短缓存。
-2. **TV 关于页正文可连续滚动**：ScrollView 可聚焦、content 不抢焦点，遥控器上下键每次滚半屏。
-3. **手机扫码推送页新增弹幕接口推送**：填写弹幕搜索接口推送后自动写入电视端弹幕设置（`/action do=danmaku_api`）。
-4. 版本号 1.3.0（versionCode 1300）。
+1. **修复 TV 选 PY 文件点不到「确定」**：FileActivity 拦截上下键，列表首项按 ↑ 到「确定」，确定按 ↓ 回列表。
+2. **有新版时版本行红点提示**：静默检测（30 分钟节流）+ 红点；忽略过的版本不计。
+3. **下载中文案去掉百分比**：「正在下载」不再带 `%d%%`。
+4. 版本号 1.3.1（versionCode 1301）。
 
-详细说明见 `releases/v1.3.0/README.md`。
+详细说明见 `releases/v1.3.1/README.md`。
 
 ## 之前的版本
 
+- **1.3.0** — 性能优化（refresh 节流/繁简缓存/站点去重/首页短缓存）+ TV 关于页正文可连续滚动 + 手机扫码推送页弹幕接口推送
 - **1.2.10** — TV 弹幕面板焦点链修复 + 关于页四按钮 focusableInTouchMode/整块高亮；合并上游 targetSdk 36
 - **1.2.9** — TV 弹幕设置卡片选中项整块背景高亮（Reset/启用弹幕/颜色/帧率/跟随倍速/自动搜索/添加接口/5 条横线滑块）
 - **1.2.8** — TV 版本更新卡片按钮可选中 + 播放页控制卡片磨砂透明 + 仓库自动化（版本真源同步/APK 英文名/CI 门禁/git 瘦身）

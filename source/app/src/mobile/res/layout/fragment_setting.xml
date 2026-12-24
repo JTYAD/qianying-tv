@@ -461,12 +461,22 @@
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/versionText"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:gravity="end"
                     android:textColor="@color/white"
                     android:textSize="16sp"
                     tools:text="1.2.1" />
+
+                <View
+                    android:id="@+id/versionDot"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/shape_red_dot"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 

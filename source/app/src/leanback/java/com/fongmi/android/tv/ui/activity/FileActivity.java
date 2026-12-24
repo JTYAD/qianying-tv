@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 
+import android.view.View;
+
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
@@ -43,7 +45,43 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
         if (multiple) {
             mBinding.header.setVisibility(android.view.View.VISIBLE);
             mBinding.confirm.setOnClickListener(view -> confirmSelection());
+            // TV 遥控器：列表顶端按 ↑ 能走出列表到「确定」；在「确定」上按 ↓ 回到列表（见 dispatchKeyEvent）
+            mBinding.confirm.setNextFocusDownId(R.id.recycler);
+            mBinding.confirm.setOnKeyListener((view, keyCode, event) -> {
+                if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                    mBinding.recycler.requestFocus();
+                    return true;
+                }
+                return false;
+            });
         }
+    }
+
+    /** 列表第一项上按 ↑：焦点走到「确定」按钮（VerticalGridView 默认不会把焦点交出去）。 */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (multiple && event.getAction() == android.view.KeyEvent.ACTION_DOWN && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+            if (mBinding != null && mBinding.recycler.hasFocus() && isFocusedAtTop()) {
+                mBinding.confirm.requestFocus();
+                return true;
+            }
+        }
+        if (multiple && event.getAction() == android.view.KeyEvent.ACTION_DOWN && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (mBinding != null && mBinding.confirm.hasFocus()) {
+                mBinding.recycler.requestFocus();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    /** 当前聚焦的行是不是列表里的第一项。 */
+    private boolean isFocusedAtTop() {
+        View child = mBinding.recycler.getFocusedChild();
+        if (child == null) return false;
+        int index = mBinding.recycler.getChildAdapterPosition(child);
+        return index == 0 || mBinding.recycler.getSelectedPosition() == 0;
     }
 
     private void setRecyclerView() {

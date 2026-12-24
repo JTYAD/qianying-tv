@@ -132,6 +132,8 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.appIcon.setOnClickListener(view -> AppIconDialog.show(this));
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
+        updateVersionDot();
+        com.fongmi.android.tv.VersionUpdater.get().checkSilently();
         mBinding.about.setOnClickListener(this::onAbout);
         mBinding.vod.setOnLongClickListener(this::onVodEdit);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
@@ -297,6 +299,17 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
 
     private void onVersion(View view) {
         com.fongmi.android.tv.VersionUpdater.get().check(this);
+    }
+
+    /** 有新版 → 版本行右侧红点。 */
+    private void updateVersionDot() {
+        if (mBinding == null) return;
+        mBinding.versionDot.setVisibility(com.fongmi.android.tv.VersionUpdater.get().hasUpdate() ? View.VISIBLE : View.GONE);
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onVersionDot(com.fongmi.android.tv.VersionUpdater.VersionDotEvent event) {
+        updateVersionDot();
     }
 
     private void onAbout(View view) {

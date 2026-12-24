@@ -54,7 +54,7 @@ public class VersionUpdateDialog extends DialogFragment {
     public void setProgress(int percent) {
         if (status == null) return;
         status.setVisibility(View.VISIBLE);
-        status.setText(getString(R.string.version_downloading, percent));
+        status.setText(R.string.version_downloading);
         if (actionButton != null) {
             actionButton.setText(R.string.version_downloading);
             actionButton.setEnabled(false);

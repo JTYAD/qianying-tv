@@ -821,7 +821,7 @@
     <string name="version_new_found">New version %s found</string>
     <string name="version_ignore">Ignore</string>
     <string name="version_download">Download</string>
-    <string name="version_downloading">Downloading %d%%</string>
+    <string name="version_downloading">Downloading…</string>
     <string name="version_download_failed">Download failed: %s</string>
     <string name="version_install">Install</string>
     <string name="version_latest_hint">Tap to check for updates</string>

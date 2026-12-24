@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.3.1（2026-12-24）
+
+**修复 TV 选 PY 文件后点不到「确定」**：`FileActivity.dispatchKeyEvent` 拦 DPAD_UP/DPAD_DOWN —— 焦点在列表第一项按 ↑ 直接给 `confirm`（原来 `VerticalGridView` 吃掉方向键，永远走不到顶部确定），`confirm` 上按 ↓ 回列表；判断改用 `getFocusedChild()` 的 adapter 位置（`getSelectedPosition()==0` 不可靠）。
+
+**有新版时设置页版本行红点提示**：`VersionUpdater.checkSilently()`（30 分钟节流，不打扰）+ `Prefers("version_latest")` + `hasUpdate()` + `VersionDotEvent`；两端版本行加 `versionDot` 红点（`shape_red_dot`），进设置页/收到事件就刷新；忽略过的版本不算、无新版自动灭。
+
+**下载中文案去掉百分比**：「正在下载 %d%%」→「正在下载」（en Downloading… / tw 正在下載），`setProgress` 不再传数字。版本号 1.3.1（versionCode 1301）。
+
 ## 1.3.0（2026-12-24）
 
 **性能优化（识别/加载更流畅）**
