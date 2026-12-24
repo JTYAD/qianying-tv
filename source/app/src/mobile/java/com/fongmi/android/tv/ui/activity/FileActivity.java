@@ -69,10 +69,19 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
             return;
         }
         Intent data = new Intent();
-        android.content.ClipData clip = android.content.ClipData.newRawUri("", Uri.fromFile(selected.get(0)));
-        for (int i = 1; i < selected.size(); i++) clip.addItem(new android.content.ClipData.Item(Uri.fromFile(selected.get(i))));
+        Uri first = com.fongmi.android.tv.utils.FileChooser.toShareUri(selected.get(0));
+        if (first == null) {
+            android.widget.Toast.makeText(this, R.string.error_file_open, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.content.ClipData clip = android.content.ClipData.newRawUri("", first);
+        for (int i = 1; i < selected.size(); i++) {
+            Uri uri = com.fongmi.android.tv.utils.FileChooser.toShareUri(selected.get(i));
+            if (uri != null) clip.addItem(new android.content.ClipData.Item(uri));
+        }
         data.setClipData(clip);
-        data.setData(Uri.fromFile(selected.get(0)));
+        data.setData(first);
+        data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         setResult(RESULT_OK, data);
         finish();
     }
@@ -101,7 +110,14 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
         } else if (multiple) {
             mAdapter.toggle(file);
         } else {
-            setResult(RESULT_OK, new Intent().setData(Uri.fromFile(file)));
+            Uri uri = com.fongmi.android.tv.utils.FileChooser.toShareUri(file);
+            if (uri == null) {
+                android.widget.Toast.makeText(this, R.string.error_file_open, android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent data = new Intent().setData(uri);
+            data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            setResult(RESULT_OK, data);
             finish();
         }
     }

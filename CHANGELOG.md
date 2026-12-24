@@ -1,5 +1,14 @@
 # 更新日志
 
+## 1.3.3（2026-12-24）
+
+**致命崩溃修复：TV 端 PY 源导入选完文件点「确定」直接闪退**
+
+- 崩溃：`android.os.FileUriExposedException: file:///storage/emulated/0/…py exposed beyond app through ClipData.Item.getUri()`（`Activity.finish → Intent.prepareToLeaveProcess → StrictMode.onFileUriExposed`）。
+- 根因：`FileActivity` 的 `confirmSelection()` / 单选返回把 `Uri.fromFile()` 塞进了返回 Intent（`setData` + `ClipData`），Android N+ 在 finish 时判定 `file://` 跨进程暴露直接抛异常（1.3.1 修好「确定」焦点按钮后走通了这条路径才暴露）。
+- 修：`FileChooser.toShareUri(File)` 用 FileProvider 生成 `content://` URI（不在 FileProvider 根目录的先拷 cache）；TV/手机两端 `FileActivity` 的返回全部改为 `toShareUri` + `FLAG_GRANT_READ_URI_PERMISSION`；消费方（`FileChooser.getUris → PySourceManager.importUri` 等）本来就吃 `content://`。
+- 模拟器实测：勾选文件 → 按 ↑ 到 OK → 确认 → 正常回到 SettingActivity、PY 列表出现导入项，logcat 无 FileUriExposed / FATAL。版本号 1.3.3（versionCode 1303）。
+
 ## 1.3.2（2026-12-24）
 
 **下载进度文案回退修正**：1.3.1 误把「正在下载 %d%%」的百分比一起去掉了。本次恢复：

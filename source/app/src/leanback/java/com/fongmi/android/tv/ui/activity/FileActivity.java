@@ -13,6 +13,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityFileBinding;
 import com.fongmi.android.tv.ui.adapter.FileAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.utils.FileChooser;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -109,10 +110,19 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
             return;
         }
         Intent data = new Intent();
-        ClipData clip = ClipData.newRawUri("", Uri.fromFile(selected.get(0)));
-        for (int i = 1; i < selected.size(); i++) clip.addItem(new ClipData.Item(Uri.fromFile(selected.get(i))));
+        Uri first = FileChooser.toShareUri(selected.get(0));
+        if (first == null) {
+            Notify.show(R.string.error_file_open);
+            return;
+        }
+        ClipData clip = ClipData.newRawUri("", first);
+        for (int i = 1; i < selected.size(); i++) {
+            Uri uri = FileChooser.toShareUri(selected.get(i));
+            if (uri != null) clip.addItem(new ClipData.Item(uri));
+        }
         data.setClipData(clip);
-        data.setData(Uri.fromFile(selected.get(0)));
+        data.setData(first);
+        data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         setResult(RESULT_OK, data);
         finish();
     }
@@ -124,7 +134,14 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
         } else if (multiple) {
             mAdapter.toggle(file);
         } else {
-            setResult(RESULT_OK, new Intent().setData(Uri.fromFile(file)));
+            Uri uri = FileChooser.toShareUri(file);
+            if (uri == null) {
+                Notify.show(R.string.error_file_open);
+                return;
+            }
+            Intent data = new Intent().setData(uri);
+            data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            setResult(RESULT_OK, data);
             finish();
         }
     }

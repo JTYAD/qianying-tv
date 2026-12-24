@@ -121,6 +121,29 @@ public final class FileChooser {
         if (isFileSource(uri) && persistReadPermission(data, uri)) callback.accept(uri);
     }
 
+    /**
+     * 把本地文件转成可以放进 Intent 的 URI：用 FileProvider 的 content://。
+     * 直接用 Uri.fromFile 放到返回 Intent 里，Android N+ 会在 finish() 时抛
+     * FileUriExposedException（TV 导入 PY 点「确定」就崩的那个）。
+     */
+    public static Uri toShareUri(@Nullable File file) {
+        if (file == null) return null;
+        android.content.Context context = App.get();
+        String authority = context.getPackageName() + ".provider";
+        try {
+            return androidx.core.content.FileProvider.getUriForFile(context, authority, file);
+        } catch (IllegalArgumentException e) {
+            // 不在 FileProvider 配置的根目录下（可移动存储等）：拷一份到应用 cache 再给 content://
+            try {
+                File target = new File(getCacheDir(), file.getName());
+                Path.writeAtomically(target, file);
+                return androidx.core.content.FileProvider.getUriForFile(context, authority, target);
+            } catch (Exception ex) {
+                return Uri.fromFile(file);
+            }
+        }
+    }
+
     public static boolean persistReadPermission(@Nullable Intent data, Uri uri) {
         int grants = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
         if (data == null || !ContentResolver.SCHEME_CONTENT.equalsIgnoreCase(uri.getScheme()) || (data.getFlags() & grants) != grants) return true;
