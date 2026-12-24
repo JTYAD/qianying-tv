@@ -1,0 +1,45 @@
+name: 查询最新版本下载量
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download-counts:
+    name: 查询 Release APK 下载次数
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch latest release download counts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          release="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest")"
+          tag="$(jq -r '.tag_name' <<< "$release")"
+          apk_assets="$(jq '[.assets[] | select((.name | ascii_downcase | endswith(".apk")))]' <<< "$release")"
+          apk_count="$(jq 'length' <<< "$apk_assets")"
+          total="$(jq '[.[].download_count] | add // 0' <<< "$apk_assets")"
+
+          if [ "$apk_count" -eq 0 ]; then
+            echo "::error::The latest release has no APK assets."
+            exit 1
+          fi
+
+          echo "Latest release: $tag"
+          echo "APK download counts:"
+          jq -r '.[] | "  \(.name): \(.download_count)"' <<< "$apk_assets"
+          echo "Total APK downloads: $total"
+
+          {
+            echo "# 最新版本下载量"
+            echo
+            echo "**版本：** \`$tag\`"
+            echo
+            echo "| APK 文件 | 下载次数 |"
+            echo "| --- | ---: |"
+            jq -r '.[] | "| `\(.name)` | \(.download_count) |"' <<< "$apk_assets"
+            echo "| **APK 合计** | **$total** |"
+          } >> "$GITHUB_STEP_SUMMARY"
