@@ -1,5 +1,16 @@
 # 更新日志
 
+## 1.2.9（2026-12-24）
+
+**TV 弹幕设置卡片选中项整块背景高亮**（设置页里和播放页弹幕卡片打开的面板都生效）：
+
+- 新增 `selector_danmaku_card` + `shape_danmaku_card_focused`（焦点亮底 #66FFFFFF + 2dp 白描边，圆角 16dp，与设置页其它 `selector_item` 一致）。
+- `view_danmaku_setting_panel.xml` 全部交互项改整块高亮 + 可聚焦：Reset、启用弹幕行、颜色模式、帧率行、跟随倍速行、自动搜索行、添加接口、5 条 HeartSeekBar 横线；色点可聚焦（焦点 3dp 白粗圈）。
+- 内部 `enableSwitch/followSwitch/autoSwitch` 改 `focusable=false` 不抢焦点，整行为选中单元；帧率/跟随倍速改为整行点击；API 列表行也整块高亮。
+- `DanmakuSettingDialog` 打开时 TV 默认焦点在「启用弹幕」行，一进来就可见整块高亮。
+
+**在线版本刷新卡片复核**：忽略/下载两按钮 1.2.8 已是 `selector_dialog_button` 焦点高亮 + 默认聚焦下载，本次确认不变。
+
 ## 1.2.8（2026-12-24）
 
 **TV 版本更新卡片可遥控选中**：`VersionUpdateDialog` 两个按钮加 focusable + `selector_dialog_button` 焦点高亮（亮底+白描边），弹窗默认聚焦「下载新版本」。

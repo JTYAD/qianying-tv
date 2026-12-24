@@ -76,7 +76,11 @@ public final class DanmakuSettingDialog extends DialogFragment {
         initView();
         Dialog dialog = new MaterialAlertDialogBuilder(requireActivity()).setView(binding.getRoot()).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        dialog.setOnShowListener(d -> applyWindow());
+        dialog.setOnShowListener(d -> {
+            applyWindow();
+            // TV：打开面板就把焦点放到第一项（启用弹幕行），遥控器一进来就能看到整块高亮
+            if (com.fongmi.android.tv.utils.Util.isLeanback() && binding != null) binding.enableRow.post(binding.enableRow::requestFocus);
+        });
         return dialog;
     }
 
@@ -201,11 +205,14 @@ public final class DanmakuSettingDialog extends DialogFragment {
             ViewGroup.MarginLayoutParams params = new ViewGroup.MarginLayoutParams(size, size);
             params.setMarginEnd(margin);
             dot.setLayoutParams(params);
-            android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-            shape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            shape.setColor(color);
-            shape.setStroke(ResUtil.dp2px(2), isSelectedColor(color) ? Color.WHITE : 0x33FFFFFF);
-            dot.setBackground(shape);
+            android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_focused}, colorDot(color, true));
+            states.addState(new int[]{android.R.attr.state_pressed}, colorDot(color, true));
+            states.addState(new int[]{}, colorDot(color, isSelectedColor(color)));
+            dot.setBackground(states);
+            dot.setFocusable(true);
+            dot.setFocusableInTouchMode(true);
+            dot.setClickable(true);
             dot.setOnClickListener(view -> {
                 DanmakuSetting.putColorMode(DanmakuSetting.COLOR_FIXED);
                 DanmakuSetting.putColor(color);
@@ -217,6 +224,15 @@ public final class DanmakuSettingDialog extends DialogFragment {
         }
         binding.colorModeText.setText(DanmakuSetting.colorModeName());
         binding.colorModeText.setOnClickListener(view -> cycleColorMode());
+    }
+
+    /** 色点背景：焦点态白粗描边，选中态白细描边，其它淡描边。 */
+    private android.graphics.drawable.GradientDrawable colorDot(int color, boolean ring) {
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        shape.setColor(color);
+        shape.setStroke(ResUtil.dp2px(ring ? 3 : 2), ring ? Color.WHITE : 0x33FFFFFF);
+        return shape;
     }
 
     private boolean isSelectedColor(int color) {
@@ -267,15 +283,17 @@ public final class DanmakuSettingDialog extends DialogFragment {
 
     private void bindFps() {
         binding.fpsValue.setText(DanmakuSetting.getFps() + " ▼");
-        binding.fpsValue.setOnClickListener(view -> {
-            int current = DanmakuSetting.getFps();
-            int index = 0;
-            for (int i = 0; i < DanmakuSetting.FPS.length; i++) if (DanmakuSetting.FPS[i] == current) index = i;
-            int next = DanmakuSetting.FPS[(index + 1) % DanmakuSetting.FPS.length];
-            DanmakuSetting.putFps(next);
-            binding.fpsValue.setText(next + " ▼");
-            notifyChanged();
-        });
+        binding.fpsRow.setOnClickListener(view -> cycleFps());
+    }
+
+    private void cycleFps() {
+        int current = DanmakuSetting.getFps();
+        int index = 0;
+        for (int i = 0; i < DanmakuSetting.FPS.length; i++) if (DanmakuSetting.FPS[i] == current) index = i;
+        int next = DanmakuSetting.FPS[(index + 1) % DanmakuSetting.FPS.length];
+        DanmakuSetting.putFps(next);
+        binding.fpsValue.setText(next + " ▼");
+        notifyChanged();
     }
 
     private void bindFollowSpeed() {
@@ -284,6 +302,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
             DanmakuSetting.putFollowSpeed(checked);
             notifyChanged();
         });
+        binding.followRow.setOnClickListener(view -> binding.followSwitch.toggle());
     }
 
     /** 自动采集弹幕：开 = 自动采集（搜索接口 + 弹弹Play）；关 = 只用下面填的搜索接口。 */
@@ -322,7 +341,10 @@ public final class DanmakuSettingDialog extends DialogFragment {
     private View buildApiRow(DanmakuSetting.ApiItem item, int index) {
         com.google.android.material.textview.MaterialTextView row = new com.google.android.material.textview.MaterialTextView(requireActivity());
         row.setLayoutParams(new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.setBackgroundResource(R.drawable.shape_danmaku_card);
+        row.setBackgroundResource(R.drawable.selector_danmaku_card);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(true);
         row.setTextColor(Color.WHITE);
         row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         row.setMaxLines(1);

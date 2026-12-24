@@ -31,7 +31,10 @@
             android:id="@+id/reset"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/shape_danmaku_card"
+            android:background="@drawable/selector_danmaku_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
             android:gravity="center"
             android:includeFontPadding="false"
             android:minWidth="52dp"
@@ -67,7 +70,10 @@
                 android:id="@+id/enableRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/shape_danmaku_card"
+                android:background="@drawable/selector_danmaku_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="12dp"
@@ -88,6 +94,7 @@
                     android:id="@+id/enableSwitch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:focusable="false"
                     android:scaleX="0.75"
                     android:scaleY="0.75" />
 
@@ -115,7 +122,10 @@
                     android:id="@+id/colorModeText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
                     android:paddingStart="8dp"
                     android:paddingTop="4dp"
                     android:paddingEnd="8dp"
@@ -166,6 +176,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="30dp"
                 android:layout_marginTop="2dp"
+                android:background="@drawable/selector_danmaku_card"
                 android:contentDescription="@string/danmaku_seek_desc" />
 
             <!-- 行距 -->
@@ -199,6 +210,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="30dp"
                 android:layout_marginTop="2dp"
+                android:background="@drawable/selector_danmaku_card"
                 android:contentDescription="@string/danmaku_seek_desc" />
 
             <!-- 透明度 -->
@@ -232,6 +244,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="30dp"
                 android:layout_marginTop="2dp"
+                android:background="@drawable/selector_danmaku_card"
                 android:contentDescription="@string/danmaku_seek_desc" />
 
             <!-- 速度 -->
@@ -265,6 +278,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="30dp"
                 android:layout_marginTop="2dp"
+                android:background="@drawable/selector_danmaku_card"
                 android:contentDescription="@string/danmaku_seek_desc" />
 
             <!-- 显示区域 -->
@@ -298,14 +312,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="30dp"
                 android:layout_marginTop="2dp"
+                android:background="@drawable/selector_danmaku_card"
                 android:contentDescription="@string/danmaku_seek_desc" />
 
             <!-- 帧率 -->
             <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/fpsRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:background="@drawable/shape_danmaku_card"
+                android:background="@drawable/selector_danmaku_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="12dp"
@@ -326,7 +345,6 @@
                     android:id="@+id/fpsValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
                     android:paddingStart="8dp"
                     android:paddingTop="4dp"
                     android:paddingEnd="8dp"
@@ -339,10 +357,14 @@
 
             <!-- 跟随倍速 -->
             <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/followRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/shape_danmaku_card"
+                android:background="@drawable/selector_danmaku_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="12dp"
@@ -363,6 +385,7 @@
                     android:id="@+id/followSwitch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:focusable="false"
                     android:scaleX="0.75"
                     android:scaleY="0.75" />
 
@@ -374,7 +397,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/shape_danmaku_card"
+                android:background="@drawable/selector_danmaku_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="12dp"
@@ -411,6 +437,7 @@
                     android:id="@+id/autoSwitch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:focusable="false"
                     android:scaleX="0.75"
                     android:scaleY="0.75" />
 
@@ -437,7 +464,10 @@
                     android:id="@+id/apiAdd"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/shape_danmaku_card"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:paddingStart="12dp"

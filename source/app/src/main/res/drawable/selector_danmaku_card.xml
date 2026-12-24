@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 遥控器焦点 / 按下：整块卡片亮底 + 2dp 白描边（与设置页其他选项一致的高亮） -->
+    <item android:drawable="@drawable/shape_danmaku_card_focused" android:state_focused="true" />
+    <item android:drawable="@drawable/shape_danmaku_card_focused" android:state_pressed="true" />
+    <item android:drawable="@drawable/shape_danmaku_card" />
+
+</selector>
