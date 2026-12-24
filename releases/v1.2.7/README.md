@@ -4,11 +4,11 @@
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| 千映影视-手机版-1.2.7-arm64_v8a.apk | 48.1 MB | 手机版，arm64-v8a |
-| 千映影视-手机版-1.2.7-armeabi_v7a.apk | 41.9 MB | 手机版，armeabi-v7a |
-| 千映影视-电视版-1.2.7-arm64_v8a.apk | 48.3 MB | 电视版，arm64-v8a |
-| 千映影视-电视版-1.2.7-armeabi_v7a.apk | 42.1 MB | 电视版，armeabi-v7a |
-| SHA256SUMS.txt | — | 4 个包的 SHA-256 |
+| QianyingTV-1.2.7-mobile-arm64_v8a.apk | 48.1 MB | 手机版，arm64-v8a |
+| QianyingTV-1.2.7-mobile-armeabi_v7a.apk | 41.9 MB | 手机版，armeabi-v7a |
+| QianyingTV-1.2.7-tv-arm64_v8a.apk | 48.3 MB | 电视版，arm64-v8a |
+| QianyingTV-1.2.7-tv-armeabi_v7a.apk | 42.1 MB | 电视版，armeabi-v7a |
+| SHA256SUMS.txt | — | 4 个包的 SHA-256（文件名与 Release 附件一致，`sha256sum -c SHA256SUMS.txt` 可直接校验） |
 
 `versionCode=1207`、`versionName=1.2.7`，4 个包均 `apksigner verify` 通过；签名证书 SHA-256 `2eb43904…6b93e` 不变，可直接覆盖安装 1.2.6。
 
