@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.3.2（2026-12-24）
+
+**下载进度文案回退修正**：1.3.1 误把「正在下载 %d%%」的百分比一起去掉了。本次恢复：
+
+- 状态行重新显示「正在下载 45%」（`version_downloading` 带 `%d%%`，en/zh/tw 三语都回滚到带百分比），`setProgress(int)` 用 `getString(R.string.version_downloading, percent)`，进度数字照常更新。
+- 只有「下载新版本」按钮改成不带数字的固定文案：新增 `version_downloading_btn`（Downloading… / 正在下载 / 正在下載）。
+
 ## 1.3.1（2026-12-24）
 
 **修复 TV 选 PY 文件后点不到「确定」**：`FileActivity.dispatchKeyEvent` 拦 DPAD_UP/DPAD_DOWN —— 焦点在列表第一项按 ↑ 直接给 `confirm`（原来 `VerticalGridView` 吃掉方向键，永远走不到顶部确定），`confirm` 上按 ↓ 回列表；判断改用 `getFocusedChild()` 的 adapter 位置（`getSelectedPosition()==0` 不可靠）。

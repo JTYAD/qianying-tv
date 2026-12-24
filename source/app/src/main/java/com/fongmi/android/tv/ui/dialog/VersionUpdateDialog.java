@@ -54,9 +54,10 @@ public class VersionUpdateDialog extends DialogFragment {
     public void setProgress(int percent) {
         if (status == null) return;
         status.setVisibility(View.VISIBLE);
-        status.setText(R.string.version_downloading);
+        // 状态行显示「正在下载 45%」；按钮只显示「正在下载」（不带 %d%%）
+        status.setText(getString(R.string.version_downloading, percent));
         if (actionButton != null) {
-            actionButton.setText(R.string.version_downloading);
+            actionButton.setText(R.string.version_downloading_btn);
             actionButton.setEnabled(false);
         }
     }
