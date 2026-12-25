@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.3.8（2026-12-25）
+
+**修复：在线更新卡片内容太长、按钮被顶出屏幕**
+
+- 根因：1.3.7 把整篇 CHANGELOG 当 Release 正文，客户端把每一行都塞进「发现新版本」卡片 → 卡片高过屏幕、不能滚，「忽略 / 下载新版本」两个按钮看不到。
+- 修：Release 正文只生成每段加粗的概要一句（最多 6 条、每条截断 64 字，`scripts/release_notes.py`）；`VersionUpdater.notes()` 同样只取加粗概要行并清洗 markdown 记号（`cleanNote`）；`VersionUpdateDialog` 去掉 ScrollView，说明限 12 行、超长省略，按钮永远在屏内。线上 v1.3.7 Release 正文也已改成 4 条概要。
+- 版本号 1.3.8（versionCode 1308）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.3.7（2026-12-25）
 
 **修复：手机版同一个视频弹幕找不到，而 TV 版正常（都没填弹幕接口、自动采集）**

@@ -241,17 +241,37 @@ public final class VersionUpdater {
     private List<String> notes() {
         List<String> list = new ArrayList<>();
         String body = release == null ? "" : release.optString("body", "");
-        for (String line : body.split("\\r?\\n")) {
+        // 只要每段的概要行（CHANGELOG 里 **加粗** 的那一句）：整篇正文塞进弹窗会把「忽略 / 下载」按钮顶出屏幕
+        for (String line : body.split("\r?\n")) {
             String text = line.trim();
-            if (text.isEmpty()) continue;
-            // GitHub 自动生成的那句 Full Changelog 不是给人看的更新说明，丢掉；顺手去掉 markdown 记号
-            if (text.contains("Full Changelog")) continue;
-            text = text.replaceFirst("^#{1,6}\\s*", "");
-            text = text.replaceFirst("^[-*+]\\s*", "").replace("**", "");
-            if (text.isEmpty()) continue;
+            if (text.isEmpty() || text.contains("Full Changelog")) continue;
+            boolean title = text.startsWith("**");
+            text = cleanNote(text);
+            if (text.isEmpty() || !title) continue;
+            if (text.length() > 64) text = text.substring(0, 64) + "…";
             list.add(text);
+            if (list.size() >= 6) break;
+        }
+        if (list.isEmpty()) {
+            // 没有加粗概要行（老格式正文）：退回取前几行，同样截断
+            for (String line : body.split("\r?\n")) {
+                String text = cleanNote(line.trim());
+                if (text.isEmpty() || text.contains("Full Changelog")) continue;
+                if (text.length() > 64) text = text.substring(0, 64) + "…";
+                list.add(text);
+                if (list.size() >= 6) break;
+            }
         }
         return list;
+    }
+
+    /** 去掉 markdown 记号（# 标题、- 列表、** 加粗、` 代码、行首残留的 *）。 */
+    private static String cleanNote(String raw) {
+        String text = raw.replace("**", "").replace("`", "").trim();
+        text = text.replaceFirst("^#{1,6}\\s*", "");
+        text = text.replaceFirst("^[-*+]\\s*", "");
+        while (text.startsWith("*")) text = text.substring(1).trim();
+        return text;
     }
 
     /** 静默检测：不弹提示，只更新「有新版本」标记，供设置页版本行红点用。 */

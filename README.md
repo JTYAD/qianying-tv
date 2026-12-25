@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.3.7**（versionCode 1307）
+- 当前版本：**1.3.8**（versionCode 1308）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,23 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.3.7/   1.3.7 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.3.8/   1.3.8 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.3.7 改了什么（当前版本）
+## 1.3.8 改了什么（当前版本）
 
-1. **手机版弹幕找不到、TV 版正常**：手机端拿到「更新至12集」这类备注整句当集数去搜，结果被接口全筛掉 → `DanmakuApi.search()` 先清洗集数（只留干净集数）再搜，搜不到退回只按片名搜一次（两端共用，行为一致）。
-2. **弹幕接口新增「检测」按钮**：逐条用填写的接口联网实查（显示 N 个结果 / M 条弹幕 / 失败原因），再走一遍自动采集路径确认能不能搜到弹幕；接口区布局改成标题一行、检测/添加各半行。
-3. **手机网页端推送弹幕接口**：`do=danmaku_api` 改同步回执（缺 url / 非 http(s) 返回 400），打开着的弹幕设置面板会立刻刷新出新接口行。
-4. **在线更新说明改回中文**：Release 正文由 `scripts/release_notes.py` 从 CHANGELOG 该版本段落生成；客户端过滤 `Full Changelog` 并去掉 markdown 记号；说明区可滚动。
-5. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.3.7（versionCode 1307）。
+1. **在线更新卡片内容过长、按钮被顶出屏幕**：Release 正文与「发现新版本」卡片只保留每段概要一句（最多 6 条、每条截断 64 字），去掉 ScrollView、说明限 12 行；按钮回到屏内。线上 v1.3.7 Release 正文同步改成 4 条概要。
+2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.3.8（versionCode 1308）。
 
-详细说明见 `releases/v1.3.7/README.md`。
+详细说明见 `releases/v1.3.8/README.md`。
 
 ## 之前的版本
 
+- **1.3.7** — 手机弹幕找不到修复（集数清洗+退回按片名搜）；弹幕接口「检测」按钮；网页推送接口回执；更新说明中文
 - **1.3.6** — TV PY 资源管理「移除」右键可选中（按键焦点）；手机版弹幕 0 条修复（history 为空时加载被短路）
 - **1.3.5** — 手机版 PY 资源管理弹窗缩小（86%/400dp）；全部弹窗统一透明玻璃样式
 - **1.3.4** — 修复弹幕加载中切剧集/返回偶发崩溃（NPE：mService 为 null 时调 player()）
