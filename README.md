@@ -7,7 +7,7 @@
 > 并依照 GPL-3.0 以相同协议开放全部修改源码（见 [LICENSE.md](LICENSE.md)）。
 > 本项目不内置、不分发任何影音资源；用户自行导入的第三方来源请自行评估合规风险。
 
-基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
+基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 文件格式，不需要再装任何模块包。
 
 - 当前版本：**1.3.10**（versionCode 1310）
 - 应用包名：`com.fongmi.android.tv`
