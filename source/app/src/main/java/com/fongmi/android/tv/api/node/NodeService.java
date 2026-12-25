@@ -8,7 +8,6 @@ import android.os.Process;
 
 import com.github.catvod.Runtime;
 import com.github.catvod.runtime.NodeRuntimeApi;
-import com.github.catvod.utils.RuntimeModule;
 
 public final class NodeService extends Service {
 
@@ -30,7 +29,7 @@ public final class NodeService extends Service {
     private void start(Intent intent) {
         if (intent != null && NodeRuntimeApi.SERVICE_ACTION.equals(intent.getAction()) && !started) {
             started = true;
-            RuntimeModule.NODEJS.entry(NodeRuntimeApi.class).startProcess(this, intent);
+            new com.fongmi.nodejs.RuntimeEntry().startProcess(this, intent);
         }
     }
 

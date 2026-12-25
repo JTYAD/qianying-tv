@@ -188,8 +188,7 @@ public enum RuntimeModule {
     }
 
     private static RuntimeModule moduleForClass(String name) {
-        // Python 运行时已内置进宿主（chaquo 编入 app），不再走外部模块分派
-        if (name.startsWith("com.fongmi.nodejs.")) return NODEJS;
+        // Python / Node.js 运行时已内置进宿主（chaquo、nodejs 模块编入 app），不再走外部模块分派
         if (name.startsWith("com.fongmi.quickjs.") && !name.startsWith("com.fongmi.quickjs.host.")) return QUICKJS;
         if (name.startsWith("com.xunlei.downloadlib.")) return THUNDER;
         return null;

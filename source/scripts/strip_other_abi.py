@@ -85,7 +85,8 @@ def main():
             before = os.path.getsize(src)
             stripped, dropped, dropped_bytes = strip(src, keep, tmp_dir)
             aligned = os.path.join(tmp_dir, name + '.aligned')
-            r = subprocess.run([zipalign, '-f', '-P', '4', '4', stripped, aligned], capture_output=True, text=True)
+            # libnode.so 的 p_align 是 16KB（Android 15 16KB 页要求），这里按 16KB 对齐 .so
+            r = subprocess.run([zipalign, '-f', '-P', '16', '4', stripped, aligned], capture_output=True, text=True)
             if r.returncode != 0:
                 print('zipalign failed for %s: %s' % (name, (r.stdout + r.stderr)[-400:]))
                 continue

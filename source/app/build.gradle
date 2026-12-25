@@ -20,8 +20,8 @@ android {
         applicationId "com.fongmi.android.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 1401
-        versionName "1.4.1"
+        versionCode 2000
+        versionName "2.0.0"
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments = ["room.schemaLocation": "$projectDir/schemas".toString(), "eventBusIndex": "com.fongmi.android.tv.event.EventIndex"]
@@ -117,6 +117,8 @@ dependencies {
     implementation project(':catvod')
     // 内置 Python 运行时：chaquopy 桥接 + Python 启停逻辑直接编进软件本体
     implementation project(':chaquo')
+    // 内置 Node.js 运行时：libnode/libnodebridge/bootstrap 随 APK 一起安装，不再装 runtime-nodejs 模块
+    implementation project(':nodejs')
     implementation libs.appcompat
     implementation libs.concurrent.futures
     implementation libs.lifecycle.service

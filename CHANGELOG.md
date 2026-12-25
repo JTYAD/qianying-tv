@@ -1,5 +1,19 @@
 # 更新日志
 
+## 2.0.0（2026-12-26）
+
+**重大版本：Node.js 运行时内嵌进软件本体，直接支持 JS 爬虫 / js.md5 配置**
+
+- 新增 `:nodejs` 模块（`source/nodejs/`），把 Node.js 运行时整个编进 APK，和 1.1.4 内嵌 Python 同样的做法：
+  - 原生库 `libnode.so`（arm64 48.8MB / armv7 42.6MB）、`libnodebridge.so`（JNI 桥，`node::Start`）、`libc++_shared.so` 打进 `jniLibs`；
+  - `assets/nodejs/bootstrap.js` 打进 assets；`nodejs/src/main/java/com/fongmi/nodejs/` 为上游 FongMi 的 NodeClient / NodeBundle / NodeManifest / NodeSpider / NodeBridge / NodeConfigMapper / NodeRoute / NodeService / RuntimeEntry；
+  - 新增 `NodeEmbedded`：替代原来 `RuntimeModule.NODEJS` 的 require / load / readAsset —— `load()` 依次 `System.loadLibrary("c++_shared"/"node"/"nodebridge")`，`extractBootstrap()` 把 bootstrap.js 落到 `files/nodejs/runtime/bootstrap-v1.js`，`require()` 按 APK zip 判断 libnode 在不在（release 包 `extractNativeLibs=false`，库留在 APK 里不落盘）。
+- 接入：`settings.gradle` 加 `:nodejs`；`app/build.gradle` 依赖 `project(':nodejs')`；app 的 `NodeRuntime.client()` / `NodeService` 直接用内嵌 `com.fongmi.nodejs.RuntimeEntry`（不再 `RuntimeModule.NODEJS.entry(...)`）；`BaseLoader` 的 node 源只确认 libnode 在包里；`RuntimeModule.moduleForClass` 不再把 `com.fongmi.nodejs.*` 分派到外部模块。
+- 打包：`AbiApkPackaging` 不再排除 `libnode.so`（之前为避免误打外部模块才排的）；`scripts/strip_other_abi.py` 的 zipalign 改 `-P 16`（libnode.so 的 p_align 是 16KB，对齐 Android 15 的 16KB 页要求）。
+- 体积：手机 arm64 包约 128MB（+48.8MB libnode + 1.3MB libc++）、armv7 约 117MB；**只打 arm64-v8a / armeabi-v7a**（与 splits 一致）。
+- 现在填 `.../index.js.md5` 的 JS 配置（FongMi Node 插件格式）可以直接加载，`node:` 开头的 JS 爬虫源也能直接用，不需要再装 `com.fongmi.runtime.nodejs` 模块 APK。
+- 版本号 2.0.0（versionCode 2000）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.4.1（2026-12-25）
 
 **修复：手机版 PY 资源管理与弹幕设置面板「卡片要点两次才生效」**

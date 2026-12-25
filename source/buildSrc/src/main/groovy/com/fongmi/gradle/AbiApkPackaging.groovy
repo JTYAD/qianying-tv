@@ -48,7 +48,8 @@ class AbiApkPackaging {
     }
 
     private static void configureNativeLibraries(def variant) {
-        variant.packaging.jniLibs.excludes.addAll((THUNDER_LIBRARIES + MPV_LIBRARIES + [RUNTIME_PROFILES.nodejs.library, RUNTIME_PROFILES.quickjs.library]).collect { "**/${it}".toString() })
+        // 内嵌 Node.js 后 libnode.so / libnodebridge.so 必须随 APK 打包（和 libchaquopy_java.so 一样），不再排除
+        variant.packaging.jniLibs.excludes.addAll((THUNDER_LIBRARIES + MPV_LIBRARIES + [RUNTIME_PROFILES.quickjs.library]).collect { "**/${it}".toString() })
         variant.packaging.jniLibs.keepDebugSymbols.add('**/libc++_shared.so')
     }
 

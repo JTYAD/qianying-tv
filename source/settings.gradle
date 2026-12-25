@@ -23,6 +23,7 @@ dependencyResolutionManagement {
 include ':app'
 include ':catvod'
 include ':chaquo'
+include ':nodejs'
 rootProject.name = "TV"
 
 if (file('test.gradle').isFile()) apply from: 'test.gradle'
