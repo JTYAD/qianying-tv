@@ -50,7 +50,10 @@ jobs:
 
       - name: Build release APKs
         working-directory: source
-        run: ./gradlew assembleMobileRelease assembleLeanbackRelease
+        run: |
+          # gradle.properties 里 org.gradle.jvmargs=-Xmx4096m；两个 flavor 串行跑，R8 才不会 OOM
+          ./gradlew --no-parallel --max-workers=1 assembleMobileRelease
+          ./gradlew --no-parallel --max-workers=1 assembleLeanbackRelease
 
       - name: Strip other ABI + re-sign
         working-directory: source
