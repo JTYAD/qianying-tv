@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.3.4**（versionCode 1304）
+- 当前版本：**1.3.5**（versionCode 1305）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,23 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.3.4/   1.3.4 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.3.5/   1.3.5 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.3.4 改了什么（当前版本）
+## 1.3.5 改了什么（当前版本）
 
-1. **修复弹幕加载中切剧集/返回偶发崩溃**：弹幕后台回调里 `player()` 在 `mService` 为 null 时 NPE；两端 VideoActivity 加 `danmakuPosition()` / `canApplyDanmaku()` 守卫，`syncDanmakuPosition` 改判 `service()`，`DanmakuSearchDialog` 搜索回调改 `App.post`。
-2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
-3. 版本号 1.3.4（versionCode 1304）。
+1. **手机版 PY 资源管理弹窗缩小**：宽度 `min(屏宽 × 86%, 400dp)`（TV 仍铺满）。
+2. **全部弹窗统一透明玻璃样式**：`GlassUi` 通透变换 + `GlassAlertBuilder`（继承 MaterialAlertDialogBuilder，18 处全部替换）+ 底部/侧边弹层玻璃化；深浅模式自适应。
+3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+4. 版本号 1.3.5（versionCode 1305）。
 
-详细说明见 `releases/v1.3.4/README.md`。
+详细说明见 `releases/v1.3.5/README.md`。
 
 ## 之前的版本
 
+- **1.3.4** — 修复弹幕加载中切剧集/返回偶发崩溃（NPE：mService 为 null 时调 player()）
 - **1.3.3** — 修复 TV 选完 PY 点「确定」闪退（FileUriExposedException → FileProvider content://）
 - **1.3.2** — 恢复下载进度百分比（状态行带 %d%%），只去掉下载按钮上的数字文案
 - **1.3.1** — 修 TV FileActivity 焦点（选 PY 点不到确定）；版本行红点；下载文案（1.3.2 已修正百分比）

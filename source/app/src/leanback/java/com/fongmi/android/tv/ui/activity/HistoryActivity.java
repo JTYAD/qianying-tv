@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.activity;
 
+import com.fongmi.android.tv.ui.dialog.GlassAlertBuilder;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -73,7 +74,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapter.OnCl
             Notify.show(R.string.history_delete_mode);
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new GlassAlertBuilder(this)
                 .setTitle(R.string.history_clear_title)
                 .setMessage(R.string.history_clear_message)
                 .setNegativeButton(R.string.dialog_negative, null)

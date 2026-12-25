@@ -69,7 +69,7 @@ public class InputDialog extends DialogFragment {
         wrapper.setPadding(pad, pad / 2, pad, 0);
         wrapper.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         String text = title != null ? title : (titleRes == 0 ? "" : getString(titleRes));
-        return new MaterialAlertDialogBuilder(requireActivity())
+        return new GlassAlertBuilder(requireActivity())
                 .setTitle(text)
                 .setView(wrapper)
                 .setNegativeButton(R.string.dialog_negative, null)

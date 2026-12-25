@@ -30,7 +30,7 @@ public class DisclaimerDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        return new MaterialAlertDialogBuilder(requireActivity())
+        return new GlassAlertBuilder(requireActivity())
                 .setTitle(R.string.disclaimer_title)
                 .setMessage(readDisclaimer())
                 .setPositiveButton(R.string.dialog_positive, null)

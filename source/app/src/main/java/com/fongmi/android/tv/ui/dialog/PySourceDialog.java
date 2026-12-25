@@ -104,7 +104,7 @@ public class PySourceDialog extends DialogFragment {
         binding.testPy.setOnClickListener(view -> testAll());
         setupPrivateSwitch();
         refresh();
-        return new MaterialAlertDialogBuilder(requireActivity())
+        return new GlassAlertBuilder(requireActivity())
                 .setView(binding.getRoot())
                 .create();
     }
@@ -180,10 +180,16 @@ public class PySourceDialog extends DialogFragment {
         if (dialog == null) return;
         Window window = dialog.getWindow();
         if (window == null) return;
-        // 背景透明 + 去掉默认内边距，对话框本体由 shape_py_dialog_bg 的磨砂半透底负责
+        // 背景透明 + 去掉默认内边距，对话框本体由 shape_py_dialog_bg 的透明玻璃底负责
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(24);
+        // 手机版弹窗略缩一点（原来铺满屏宽太大）；TV 仍铺满
+        int width = com.fongmi.android.tv.utils.Util.isLeanback()
+                ? WindowManager.LayoutParams.MATCH_PARENT
+                : Math.min((int) (getResources().getDisplayMetrics().widthPixels * 0.86f), ResUtil.dp2px(400));
+        window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(ResUtil.dp2px(24));
+        // 透明玻璃：整块根容器统一做一次通透变换（对比 1.14 / 饱和 1.32），子控件一起生效不产生色差
+        com.fongmi.android.tv.ui.GlassUi.enhance(binding == null ? null : binding.getRoot());
         dialog.setOnKeyListener((d, keyCode, event) -> event.getAction() == android.view.KeyEvent.ACTION_DOWN && handleMoveKey(keyCode));
     }
 
@@ -305,7 +311,7 @@ public class PySourceDialog extends DialogFragment {
 
     private void confirmRemove(File file) {
         if (!isAdded()) return;
-        new MaterialAlertDialogBuilder(requireActivity())
+        new GlassAlertBuilder(requireActivity())
                 .setTitle(privateGroup ? R.string.py_private_title : R.string.py_source_title)
                 .setMessage(file.getName())
                 .setPositiveButton(R.string.py_source_remove, (d, which) -> {

@@ -111,7 +111,7 @@ public final class SpiderDialog implements LifecycleEventObserver {
             if (!(current instanceof FragmentActivity owner)) throw new IllegalStateException("No Activity available for dialog");
             activity = owner;
             JSONObject json = new JSONObject(options);
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity).setTitle(json.optString("title"));
+            MaterialAlertDialogBuilder builder = new GlassAlertBuilder(activity).setTitle(json.optString("title"));
             bindContent(builder, json);
             bindButtons(builder, json.has("buttons") ? json.getJSONArray("buttons") : null);
             dialog = builder.create();
@@ -359,7 +359,7 @@ public final class SpiderDialog implements LifecycleEventObserver {
             CharSequence[] labels = input.choices.stream().map(choice -> choice.label).toArray(CharSequence[]::new);
             boolean[] checked = new boolean[labels.length];
             for (int i = 0; i < checked.length; i++) checked[i] = input.checked.contains(input.choices.get(i).value);
-            AlertDialog choices = new MaterialAlertDialogBuilder(activity).setTitle(input.layout.getHint())
+            AlertDialog choices = new GlassAlertBuilder(activity).setTitle(input.layout.getHint())
                     .setMultiChoiceItems(labels, checked, (dialog, which, selected) -> checked[which] = selected)
                     .setPositiveButton(android.R.string.ok, (dialog, which) -> applyChoices(input, checked))
                     .setNegativeButton(android.R.string.cancel, null).create();

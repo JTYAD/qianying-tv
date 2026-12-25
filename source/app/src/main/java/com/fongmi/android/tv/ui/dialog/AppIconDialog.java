@@ -59,7 +59,7 @@ public class AppIconDialog extends DialogFragment {
             notifyChanged(position);
             dismiss();
         });
-        return new MaterialAlertDialogBuilder(requireActivity())
+        return new GlassAlertBuilder(requireActivity())
                 .setTitle(R.string.setting_app_icon)
                 .setView(list)
                 .setNegativeButton(R.string.dialog_negative, null)

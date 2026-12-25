@@ -119,6 +119,11 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     private void setSheet(BottomSheetDialog dialog) {
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
         if (sheet == null) return;
+        // 透明玻璃：窗口透明 + 模糊，底部弹层换玻璃底（上面两个圆角）并做通透变换
+        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) dialog.getWindow().setBackgroundBlurRadius(com.fongmi.android.tv.utils.ResUtil.dp2px(24));
+        sheet.setBackground(com.fongmi.android.tv.ui.GlassUi.glassTopDrawable(24));
+        com.fongmi.android.tv.ui.GlassUi.enhance(sheet);
         BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
         if (limitsHeightToHalf()) watchSheetHeight(sheet, behavior);
         if (usesFullscreenInsets || hostLayout != null) watchSheetInsets(sheet);

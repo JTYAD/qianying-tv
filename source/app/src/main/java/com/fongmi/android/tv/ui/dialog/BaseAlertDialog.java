@@ -36,7 +36,7 @@ public abstract class BaseAlertDialog extends DialogFragment {
     }
 
     protected MaterialAlertDialogBuilder builder() {
-        return new MaterialAlertDialogBuilder(requireActivity());
+        return new GlassAlertBuilder(requireActivity());
     }
 
     protected void initView() {

@@ -73,8 +73,9 @@ public final class DanmakuSettingDialog extends DialogFragment {
         binding = ViewDanmakuSettingPanelBinding.inflate(LayoutInflater.from(requireActivity()));
         // 磨砂透明底：用 XML 的 shape（半透灰蓝 + 白边）；Android 12+ 再加窗口模糊
         binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
+        com.fongmi.android.tv.ui.GlassUi.enhance(binding.getRoot());
         initView();
-        Dialog dialog = new MaterialAlertDialogBuilder(requireActivity()).setView(binding.getRoot()).create();
+        Dialog dialog = new GlassAlertBuilder(requireActivity()).setView(binding.getRoot()).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         dialog.setOnShowListener(d -> {
             applyWindow();
@@ -362,7 +363,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
             notifyChanged();
         }));
         row.setOnLongClickListener(view -> {
-            new MaterialAlertDialogBuilder(requireActivity())
+            new GlassAlertBuilder(requireActivity())
                     .setMessage(R.string.danmaku_api_delete_confirm)
                     .setNegativeButton(R.string.dialog_negative, null)
                     .setPositiveButton(R.string.dialog_positive, (d, w) -> {

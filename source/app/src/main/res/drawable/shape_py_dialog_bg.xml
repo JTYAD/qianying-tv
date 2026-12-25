@@ -4,11 +4,11 @@
 
     <corners android:radius="24dp" />
 
-    <!-- 磨砂透明底：半透明灰，不再压成纯黑，白字更清楚 -->
-    <solid android:color="#B23A3A45" />
+    <!-- 透明玻璃底（V4 设计稿）：半透深灰蓝，让壁纸透出来；外框 2dp 白色 28% 高光 -->
+    <solid android:color="#99262632" />
 
     <stroke
-        android:width="1dp"
-        android:color="#4DFFFFFF" />
+        android:width="2dp"
+        android:color="#47FFFFFF" />
 
 </shape>

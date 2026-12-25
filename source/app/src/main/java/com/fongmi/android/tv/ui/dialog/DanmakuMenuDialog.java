@@ -73,7 +73,8 @@ public class DanmakuMenuDialog extends DialogFragment {
             dismiss();
         });
         binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
-        Dialog dialog = new MaterialAlertDialogBuilder(requireActivity())
+        com.fongmi.android.tv.ui.GlassUi.enhance(binding.getRoot());
+        Dialog dialog = new GlassAlertBuilder(requireActivity())
                 .setView(binding.getRoot())
                 .create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

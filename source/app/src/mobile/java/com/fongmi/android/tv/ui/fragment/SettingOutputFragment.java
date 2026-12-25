@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.fragment;
 
+import com.fongmi.android.tv.ui.dialog.GlassAlertBuilder;
 import android.content.DialogInterface;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -93,7 +94,7 @@ public class SettingOutputFragment extends BaseFragment {
 
     private void showMotion(View view) {
         String[] items = ResUtil.getStringArray(R.array.select_motion);
-        new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.player_motion).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(items, OutputSetting.getMotion(), this::onMotion).show();
+        new GlassAlertBuilder(requireActivity()).setTitle(R.string.player_motion).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(items, OutputSetting.getMotion(), this::onMotion).show();
     }
 
     private void onMotion(DialogInterface dialog, int which) {

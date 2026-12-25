@@ -1,5 +1,16 @@
 # 更新日志
 
+## 1.3.5（2026-12-25）
+
+**手机版 PY 资源管理弹窗缩小**：宽度由铺满屏宽改为 `min(屏宽 × 86%, 400dp)`（TV 端仍铺满）。
+
+**全部弹窗统一透明玻璃样式**（按《PY资源管理弹窗·透明玻璃版设计说明》V4）：
+
+- 新增 `ui/GlassUi.java`：弹窗根容器统一通透变换（ColorMatrix 对比 1.14 / 饱和 1.32，子控件一起处理无晒差）；玻璃底板 #B3262632 + 2dp 白色 28% 外框高光 + 24dp 圆角；深浅模式自适应（浅色模式 #D9EEF0F4 浅底）。
+- 新增 `ui/dialog/GlassAlertBuilder.java`（继承 MaterialAlertDialogBuilder）：create() 自动套玻璃底 + Android 12+ 背景模糊 + dim 0.45 + 通透变换；18 个文件里 `new MaterialAlertDialogBuilder(...)` 全部替换。
+- `BaseBottomSheetDialog` / `BaseSideSheetDialog` 的 sheet 也换玻璃底 + 模糊；弹幕设置/弹幕菜单/版本卡片的 `shape_danmaku_frost`、`shape_py_dialog_bg` 参数对齐玻璃稿并加通透变换。
+- 版本号 1.3.5（versionCode 1305）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.3.4（2026-12-24）
 
 **修复：弹幕加载中切剧集/返回 → 偶发崩溃（NullPointerException）**

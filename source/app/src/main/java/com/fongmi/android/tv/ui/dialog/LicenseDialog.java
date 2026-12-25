@@ -30,7 +30,7 @@ public class LicenseDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        return new MaterialAlertDialogBuilder(requireActivity())
+        return new GlassAlertBuilder(requireActivity())
                 .setTitle(R.string.license_title)
                 .setMessage(readLicense())
                 .setPositiveButton(R.string.dialog_positive, null)

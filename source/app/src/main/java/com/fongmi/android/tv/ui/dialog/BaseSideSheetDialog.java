@@ -94,6 +94,12 @@ public abstract class BaseSideSheetDialog extends AppCompatDialogFragment {
     public void onStart() {
         super.onStart();
         hostLayout.start(requireActivity());
+        try {
+            Dialog dialog = getDialog();
+            View sheet = dialog == null ? null : dialog.findViewById(com.google.android.material.R.id.m3_side_sheet);
+            com.fongmi.android.tv.ui.GlassUi.applySheet(dialog, sheet, false);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override

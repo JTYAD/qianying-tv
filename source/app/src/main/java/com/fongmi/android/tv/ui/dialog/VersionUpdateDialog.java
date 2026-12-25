@@ -91,6 +91,7 @@ public class VersionUpdateDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireActivity());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.shape_danmaku_frost);
+        com.fongmi.android.tv.ui.GlassUi.enhance(root);
         root.setPadding(pad, pad, pad, ResUtil.dp2px(14));
 
         TextView title = new TextView(requireActivity());
@@ -158,7 +159,7 @@ public class VersionUpdateDialog extends DialogFragment {
             setProgress(0);
         });
 
-        Dialog dialog = new MaterialAlertDialogBuilder(requireActivity()).setView(root).create();
+        Dialog dialog = new GlassAlertBuilder(requireActivity()).setView(root).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         dialog.setOnShowListener(d -> {
             if (actionButton != null) actionButton.requestFocus();

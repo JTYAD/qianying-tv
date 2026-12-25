@@ -69,7 +69,7 @@ public class DanmakuSearchDialog extends DialogFragment implements DanmakuAdapte
             return false;
         });
         prefill();
-        return new MaterialAlertDialogBuilder(requireActivity())
+        return new GlassAlertBuilder(requireActivity())
                 .setView(binding.getRoot())
                 .create();
     }
