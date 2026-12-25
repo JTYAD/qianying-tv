@@ -43,6 +43,25 @@ public final class DanmakuApi {
      */
     public static List<Danmaku> search(String name, String episode) throws IOException {
         if (TextUtils.isEmpty(name)) return new ArrayList<>();
+        // 集数备注不能整句当集数丢给接口：TV 首次 READY 时 history 往往还没到，episode 为空；
+        // 手机 history 先到，episode 是「更新至12集」这类备注整句，接口按 episode 一筛就全没了
+        // → 同一个视频表现为 TV 有弹幕、手机「没有找到当前视频的弹幕源」。
+        String ep = cleanEpisode(episode);
+        List<Danmaku> items = searchOnce(name, ep);
+        if (items.isEmpty() && !ep.isEmpty()) items = searchOnce(name, "");
+        return items;
+    }
+
+    /** 只留「第1集」「12」这种干净集数；更新至xx集 / 已完结 / HD 等整句备注一律当空。 */
+    private static String cleanEpisode(String episode) {
+        if (TextUtils.isEmpty(episode)) return "";
+        String ep = episode.trim();
+        if (ep.isEmpty() || ep.length() > 6) return "";
+        if (ep.matches(".*(更新|完结|共|全集|集数|正片|预告|花絮|HD|TC|TS|BD).*")) return "";
+        return ep;
+    }
+
+    private static List<Danmaku> searchOnce(String name, String episode) {
         List<Danmaku> items = new ArrayList<>();
         List<String> apis = collectApis();
         for (String api : apis) {
@@ -72,6 +91,12 @@ public final class DanmakuApi {
             if (!TextUtils.isEmpty(api)) apis.add(api);
         }
         return apis;
+    }
+
+    /** 检测用：只用这一条用户填写的搜索接口查一次，异常直接抛给调用方显示原因。 */
+    public static List<Danmaku> searchApi(String api, String name, String episode) throws IOException {
+        if (TextUtils.isEmpty(api)) return new ArrayList<>();
+        return searchGeneric(api, name, episode);
     }
 
     private static String resolveApi() {

@@ -1,5 +1,29 @@
 # 更新日志
 
+## 1.3.7（2026-12-25）
+
+**修复：手机版同一个视频弹幕找不到，而 TV 版正常（都没填弹幕接口、自动采集）**
+
+- 根因：两端 `autoLoadDanmaku` 取集数的方式一样（`mHistory.getVodRemarks()`），但时机不同：TV 首次 `STATE_READY` 时 `mHistory` 常常还没到，`episode` 是空串 → 只按片名搜，能搜到；手机端 `mHistory` 先到，`episode` 是「更新至12集」这类备注整句 → 接口按 `episode` 过滤就把结果全筛掉，于是弹「没有找到当前视频的弹幕源」。
+- 修（`danmaku/DanmakuApi.java`）：`search()` 先用清洗过的集数搜（`cleanEpisode`：只留 ≤6 字、且不含 更新/完结/共/全集/正片/预告/花絮/HD/BD 等字样的干净集数，否则当空），搜不到再退回只按片名搜一次。两端共用这一条路径，行为一致。
+
+**弹幕设置面板新增「检测」按钮（联网测接口是否真通）**
+
+- `view_danmaku_setting_panel.xml` 的搜索接口区改成两行：标题一行，「检测 / 添加」两个按钮各占半行（原来三个按钮挤一行，窄面板里「添加」被挤出屏幕）。TV 可 focus、可遥控 OK。
+- 点「检测」：逐条用用户填写的接口查一次（片名优先用最近一次自动加载弹幕时的真实片名/集数，没播过才退回样例），显示「正常 · 名称 → N 个结果，M 条弹幕」/「无结果」/「失败 · 名称：原因」；最后再走一遍真正的自动采集路径（搜索接口 → 弹弹Play 兜底）并显示「自动采集：搜到 N 个源，共 M 条弹幕」或「自动采集没搜到这个片名的弹幕」。
+- 新增 `DanmakuApi.searchApi(api, name, episode)` 供逐条检测；`DanmakuSetting.putLastQuery/getLastName/getLastEpisode` 记录并读取最近一次查询词。
+
+**修复：手机网页端推送「弹幕接口」写不进 TV（补回执 + 打开着的面板自动刷新）**
+
+- `server/process/Action.java`：`do=danmaku_api` 从异步 fire-and-forget 改成同步回执：缺 url / 非 http(s) 返回 400 并带原因（网页端能提示失败）；重复地址返回 `DUPLICATE`；成功写入返回 `OK`，并照旧 Toast「已收到手机推送的弹幕接口」。
+- `DanmakuSetting` 加接口列表变化监听（`addListener/removeListener`，增接口时通知）；`DanmakuSettingDialog` 注册该监听，面板开着时被网页推送也能立刻刷新出新的接口行。
+
+**在线版本更新：更新说明改回中文正文并支持滚动**
+
+- 根因：1.3.5/1.3.6 起 Release 正文只留 GitHub 自动生成的 `**Full Changelog**: …`（没有中文说明），卡片里就只剩那串英文字母。
+- 修：新增 `scripts/release_notes.py`，Release 工作流改成 `body_path` 由脚本从 `CHANGELOG.md` 该版本段落生成正文（`generate_release_notes: false`）；`VersionUpdater.notes()` 丢掉含 `Full Changelog` 的行并去掉 `#` / `-` / `**` 等 markdown 记号；`VersionUpdateDialog` 把说明包进 `ScrollView` 并限制最大高度 45% 屏高，长说明可滚。
+- 版本号 1.3.7（versionCode 1307）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.3.6（2026-12-25）
 
 **修复：TV 版 PY 资源管理弹窗里「移除」按钮遥控器右键选不中**

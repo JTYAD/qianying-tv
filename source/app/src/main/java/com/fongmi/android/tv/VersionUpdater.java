@@ -244,7 +244,12 @@ public final class VersionUpdater {
         for (String line : body.split("\\r?\\n")) {
             String text = line.trim();
             if (text.isEmpty()) continue;
-            list.add(text.replaceFirst("^[-*]\\s*", ""));
+            // GitHub 自动生成的那句 Full Changelog 不是给人看的更新说明，丢掉；顺手去掉 markdown 记号
+            if (text.contains("Full Changelog")) continue;
+            text = text.replaceFirst("^#{1,6}\\s*", "");
+            text = text.replaceFirst("^[-*+]\\s*", "").replace("**", "");
+            if (text.isEmpty()) continue;
+            list.add(text);
         }
         return list;
     }

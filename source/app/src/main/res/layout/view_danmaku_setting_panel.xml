@@ -464,27 +464,28 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 弹幕搜索接口（可多个） -->
-            <androidx.appcompat.widget.LinearLayoutCompat
+            <!-- 弹幕搜索接口（可多个）：标题一行、按钮一行，避免窄面板里按钮被挤出屏幕 -->
+            <com.google.android.material.textview.MaterialTextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:text="@string/danmaku_api_list_title"
+                android:textColor="@color/white"
+                android:textSize="13sp" />
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/apiTest"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:maxLines="1"
-                    android:text="@string/danmaku_api_list_title"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/apiAdd"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
                     android:background="@drawable/selector_danmaku_card"
                     android:clickable="true"
                     android:focusable="true"
@@ -492,10 +493,26 @@
                     android:gravity="center"
                     android:nextFocusUp="@id/autoRow"
                     android:includeFontPadding="false"
-                    android:paddingStart="12dp"
-                    android:paddingTop="6dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="6dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/danmaku_api_test"
+                    android:textColor="@color/white"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/apiAdd"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:nextFocusUp="@id/autoRow"
+                    android:includeFontPadding="false"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:text="@string/danmaku_api_add"
                     android:textColor="@color/white"
                     android:textSize="12sp" />
@@ -508,6 +525,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:orientation="vertical" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/apiStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/shape_danmaku_card"
+                android:paddingStart="12dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="9dp"
+                android:textColor="#CCFFFFFF"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/apiEmpty"

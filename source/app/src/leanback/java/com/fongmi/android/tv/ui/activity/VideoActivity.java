@@ -1812,6 +1812,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         mDanmakuPlaybackId = id;
         final String keyword = name;
         final String ep = episode;
+        com.fongmi.android.tv.setting.DanmakuSetting.putLastQuery(keyword, ep);
         Notify.show(R.string.danmaku_loading);
         new Thread(() -> {
             try {

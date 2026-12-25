@@ -837,4 +837,13 @@
     <string name="danmaku_api_push_sent">Danmaku API sent to device</string>
     <string name="danmaku_api_push_empty">Please fill in the danmaku API URL</string>
     <string name="version_downloading_btn">Downloading…</string>
+    <string name="danmaku_api_test">Check</string>
+    <string name="danmaku_api_testing">Checking danmaku APIs…</string>
+    <string name="danmaku_api_test_ok">OK · %1$s → %2$d source(s), %3$d danmaku</string>
+    <string name="danmaku_api_test_empty">No result · %1$s</string>
+    <string name="danmaku_api_test_fail">Failed · %1$s: %2$s</string>
+    <string name="danmaku_api_test_none">No search API to check</string>
+    <string name="danmaku_api_test_auto">Auto collect: %1$d source(s), %2$d danmaku</string>
+    <string name="danmaku_api_test_auto_empty">Auto collect found nothing for this title</string>
+    <string name="danmaku_api_test_auto_fail">Auto collect failed: %1$s</string>
 </resources>

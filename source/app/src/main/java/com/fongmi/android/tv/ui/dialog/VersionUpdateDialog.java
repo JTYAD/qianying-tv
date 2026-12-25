@@ -105,9 +105,24 @@ public class VersionUpdateDialog extends DialogFragment {
         desc.setTextColor(0xCCFFFFFF);
         desc.setTextSize(13);
         desc.setLineSpacing(ResUtil.dp2px(4), 1f);
+        // 更新说明可能很长（整段 CHANGELOG）：包进 ScrollView 并限制最大高度，TV 遥控器也能滚
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireActivity());
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(desc);
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dp.topMargin = ResUtil.dp2px(10);
-        root.addView(desc, dp);
+        scroll.setLayoutParams(dp);
+        int maxHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.45f);
+        scroll.setMinimumHeight(0);
+        root.addView(scroll, dp);
+        scroll.post(() -> {
+            if (scroll.getHeight() > maxHeight) {
+                ViewGroup.LayoutParams lp = scroll.getLayoutParams();
+                lp.height = maxHeight;
+                scroll.setLayoutParams(lp);
+            }
+        });
 
         status = new TextView(requireActivity());
         status.setTextColor(0x99FFFFFF);

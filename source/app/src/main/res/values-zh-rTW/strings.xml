@@ -800,4 +800,13 @@
     <string name="danmaku_api_push_sent">彈幕介面已推送到裝置</string>
     <string name="danmaku_api_push_empty">請填寫彈幕介面位址</string>
     <string name="version_downloading_btn">正在下載</string>
+    <string name="danmaku_api_test">檢測</string>
+    <string name="danmaku_api_testing">正在檢測彈幕介面…</string>
+    <string name="danmaku_api_test_ok">正常 · %1$s → %2$d 個結果，%3$d 條彈幕</string>
+    <string name="danmaku_api_test_empty">無結果 · %1$s</string>
+    <string name="danmaku_api_test_fail">失敗 · %1$s：%2$s</string>
+    <string name="danmaku_api_test_none">還沒有填寫彈幕搜尋介面</string>
+    <string name="danmaku_api_test_auto">自動採集：搜到 %1$d 個源，共 %2$d 條彈幕</string>
+    <string name="danmaku_api_test_auto_empty">自動採集沒搜到這個片名的彈幕</string>
+    <string name="danmaku_api_test_auto_fail">自動採集失敗：%1$s</string>
 </resources>

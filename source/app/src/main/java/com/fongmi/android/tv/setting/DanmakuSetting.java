@@ -2,6 +2,7 @@ package com.fongmi.android.tv.setting;
 
 import android.text.TextUtils;
 
+import com.fongmi.android.tv.App;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -93,11 +94,27 @@ public class DanmakuSetting {
         Prefers.put("danmaku_api_list", sb.toString());
     }
 
+    /** 接口列表变化的监听（手机网页推送后，打开着的弹幕设置面板要能立刻刷新出来）。 */
+    private static final List<Runnable> LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addListener(Runnable listener) {
+        if (listener != null && !LISTENERS.contains(listener)) LISTENERS.add(listener);
+    }
+
+    public static void removeListener(Runnable listener) {
+        LISTENERS.remove(listener);
+    }
+
+    private static void notifyApiChanged() {
+        for (Runnable listener : LISTENERS) App.post(listener);
+    }
+
     public static void addApi(String name, String url) {
         if (TextUtils.isEmpty(url)) return;
         List<ApiItem> list = getApiList();
         list.add(new ApiItem(TextUtils.isEmpty(name) ? "接口 " + (list.size() + 1) : name.trim(), url.trim()));
         saveApiList(list);
+        notifyApiChanged();
     }
 
     public static void removeApi(int index) {
@@ -196,6 +213,20 @@ public class DanmakuSetting {
 
     public static void putFollowSpeed(boolean follow) {
         Prefers.put("danmaku_follow_speed", follow);
+    }
+
+    /** 最近一次自动加载弹幕用的片名/集数：弹幕设置面板「检测」时拿真实片名去试接口，比写死的样例更准。 */
+    public static void putLastQuery(String name, String episode) {
+        Prefers.put("danmaku_last_name", name == null ? "" : name);
+        Prefers.put("danmaku_last_episode", episode == null ? "" : episode);
+    }
+
+    public static String getLastName() {
+        return Prefers.getString("danmaku_last_name", "");
+    }
+
+    public static String getLastEpisode() {
+        return Prefers.getString("danmaku_last_episode", "");
     }
 
     public static void reset() {

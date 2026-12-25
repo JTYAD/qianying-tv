@@ -46,6 +46,8 @@ public class Action implements Process {
         String param = params.get("do");
         if ("sync".equals(param)) return onSync(params);
         if ("refresh".equals(param)) return onRefresh(params);
+        // 弹幕接口推送要同步回执：非法地址返回 400，网页端才能提示失败而不是「已推送」
+        if ("danmaku_api".equals(param)) return onDanmakuApi(params);
         if (!TextUtils.isEmpty(param)) doJob(param, params);
         return Nano.ok();
     }
@@ -57,7 +59,6 @@ public class Action implements Process {
             case "cast" -> onCast(params);
             case "search" -> onSearch(params);
             case "setting" -> onSetting(params);
-            case "danmaku_api" -> onDanmakuApi(params);
             case "control" -> onControl(params);
         }
     }
@@ -83,21 +84,20 @@ public class Action implements Process {
     }
 
     /** 手机网页「弹幕接口推送」：把填的地址直接写进电视端弹幕搜索接口列表（去重）。 */
-    private void onDanmakuApi(Map<String, String> params) {
+    private Response onDanmakuApi(Map<String, String> params) {
         String url = params.get("url");
-        if (TextUtils.isEmpty(url)) return;
+        if (TextUtils.isEmpty(url)) return Nano.error(Response.Status.BAD_REQUEST, "Missing danmaku API URL");
         String value = url.trim();
-        if (!value.startsWith("http://") && !value.startsWith("https://")) return;
-        App.post(() -> {
-            for (com.fongmi.android.tv.setting.DanmakuSetting.ApiItem item : com.fongmi.android.tv.setting.DanmakuSetting.getApiList()) {
-                if (value.equals(item.url)) {
-                    Notify.show(R.string.danmaku_api_pushed);
-                    return;
-                }
+        if (!value.startsWith("http://") && !value.startsWith("https://")) return Nano.error(Response.Status.BAD_REQUEST, "Danmaku API URL must start with http(s)://");
+        for (com.fongmi.android.tv.setting.DanmakuSetting.ApiItem item : com.fongmi.android.tv.setting.DanmakuSetting.getApiList()) {
+            if (value.equals(item.url)) {
+                App.post(() -> Notify.show(R.string.danmaku_api_pushed));
+                return Nano.ok("DUPLICATE");
             }
-            com.fongmi.android.tv.setting.DanmakuSetting.addApi("", value);
-            Notify.show(R.string.danmaku_api_pushed);
-        });
+        }
+        com.fongmi.android.tv.setting.DanmakuSetting.addApi("", value);
+        App.post(() -> Notify.show(R.string.danmaku_api_pushed));
+        return Nano.ok("OK");
     }
 
     private void onSetting(Map<String, String> params) {

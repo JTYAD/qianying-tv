@@ -43,6 +43,11 @@ public final class DanmakuSettingDialog extends DialogFragment {
 
     private ViewDanmakuSettingPanelBinding binding;
     private Listener listener;
+    private boolean testing;
+    /** 手机网页推送了新接口时刷新列表（面板开着的时候也要看得到）。 */
+    private final Runnable apiListener = () -> {
+        if (binding != null) refreshApiList();
+    };
 
     public static DanmakuSettingDialog create() {
         return new DanmakuSettingDialog();
@@ -77,6 +82,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         initView();
         Dialog dialog = new GlassAlertBuilder(requireActivity()).setView(binding.getRoot()).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        DanmakuSetting.addListener(apiListener);
         dialog.setOnShowListener(d -> {
             applyWindow();
             // TV：打开面板就把焦点放到第一项（启用弹幕行），遥控器一进来就能看到整块高亮
@@ -318,7 +324,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         binding.autoRow.setOnClickListener(view -> binding.autoSwitch.toggle());
     }
 
-    /** 多条搜索接口：一行一个（名称 + 地址），可增删。 */
+    /** 多条搜索接口：一行一个（名称 + 地址），可增删；「检测」联网验证接口与内置源是否可用。 */
     private void bindApiList() {
         binding.apiAdd.setOnClickListener(view -> openInput(R.string.danmaku_api, "", "https://example.com/danmaku/search?name={name}&episode={episode}", value -> {
             if (value.isEmpty()) return;
@@ -326,6 +332,74 @@ public final class DanmakuSettingDialog extends DialogFragment {
             refreshApiList();
             notifyChanged();
         }));
+        binding.apiTest.setOnClickListener(view -> testApis());
+    }
+
+    /** 检测：逐个试用户填写的搜索接口，再走一遍自动采集，结果写进 apiStatus。 */
+    private void testApis() {
+        if (testing) return;
+        testing = true;
+        binding.apiStatus.setVisibility(View.VISIBLE);
+        binding.apiStatus.setText(R.string.danmaku_api_testing);
+        List<DanmakuSetting.ApiItem> list = DanmakuSetting.getApiList();
+        // 优先用最近一次自动加载弹幕时的真实片名/集数，没播过才退回样例
+        String last = DanmakuSetting.getLastName();
+        final String sampleName = last == null || last.trim().isEmpty() ? "庆余年" : last.trim();
+        final String lastEp = DanmakuSetting.getLastEpisode();
+        final String sampleEpisode = lastEp == null ? "" : lastEp.trim();
+        new Thread(() -> {
+            StringBuilder sb = new StringBuilder();
+            try {
+                if (list.isEmpty()) {
+                    sb.append(getString(R.string.danmaku_api_test_none));
+                } else {
+                    for (int i = 0; i < list.size(); i++) {
+                        DanmakuSetting.ApiItem item = list.get(i);
+                        String label = item.name == null || item.name.isEmpty() ? "接口 " + (i + 1) : item.name;
+                        try {
+                            List<com.fongmi.android.tv.bean.Danmaku> found = com.fongmi.android.tv.danmaku.DanmakuApi.searchApi(item.url, sampleName, sampleEpisode);
+                            if (found.isEmpty()) {
+                                sb.append(getString(R.string.danmaku_api_test_empty, label)).append('\n');
+                                continue;
+                            }
+                            int count = 0;
+                            try {
+                                count = com.fongmi.android.tv.danmaku.DanmakuApi.load(found.get(0).getUrl()).size();
+                            } catch (Exception ignored) {
+                            }
+                            sb.append(getString(R.string.danmaku_api_test_ok, label, found.size(), count)).append('\n');
+                        } catch (Exception e) {
+                            sb.append(getString(R.string.danmaku_api_test_fail, label, e.getMessage() == null ? e.toString() : e.getMessage())).append('\n');
+                        }
+                    }
+                }
+                // 再走一遍自动采集（和播放时真正走的路径一样），看当前设置能不能搜到弹幕
+                try {
+                    List<com.fongmi.android.tv.bean.Danmaku> auto = com.fongmi.android.tv.danmaku.DanmakuApi.search(sampleName, sampleEpisode);
+                    if (auto.isEmpty()) {
+                        sb.append(getString(R.string.danmaku_api_test_auto_empty)).append('\n');
+                    } else {
+                        int count = 0;
+                        try {
+                            count = com.fongmi.android.tv.danmaku.DanmakuApi.load(auto.get(0).getUrl()).size();
+                        } catch (Exception ignored) {
+                        }
+                        sb.append(getString(R.string.danmaku_api_test_auto, auto.size(), count)).append('\n');
+                    }
+                } catch (Exception e) {
+                    sb.append(getString(R.string.danmaku_api_test_auto_fail, e.getMessage() == null ? e.toString() : e.getMessage())).append('\n');
+                }
+            } catch (Exception e) {
+                sb.append(e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+            final String result = sb.toString().trim();
+            com.fongmi.android.tv.App.post(() -> {
+                testing = false;
+                if (binding == null) return;
+                binding.apiStatus.setVisibility(View.VISIBLE);
+                binding.apiStatus.setText(result);
+            });
+        }).start();
     }
 
     private void refreshApiList() {
@@ -390,7 +464,9 @@ public final class DanmakuSettingDialog extends DialogFragment {
 
     @Override
     public void onDestroyView() {
+        DanmakuSetting.removeListener(apiListener);
         binding = null;
+        testing = false;
         super.onDestroyView();
     }
 }

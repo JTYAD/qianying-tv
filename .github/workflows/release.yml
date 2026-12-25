@@ -79,10 +79,15 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: sync docs & SHA256SUMS for v$VER"
           git push origin main
 
+      - name: Build release notes from CHANGELOG
+        working-directory: .
+        run: python3 scripts/release_notes.py "$VER" "$RUNNER_TEMP/release-notes.md"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             ${{ runner.temp }}/apks/*.apk
             releases/v${{ env.VER }}/SHA256SUMS.txt
-          generate_release_notes: true
+          body_path: ${{ runner.temp }}/release-notes.md
+          generate_release_notes: false

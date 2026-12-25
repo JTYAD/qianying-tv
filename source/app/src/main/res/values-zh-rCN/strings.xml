@@ -800,4 +800,13 @@
     <string name="danmaku_api_push_sent">弹幕接口已推送到设备</string>
     <string name="danmaku_api_push_empty">请填写弹幕接口地址</string>
     <string name="version_downloading_btn">正在下载</string>
+    <string name="danmaku_api_test">检测</string>
+    <string name="danmaku_api_testing">正在检测弹幕接口…</string>
+    <string name="danmaku_api_test_ok">正常 · %1$s → %2$d 个结果，%3$d 条弹幕</string>
+    <string name="danmaku_api_test_empty">无结果 · %1$s</string>
+    <string name="danmaku_api_test_fail">失败 · %1$s：%2$s</string>
+    <string name="danmaku_api_test_none">还没有填写弹幕搜索接口</string>
+    <string name="danmaku_api_test_auto">自动采集：搜到 %1$d 个源，共 %2$d 条弹幕</string>
+    <string name="danmaku_api_test_auto_empty">自动采集没搜到这个片名的弹幕</string>
+    <string name="danmaku_api_test_auto_fail">自动采集失败：%1$s</string>
 </resources>
