@@ -20,9 +20,9 @@
 
 - 根因：1.3.7 把整篇 CHANGELOG 当 Release 正文，`VersionUpdater.notes()` 逐行塞进「发现新版本」卡片 → 卡片高过屏幕、无滚动，「忽略 / 下载新版本」按钮被顶到可视区外。
 - 修：
-  - `scripts/release_notes.py` 只生成每段加粗一句的概要（最多 6 条、每条截断 64 字），Release 正文用它；线上 v1.3.7 的 Release 正文已同步改成 4 条概要。
+  - `scripts/release_notes.py` 只生成每段加粗一句的概要（最多 6 条、每条截断 64 字，`1. 2. 3.` 编号），Release 正文用它；线上 v1.3.7 的 Release 正文已同步改成 4 条编号概要。
   - `VersionUpdater.notes()` 只取加粗概要行、清洗 markdown 记号（`cleanNote` 去掉 `#`、`-`、`**`、反引号与行首残留 `*`），截断 64 字；没有加粗行时退回取前几行。
-  - `VersionUpdateDialog` 去掉 ScrollView，`desc` 限 12 行、超长省略 —— 卡片高度有上限，按钮永远在屏内。
+  - `VersionUpdateDialog` 改成 `1. 2. 3.` 编号列表、去掉 ScrollView，`desc` 限 12 行、超长省略 —— 卡片高度有上限，按钮永远在屏内。
 
 ## 已验证
 

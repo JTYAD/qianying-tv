@@ -66,7 +66,7 @@ def main() -> int:
     if not items:
         text = "同步更新，详见仓库 CHANGELOG.md。"
     else:
-        text = "\n".join("- " + item for item in items)
+        text = "\n".join(f"{i}. {item}" for i, item in enumerate(items, 1))
         text += "\n\n完整说明见仓库 CHANGELOG.md。"
     out.write_text(text + "\n", encoding="utf-8")
     print(f"release notes for {version}: {len(items)} items -> {out}")

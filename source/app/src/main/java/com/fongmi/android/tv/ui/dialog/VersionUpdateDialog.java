@@ -43,8 +43,9 @@ public class VersionUpdateDialog extends DialogFragment {
         VersionUpdateDialog dialog = new VersionUpdateDialog();
         Bundle args = new Bundle();
         args.putString(ARG_VERSION, version);
+        // 只要「1. 2. 3. ...」编号列表，短、好扫；长说明会被 notes() 截断 + desc 限行
         StringBuilder sb = new StringBuilder();
-        for (String note : notes) sb.append("• ").append(note).append('\n');
+        for (int i = 0; i < notes.size(); i++) sb.append(i + 1).append(". ").append(notes.get(i)).append('\n');
         args.putString(ARG_NOTES, sb.toString().trim());
         dialog.setArguments(args);
         dialog.callback = callback;
