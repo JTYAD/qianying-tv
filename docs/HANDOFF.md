@@ -1,11 +1,11 @@
 # 千映影视 · 交接与构建说明
 
 <!-- VERSION:BEGIN 由 scripts/sync_version.py 自动维护，勿手工修改 -->
-## 现状（版本 2.0.0 / versionCode 2000）
+## 现状（版本 2.0.1 / versionCode 2001）
 
 - 工程位置：`source/`（唯一源码副本）。
-- 发布产物：`releases/v2.0.0/`（4 个 APK 的 SHA256SUMS.txt + 打包说明 README.md；APK 走 GitHub Releases，不进 git）。
-- 远端仓库：<https://github.com/JTYAD/qianying-tv>（公开，main 分支 + `v2.0.0` tag + Release）。
+- 发布产物：`releases/v2.0.1/`（4 个 APK 的 SHA256SUMS.txt + 打包说明 README.md；APK 走 GitHub Releases，不进 git）。
+- 远端仓库：<https://github.com/JTYAD/qianying-tv>（公开，main 分支 + `v2.0.1` tag + Release）。
 - 签名凭据由维护者本地保管，见 `source/local.properties.example`；私钥（`*.jks`）与 `local.properties` 不进仓库。
 <!-- VERSION:END -->
 

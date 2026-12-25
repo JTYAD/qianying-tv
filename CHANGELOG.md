@@ -1,5 +1,21 @@
 # 更新日志
 
+## 2.0.1（2026-12-26）
+
+**修复：猫源 js.md5 添加慢/超时、切换站点频繁「爬虫加载失败」**
+
+- 添加猫源（index.js.md5 配置）时一直转圈 / 「配置取得失败: timeout」：
+  - `NodeBundle` 下载加重试：md5 侧车、manifest、index.js、index.config.js 每步最多 4 次（间隔 0.6/1.2/2.4s，被取消立即停）；
+  - 下载改单连接顺序（`threads(1)`）—— 猫源小站/CDN 的 Range 分片支持差，默认多分片经常一半分片超时导致整个下载失败；
+  - 请求加浏览器 UA + `strictStatus(true)`：404/5xx 的 HTML 错误页不再被当成 index.js 写盘（以前报 MD5 mismatch 误导）。
+- 切换站点频繁「爬虫加载失败」：
+  - `NodeClient` 超时放宽：`/init` 不再走 15s 快客户端（首次加载整包 JS 常超 15s），`/support` `/action` 15→45s，普通请求 45→90s，`/play` `/proxy` 60→120s；
+  - 熔断（连续 3 次失败后 15s 内所有请求直接抛错）不再阻断请求；
+  - **读超时不再当成「运行时坏了」去 kill + 重启 Node**（原来一个慢站点会让整个 Node 重启，连带其它正常请求全失败）；只有连接被拒/进程已退出才现场重启并重试一次；
+  - `NodeSpider` 的 session 由固定值改为跟随 `NodeClient` 当前 session，session 变了（配置重载/运行时重启）先自动补一次 `/init` 再调用，不再抛「Node config load was superseded」；
+  - `snapshot(expectedSession)` 不再因 session 过期抛错，对齐到当前 session。
+- 版本号 2.0.1（versionCode 2001）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 2.0.0（2026-12-26）
 
 **重大版本：Node.js 运行时内嵌进软件本体，直接支持 JS 爬虫 / js.md5 配置**

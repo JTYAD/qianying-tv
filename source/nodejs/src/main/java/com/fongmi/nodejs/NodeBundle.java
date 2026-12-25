@@ -48,7 +48,12 @@ public final class NodeBundle {
     private static final String TRUSTED_KEY = "trusted-key.sha256";
     private static final String HEALTH_INDEX = "module.exports = { start() { global.catServerFactory((req, res) => { req.resume(); res.writeHead(404); res.end(); }).listen(0); } };";
     private static final String HEALTH_CONFIG = "module.exports = {};";
+    private static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
     private static final OkHttpClient CLIENT = OkHttp.client().newBuilder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(30, TimeUnit.SECONDS).followSslRedirects(false).build();
+
+    private static Request.Builder request(String url) {
+        return new Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept", "*/*");
+    }
     private static final Map<String, Object> SOURCE_LOCKS = new ConcurrentHashMap<>();
     private static final AtomicReference<LoadSession> ACTIVE_LOAD = new AtomicReference<>();
 
@@ -118,9 +123,11 @@ public final class NodeBundle {
         String configLocation = companion(source, "index.config.js");
         String configMd5Location = companion(source, "index.config.js.md5");
         String manifestLocation = companion(source, NodeManifest.FILE_NAME);
-        String indexMd5 = fetchMd5(source, session);
-        String configMd5 = fetchMd5(configMd5Location, session);
-        String manifestText = fetchOptional(manifestLocation, MAX_MANIFEST_BYTES, session);
+        // 猫源站经常抽风：md5 侧车偶尔 1-2 次超时/5xx，这里重试几轮再放弃，
+        // 否则用户点一次「配置取得失败: timeout」要反复重试很多次才成功
+        String indexMd5 = retry(() -> fetchMd5(source, session), session);
+        String configMd5 = retry(() -> fetchMd5(configMd5Location, session), session);
+        String manifestText = retry(() -> fetchOptional(manifestLocation, MAX_MANIFEST_BYTES, session), session);
         String trustedKey = readTrustedKey(sourceRoot);
         if (manifestText == null && !trustedKey.isEmpty()) throw new IOException("Signed Node bundle cannot downgrade to unsigned");
         NodeManifest manifest = manifestText == null ? null : NodeManifest.parse(manifestText);
@@ -131,8 +138,8 @@ public final class NodeBundle {
         File staging = new File(sourceRoot, "staging-" + UUID.randomUUID());
         try {
             if (!staging.mkdirs() && !staging.isDirectory()) throw new IOException("Unable to create Node staging directory");
-            File index = copy(indexLocation, new File(staging, "index.js"), MAX_INDEX_BYTES, new File(sourceRoot, ".downloads"), session);
-            File config = copy(configLocation, new File(staging, "index.config.js"), MAX_CONFIG_BYTES, new File(sourceRoot, ".downloads"), session);
+            File index = retry(() -> copy(indexLocation, new File(staging, "index.js"), MAX_INDEX_BYTES, new File(sourceRoot, ".downloads"), session), session);
+            File config = retry(() -> copy(configLocation, new File(staging, "index.config.js"), MAX_CONFIG_BYTES, new File(sourceRoot, ".downloads"), session), session);
             if (!Crypto.equals(index, indexMd5)) throw new IOException("index.js MD5 mismatch");
             if (!Crypto.equals(config, configMd5)) throw new IOException("index.config.js MD5 mismatch");
             String signingKey = verifyStagedManifest(manifest, index, config, trustedKey, staging);
@@ -161,6 +168,34 @@ public final class NodeBundle {
         int slash = path.lastIndexOf('/');
         if (slash < 0) throw new IOException("Node config URL has no parent path");
         return path.substring(0, slash + 1) + name + source.substring(end);
+    }
+
+    private interface Step<T> {
+        T run() throws IOException;
+    }
+
+    /** 网络抖动重试：最多 4 次，间隔 0.6s / 1.2s / 2.4s；被取消（LoadSession）立刻停。 */
+    private static <T> T retry(Step<T> step, LoadSession session) throws IOException {
+        IOException last = null;
+        long wait = 600;
+        for (int i = 0; i < 4; i++) {
+            session.check();
+            try {
+                return step.run();
+            } catch (IOException e) {
+                last = e;
+                if (session.isCanceled() || Thread.currentThread().isInterrupted()) throw e;
+                SpiderDebug.log("NodeBundle", "Retry %d/4 after %s", i + 1, e.getMessage());
+                try {
+                    Thread.sleep(wait);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+                wait *= 2;
+            }
+        }
+        throw last == null ? new IOException("Node bundle download failed") : last;
     }
 
     private static String fetchMd5(String location, LoadSession session) throws IOException {
@@ -233,7 +268,9 @@ public final class NodeBundle {
     }
 
     private static File downloadFile(String location, File target, long maxBytes, File downloads, LoadSession session) throws IOException {
-        try (Download download = new Download(new Request.Builder().url(location).build(), target).directory(downloads).maxBytes(maxBytes).strictStatus(false)) {
+        // threads(1)：单连接顺序下载。猫源所在小站/CDN 对 Range 分片支持很烂，
+        // 默认多分片经常一半分片超时 -> 整个下载失败（用户看到「一直转圈 / timeout」）
+        try (Download download = new Download(request(location).build(), target).directory(downloads).maxBytes(maxBytes).strictStatus(true).threads(1)) {
             session.attach(download);
             try {
                 writeDownload(download, session);
@@ -296,7 +333,7 @@ public final class NodeBundle {
     }
 
     private static Resource openRemote(String location, LoadSession session, boolean optional) throws IOException {
-        Call call = CLIENT.newCall(new Request.Builder().url(location).build());
+        Call call = CLIENT.newCall(request(location).build());
         session.attach(call);
         Response response = null;
         try {
@@ -676,6 +713,10 @@ public final class NodeBundle {
 
         private synchronized void check() throws InterruptedIOException {
             if (canceled || Thread.currentThread().isInterrupted()) throw canceled(null);
+        }
+
+        private synchronized boolean isCanceled() {
+            return canceled;
         }
 
         private synchronized void check(Throwable cause) throws InterruptedIOException {

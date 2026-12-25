@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.0.0**（versionCode 2000）
+- 当前版本：**2.0.1**（versionCode 2001）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,22 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.0.0/   2.0.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.0.1/   2.0.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.0.0 改了什么（当前版本）
+## 2.0.1 改了什么（当前版本）
 
-1. **Node.js 内嵌进软件本体**（重大版本）：`:nodejs` 模块把 `libnode.so` + `libnodebridge.so` + `libc++_shared.so` + `assets/nodejs/bootstrap.js` + 上游 NodeClient/NodeSpider 等全部编进 APK，直接支持 `index.js.md5` 配置与 `node:` 开头的 JS 爬虫源，不用再装 runtime-nodejs 模块 APK。
-2. 体积增加：手机 arm64 包 96.9MB、armv7 84.1MB（libnode 48.8MB / 42.6MB 已含）。
-3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.0（versionCode 2000）。
+1. **猫源 js.md5 添加慢/超时**：NodeBundle 下载每步重试 4 次、改单连接顺序下载、带浏览器 UA、`strictStatus(true)` 不再把错误页当 index.js。
+2. **切换站点频繁「爬虫加载失败」**：放宽超时（`/init` 不再走 15s 快客户端）、熔断不再阻断、读超时不重启 Node、连接被拒才现场重启并重试一次、NodeSpider 的 session 跟随 NodeClient 并自动补 `/init`。
+3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.1（versionCode 2001）。
 
-详细说明见 `releases/v2.0.0/README.md`。
+详细说明见 `releases/v2.0.1/README.md`。
 
 ## 之前的版本
 
+- **2.0.0** — Node.js 内嵌进软件本体（:nodejs 模块 + libnode 两 ABI + bootstrap.js），支持 js.md5 配置与 node: 源
 - **1.4.1** — 手机卡片单击生效、弹幕接口编号重排、弹幕协议多格式
 - **1.4.0** — 手机弹幕「已加载 0 条」修复：pickAndLoad 逐条候选源、解析放宽、片名去榜单前缀
 - **1.3.10** — 手机弹幕：搜索顺序改为先片名再集数（对齐 TV 实际调用）

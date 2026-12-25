@@ -61,9 +61,9 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     private static final long START_TIMEOUT_SECONDS = 45;
     private static final long STOP_TIMEOUT_SECONDS = 5;
     private static final long BIND_TIMEOUT_SECONDS = 1;
-    private static final long FAST_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(15);
-    private static final long REQUEST_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(45);
-    private static final long PLAY_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(60);
+    private static final long FAST_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(45);
+    private static final long REQUEST_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(90);
+    private static final long PLAY_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(120);
     private static final long MAX_CONFIG_RESPONSE_BYTES = 4L * 1024 * 1024;
     private static final long MAX_JSON_RESPONSE_BYTES = 16L * 1024 * 1024;
     private static final long CIRCUIT_OPEN_MILLIS = TimeUnit.SECONDS.toMillis(15);
@@ -142,7 +142,7 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     private static OkHttpClient clientFor(String route) {
         int query = route.indexOf('?');
         String path = query < 0 ? route : route.substring(0, query);
-        if (path.endsWith("/init") || path.endsWith("/support") || path.endsWith("/action")) return FAST_CLIENT;
+        if (path.endsWith("/support") || path.endsWith("/action")) return FAST_CLIENT;
         if (path.endsWith("/play") || path.endsWith("/proxy")) return PLAY_CLIENT;
         return CLIENT;
     }
@@ -642,9 +642,31 @@ public final class NodeClient implements NodeRuntimeApi.Client {
             recordSuccess(state.session(), endpoint, System.currentTimeMillis() - start);
             return result;
         } catch (Exception error) {
+            // 连接被拒 / 进程已退出（"Failed to connect to /127.0.0.1:port"）这类：
+            // 现场重启一次 Node 再重试，别直接把「爬虫加载失败」甩给用户
+            if (shouldRecover(error)) {
+                try {
+                    RequestState restarted = recover(state, endpoint, start);
+                    T result = operation.execute(restarted);
+                    recordSuccess(restarted.session(), endpoint, System.currentTimeMillis() - start);
+                    return result;
+                } catch (Exception retryError) {
+                    onRequestError(state, endpoint, retryError, start);
+                    throw retryError;
+                }
+            }
             onRequestError(state, endpoint, error, start);
             throw error;
         }
+    }
+
+    private static boolean shouldRecover(Exception error) {
+        if (!isTransportFailure(error) || isInterrupted(error)) return false;
+        if (hasCause(error, SocketTimeoutException.class)) return false;
+        String text = String.valueOf(error.getMessage());
+        return text.contains("Failed to connect") || text.contains("Connection refused")
+                || text.contains("closed") || text.contains("unexpected end")
+                || text.contains("Node runtime is not running") || text.contains("Node runtime was restarted");
     }
 
     private void onRequestError(RequestState state, String endpoint, Exception error, long start) throws InterruptedIOException {
@@ -663,12 +685,15 @@ public final class NodeClient implements NodeRuntimeApi.Client {
 
     private boolean isRuntimeFailure(RequestState state, Exception error) {
         if (!isTransportFailure(error) || isInterrupted(error)) return false;
+        // 读超时/调用超时只说明某个站点慢或 Node 事件循环正忙，进程还活着：不要重启整个运行时
+        if (hasCause(error, SocketTimeoutException.class) || "timeout".equalsIgnoreCase(String.valueOf(error.getMessage()))) return false;
         try {
             checkHealth(state);
             return false;
         } catch (IOException healthError) {
             error.addSuppressed(healthError);
-            return !isInterrupted(healthError);
+            if (hasCause(healthError, SocketTimeoutException.class) || isInterrupted(healthError)) return false;
+            return true;
         }
     }
 
@@ -885,7 +910,9 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     }
 
     private synchronized RequestState snapshot(long expectedSession) throws InterruptedIOException {
-        if (session != expectedSession) throw new InterruptedIOException("Node config load was superseded");
+        // 旧 NodeSpider 拿着上一轮的 session 进来是常态（切站点 / 换配置后 BaseLoader 会复用缓存的 spider）：
+        // 以前这里抛 "Node config load was superseded"，用户看到的就是频繁「爬虫加载失败」。
+        // 现在直接对齐到当前 session（同一份 bundle 仍在跑就继续用），只有当前加载真的被取消才报错。
         RequestState state = snapshot();
         checkSession(state);
         return state;
@@ -915,10 +942,10 @@ public final class NodeClient implements NodeRuntimeApi.Client {
         }
     }
 
-    private synchronized void checkCircuit() throws IOException {
+    private synchronized void checkCircuit() {
         long now = System.currentTimeMillis();
-        if (circuitUntil > now) throw new IOException("Node runtime circuit is open for " + (circuitUntil - now) + " ms");
-        if (circuitUntil != 0) {
+        // 熔断只用于节流统计，不再阻断请求：中断后由 recover() 现场重启 Node 恢复
+        if (circuitUntil != 0 && circuitUntil <= now) {
             circuitUntil = 0;
             consecutiveFailures = 0;
         }
