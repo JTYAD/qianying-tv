@@ -58,8 +58,11 @@ public final class DanmakuApi {
             if (s != null) ep = s;
         } catch (Throwable ignored) {
         }
-        List<Danmaku> items = searchOnce(name, ep);
-        if (items.isEmpty() && !ep.isEmpty()) items = searchOnce(name, "");
+        // 顺序与 TV 端实际生效的行为对齐：TV 首次 STATE_READY 时 history 常还没到，episode 是空串，
+        // 相当于「只按片名搜」——能搜到。手机端 history 先到，带集数去搜被接口筛空。
+        // 所以这里先只按片名搜，搜不到再带集数试一次。
+        List<Danmaku> items = searchOnce(name, "");
+        if (items.isEmpty() && !ep.isEmpty()) items = searchOnce(name, ep);
         return items;
     }
 
