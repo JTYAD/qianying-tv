@@ -1,5 +1,20 @@
 # 更新日志
 
+## 2.0.2（2026-12-26）
+
+**针对性修复潇洒猫源（`https://xiaosage.361123.xyz/index.js.md5`）：添加时配置失败、加完后切站点「爬虫加载失败」**
+
+- 本地用 Windows 版 Node 起真 `bootstrap.js` + 假 bridge 复现了潇洒猫源，定位到三处：
+  1. **`/init` 404**：潇洒的 server 没注册 `/init`（`POST /spider/<key>/3/init` 返回 404 `{"error":"站点或接口不存在: …/init"}`）。`NodeSpider.init()` → `NodeClient.initialize()` 把 404 当异常抛出 → `SpiderLoader.createSpider` 抛 `SpiderLoadException` → 界面显示「爬虫加载失败」。**这是切站点失败的根因**。
+     修：`initialize()` 与 `replayInitializations()` 把 `/init` 的 404/405/501 视为「无需初始化」（不记入 initializations）。
+  2. **`index.manifest.json` 偶发 503**（CDN 回 `503 Backend.max_conn`）：`fetchOptional()` 以前只把 404/410 当「没有」，503 直接冒成「配置取得失败」。
+     修：可选文件的 5xx（500/502/503/504）同样按「没有」处理。
+  3. **下载**：`index.js` 4.95MB、响应是 `Transfer-Encoding: chunked`（无 Content-Length）且支持 gzip（1.86MB）。原 `Download` 路径强制 `Accept-Encoding: identity` 且拒绝非 identity 编码，chunked 无长度也走得别扭。
+     修：`NodeBundle` 下载改成 OkHttp 流式（不带 Accept-Encoding → OkHttp 自动加 gzip 并解压，省 60% 流量；读超时 120s；跟随重定向；写 `.tmp` 再改名）。
+- 另：`START_TIMEOUT_SECONDS` 45s → 90s（5MB 混淆 JS + 69 个站点，手机上启动比桌面慢很多）。
+- 潇洒 `/config` 返回 65 个站点，`/home`、`/category`、`/detail`、`/search`、`/play` 均 200（本地实测可列出「我不是药神」等条目）；`/homeVod`、`/homeVideo`、`/support`、`/action`、`/proxy` 是 404，但那些走 `postOptional`/`postOrNull` 本来就容错。
+- 版本号 2.0.2（versionCode 2002）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 2.0.1（2026-12-26）
 
 **修复：猫源 js.md5 添加慢/超时、切换站点频繁「爬虫加载失败」**

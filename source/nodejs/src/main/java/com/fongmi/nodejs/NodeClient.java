@@ -58,7 +58,7 @@ public final class NodeClient implements NodeRuntimeApi.Client {
 
     private static final String SUCCESS_RESPONSE = "{\"success\":true,\"code\":0}";
     private static final String FAILURE_RESPONSE = "{\"success\":false,\"code\":-1}";
-    private static final long START_TIMEOUT_SECONDS = 45;
+    private static final long START_TIMEOUT_SECONDS = 90;
     private static final long STOP_TIMEOUT_SECONDS = 5;
     private static final long BIND_TIMEOUT_SECONDS = 1;
     private static final long FAST_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(45);
@@ -704,7 +704,14 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     void initialize(long session, String api, JsonObject body) throws Exception {
         String route = NodeRoute.append(api, "/init");
         request(session, route, state -> {
-            executePost(state, route, body);
+            // 有的猫源（如「潇洒」）根本没注册 /init，回 404/405：当作「无需初始化」，
+            // 别把 404 当致命错误，否则 SpiderLoader 里 spider.init() 一抛就显示「爬虫加载失败」。
+            try {
+                executePost(state, route, body);
+            } catch (NodeHttpException e) {
+                if (e.code == 404 || e.code == 405 || e.code == 501) return null;
+                throw e;
+            }
             rememberInitialization(state, api, body);
             return null;
         });
@@ -887,7 +894,11 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     private void replayInitializations() throws Exception {
         for (Map.Entry<String, String> entry : initializations.entrySet()) {
             JsonObject body = JsonParser.parseString(entry.getValue()).getAsJsonObject();
-            executePost(snapshot(), NodeRoute.append(entry.getKey(), "/init"), body, false);
+            try {
+                executePost(snapshot(), NodeRoute.append(entry.getKey(), "/init"), body, false);
+            } catch (NodeHttpException e) {
+                if (e.code != 404 && e.code != 405 && e.code != 501) throw e;
+            }
         }
     }
 

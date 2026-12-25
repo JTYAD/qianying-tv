@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.0.1**（versionCode 2001）
+- 当前版本：**2.0.2**（versionCode 2002）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.0.1/   2.0.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.0.2/   2.0.2 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.0.1 改了什么（当前版本）
+## 2.0.2 改了什么（当前版本）
 
-1. **猫源 js.md5 添加慢/超时**：NodeBundle 下载每步重试 4 次、改单连接顺序下载、带浏览器 UA、`strictStatus(true)` 不再把错误页当 index.js。
-2. **切换站点频繁「爬虫加载失败」**：放宽超时（`/init` 不再走 15s 快客户端）、熔断不再阻断、读超时不重启 Node、连接被拒才现场重启并重试一次、NodeSpider 的 session 跟随 NodeClient 并自动补 `/init`。
-3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.1（versionCode 2001）。
+1. **潇洒猫源**（xiaosage.361123.xyz/index.js.md5）配置失败 + 切站点「爬虫加载失败」：`/init` 404 视为无需初始化；可选 `index.manifest.json` 的 5xx 当「没有」；下载改 OkHttp 流式（gzip 自动解压 1.86MB、120s 读超时、跟随重定向）；启动超时 45s→90s。
+2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.2（versionCode 2002）。
 
-详细说明见 `releases/v2.0.1/README.md`。
+详细说明见 `releases/v2.0.2/README.md`。
 
 ## 之前的版本
 
+- **2.0.1** — 猫源 js.md5 添加超时（重试/单连接/UA）与切站点爬虫加载失败（超时放宽、熔断不阻断、session 自愈）
 - **2.0.0** — Node.js 内嵌进软件本体（:nodejs 模块 + libnode 两 ABI + bootstrap.js），支持 js.md5 配置与 node: 源
 - **1.4.1** — 手机卡片单击生效、弹幕接口编号重排、弹幕协议多格式
 - **1.4.0** — 手机弹幕「已加载 0 条」修复：pickAndLoad 逐条候选源、解析放宽、片名去榜单前缀

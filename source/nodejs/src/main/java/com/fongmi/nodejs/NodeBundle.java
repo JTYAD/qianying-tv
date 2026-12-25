@@ -50,6 +50,14 @@ public final class NodeBundle {
     private static final String HEALTH_CONFIG = "module.exports = {};";
     private static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
     private static final OkHttpClient CLIENT = OkHttp.client().newBuilder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(30, TimeUnit.SECONDS).followSslRedirects(false).build();
+    // 下载大文件（index.js 5MB）专用：不带头部就不加 Accept-Encoding，OkHttp 会自己加 gzip 并解压
+    private static final OkHttpClient DOWNLOAD_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build();
 
     private static Request.Builder request(String url) {
         return new Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept", "*/*");
@@ -267,27 +275,43 @@ public final class NodeBundle {
         }
     }
 
+    /**
+     * 流式下载（不用 Download：它拒绝非 identity 编码、无 Content-Length 的 chunked 响应也走得很别扭）。
+     * 这里直接 OkHttp：不带 Accept-Encoding → OkHttp 自己加 gzip 并解压，潇洒那类 5MB 包实际只传 1.86MB；
+     * 写 .tmp 再改名，MD5 在 prepare() 里统一校验。
+     */
     private static File downloadFile(String location, File target, long maxBytes, File downloads, LoadSession session) throws IOException {
-        // threads(1)：单连接顺序下载。猫源所在小站/CDN 对 Range 分片支持很烂，
-        // 默认多分片经常一半分片超时 -> 整个下载失败（用户看到「一直转圈 / timeout」）
-        try (Download download = new Download(request(location).build(), target).directory(downloads).maxBytes(maxBytes).strictStatus(true).threads(1)) {
-            session.attach(download);
-            try {
-                writeDownload(download, session);
-                return target;
-            } finally {
-                session.detach(download);
-            }
-        }
-    }
-
-    private static void writeDownload(Download download, LoadSession session) throws IOException {
-        Call call = CLIENT.newCall(download.request(CLIENT));
+        long started = System.currentTimeMillis();
+        Call call = DOWNLOAD_CLIENT.newCall(request(location).build());
         session.attach(call);
-        try {
-            download.write(call, call.execute(), null);
+        File tmp = new File(target.getPath() + ".tmp");
+        try (Response response = call.execute()) {
             session.check();
+            if (!response.isSuccessful()) throw new IOException("HTTP " + response.code() + " for " + location);
+            ResponseBody body = response.body();
+            if (body == null) throw new IOException("Empty Node bundle response");
+            long total = 0;
+            byte[] buffer = new byte[64 * 1024];
+            try (InputStream input = body.byteStream(); FileOutputStream output = new FileOutputStream(tmp)) {
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    session.check();
+                    total += count;
+                    if (total > maxBytes) throw new IOException("Node bundle file is too large");
+                    output.write(buffer, 0, count);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            if (total == 0) throw new IOException("Empty Node bundle file");
+            if (!tmp.renameTo(target)) {
+                Path.writeAtomically(target, new FileInputStream(tmp));
+                Path.deleteIfExists(tmp);
+            }
+            SpiderDebug.log("NodeBundle", "Downloaded %s (%d bytes in %d ms)", location, total, System.currentTimeMillis() - started);
+            return target;
         } catch (IOException e) {
+            Path.deleteIfExists(tmp);
             session.check(e);
             throw e;
         } finally {
@@ -339,7 +363,10 @@ public final class NodeBundle {
         try {
             response = call.execute();
             session.check();
-            if (optional && (response.code() == 404 || response.code() == 410)) {
+            // 可选文件（index.manifest.json）：猫源 CDN 抽风时会回 503 Backend.max_conn / 502 / 504，
+            // 以前只把 404/410 当「没有」，503 一路冒出去 → 用户看到「配置取得失败」。
+            // 可选文件拿不到就当没有（有 trusted-key 的源后面会按「不能降级为无签名」再拦）。
+            if (optional && isOptionalMissing(response.code())) {
                 response.close();
                 session.detach(call);
                 return null;
@@ -373,6 +400,10 @@ public final class NodeBundle {
         String lower = source.toLowerCase(Locale.ROOT);
         if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("file://") || source.startsWith("/")) return;
         throw new IOException("Node config only supports HTTP, HTTPS, file, or absolute paths");
+    }
+
+    private static boolean isOptionalMissing(int code) {
+        return code == 404 || code == 410 || code == 500 || code == 502 || code == 503 || code == 504;
     }
 
     private static boolean isRemote(String location) {
