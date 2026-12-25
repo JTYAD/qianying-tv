@@ -1,5 +1,31 @@
 # 更新日志
 
+## 1.4.1（2026-12-25）
+
+**修复：手机版 PY 资源管理与弹幕设置面板「卡片要点两次才生效」**
+
+- 根因：这些卡片为遥控器设了 `android:focusableInTouchMode="true"`，触摸模式下第一下只把焦点给卡片、第二下才触发点击。
+- 修（`utils/Util.java` 新增 `oneTapClicks(root, skipIds...)`：把可点击控件的 `focusableInTouchMode` 关掉，递归处理子视图）：
+  - `DanmakuSettingDialog` 打开时调用，**跳过 `enableRow`（启用弹幕行）**；颜色点、接口行在代码里也按手机端关闭 touch-mode 焦点；
+  - `PySourceDialog` 打开时调用，**跳过 `remove`（移除按钮）与列表本身**。
+  - 只在 `Util.isMobile()` 时生效，**TV（leanback）行为完全不变**。
+- 验证（模拟器 mobile debug）：单击「Test all」直接出结果、单击「Danmaku setting」直接开面板、单击「帧率」60→90、单击 Add 直接弹输入框。
+
+**修复：弹幕接口编号重复（几条都显示「接口 2」）**
+
+- 根因：`addApi` 把「接口 N」当名字存进 `danmaku_api_list`，删一条再加一条时 N 按当时的 `size()+1` 算 → 撞名。
+- 修（`setting/DanmakuSetting.java`）：自动编号名不再落盘（`normalizeName` 把「接口 N」归一为空，旧数据也一并修正），显示时按当前位置重新编号 `接口 1 / 接口 2 / …`。
+- 验证：旧数据里两条都是「接口 2」→ 面板显示「接口 1 · …」「接口 2 · …」。
+
+**优化：弹幕协议兼容（多种格式 + B 站分段二进制）**
+
+- `danmaku/DanmakuParser.java`：
+  - 新增 `parseBytes(byte[])`：自动识别 gzip 包裹；先按 B 站 seg.so protobuf 解析（`DmSegMobileReply.elems`，字段 progress(ms)/mode/fontsize/color/content，手写 wire-format，不依赖 proto 生成类），解不出再按 UTF-8 文本走 XML / JSON / TXT。
+  - JSON 字段别名扩充：`time/t/progress`、`mode/type`、`color/c`、`size/fontsize/s`、`text/content/msg/body/m`；`progress` 按毫秒量级自动区分。
+  - 颜色支持 `#RRGGBB`、`0xRRGGBB`、十进制。
+- `danmaku/DanmakuApi.java`：下载改走 `fetchBytes()`（带 Referer），`load()` / `loadDandan()` 都交给 `parseBytes`。
+- 版本号 1.4.1（versionCode 1401）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.4.0（2026-12-25）
 
 **修复：手机版弹幕「弹幕已加载：0 条」（搜到了源但下不到/解析不出弹幕）**

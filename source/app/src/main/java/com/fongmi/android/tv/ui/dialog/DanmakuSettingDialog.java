@@ -80,6 +80,8 @@ public final class DanmakuSettingDialog extends DialogFragment {
         binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
         com.fongmi.android.tv.ui.GlassUi.enhance(binding.getRoot());
         initView();
+        // 手机（触摸）：卡片点一下即生效，不用先点一次拿焦点；「启用弹幕」那行保持原样
+        if (com.fongmi.android.tv.utils.Util.isMobile()) com.fongmi.android.tv.utils.Util.oneTapClicks(binding.getRoot(), R.id.enableRow);
         Dialog dialog = new GlassAlertBuilder(requireActivity()).setView(binding.getRoot()).create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         DanmakuSetting.addListener(apiListener);
@@ -218,7 +220,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
             states.addState(new int[]{}, colorDot(color, isSelectedColor(color)));
             dot.setBackground(states);
             dot.setFocusable(true);
-            dot.setFocusableInTouchMode(true);
+            dot.setFocusableInTouchMode(!com.fongmi.android.tv.utils.Util.isMobile());
             dot.setClickable(true);
             dot.setOnClickListener(view -> {
                 DanmakuSetting.putColorMode(DanmakuSetting.COLOR_FIXED);
@@ -419,7 +421,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         row.setBackgroundResource(R.drawable.selector_danmaku_card);
         row.setClickable(true);
         row.setFocusable(true);
-        row.setFocusableInTouchMode(true);
+        row.setFocusableInTouchMode(!com.fongmi.android.tv.utils.Util.isMobile());
         row.setTextColor(Color.WHITE);
         row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         row.setMaxLines(1);

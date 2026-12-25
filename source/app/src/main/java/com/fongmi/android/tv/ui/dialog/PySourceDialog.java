@@ -103,6 +103,8 @@ public class PySourceDialog extends DialogFragment {
         });
         binding.testPy.setOnClickListener(view -> testAll());
         setupPrivateSwitch();
+        // 手机（触摸）：按钮点一下即生效；「移除」按钮保持原样
+        if (com.fongmi.android.tv.utils.Util.isMobile()) com.fongmi.android.tv.utils.Util.oneTapClicks(binding.getRoot(), R.id.remove, R.id.list);
         refresh();
         return new GlassAlertBuilder(requireActivity())
                 .setView(binding.getRoot())

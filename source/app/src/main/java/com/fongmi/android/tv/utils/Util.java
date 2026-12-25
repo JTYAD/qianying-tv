@@ -163,6 +163,21 @@ public class Util {
         return model.startsWith(manufacturer) ? model : manufacturer + " " + model;
     }
 
+    /**
+     * 触摸设备上「点一下即生效」：把可点击控件的 focusableInTouchMode 关掉。
+     * 这些卡片原本为遥控器设了 focusableInTouchMode=true，触摸模式下第一下只会给焦点、第二下才触发点击。
+     * skipIds 里的控件（及其子树）跳过不动。
+     */
+    public static void oneTapClicks(View root, int... skipIds) {
+        if (root == null) return;
+        for (int id : skipIds) if (root.getId() == id) return;
+        if (root.isClickable() && root.isFocusable()) root.setFocusableInTouchMode(false);
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) oneTapClicks(group.getChildAt(i), skipIds);
+        }
+    }
+
     public static boolean isLeanback() {
         return "leanback".equals(BuildConfig.FLAVOR);
     }

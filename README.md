@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**1.4.0**（versionCode 1400）
+- 当前版本：**1.4.1**（versionCode 1401）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,23 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.4.0/   1.4.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.4.1/   1.4.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.4.0 改了什么（当前版本）
+## 1.4.1 改了什么（当前版本）
 
-1. **手机版「弹幕已加载：0 条」**：搜到源但下不到/解析不出 —— `pickAndLoad()` 逐条候选源试下载取第一个非空；`load()` 失败直接抛错；搜索响应解析放宽（多种字段名/纯字符串数组/嵌套 data/相对 URL 补全）；片名加「去榜单前缀」变体（如 `No.1`）；JSON 弹幕补弹弹Play `{p,m}` 格式。
-2. 两端搜到候选却全下不到时不再拉黑关键词（等下次 READY/detail 重试）。
-3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.4.0（versionCode 1400）。
+1. **手机版卡片要点两次**：PY 资源管理与弹幕设置面板的可点卡片，`focusableInTouchMode` 改由代码在手机端关掉（`Util.oneTapClicks`），跳过「启用弹幕」行与「移除」按钮；TV 行为不变。
+2. **弹幕接口编号重复**：自动名「接口 N」不再落盘，显示按位置重编号（旧数据自动修正）。
+3. **弹幕协议兼容**：`DanmakuParser.parseBytes` 支持 gzip、B 站 seg.so protobuf（progress/mode/fontsize/color/content）、B 站 XML、JSON 多字段别名（DPlayer/ArtPlayer/弹弹Play）、TXT。
+4. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.4.1（versionCode 1401）。
 
-详细说明见 `releases/v1.4.0/README.md`。
+详细说明见 `releases/v1.4.1/README.md`。
 
 ## 之前的版本
 
+- **1.4.0** — 手机弹幕「已加载 0 条」修复：pickAndLoad 逐条候选源、解析放宽、片名去榜单前缀
 - **1.3.10** — 手机弹幕：搜索顺序改为先片名再集数（对齐 TV 实际调用）
 - **1.3.9** — 手机弹幕：集数取真实集名、去重 key 片名|集数、collectApis 合并去重 + Trans.t2s
 - **1.3.8** — 在线更新卡片只显示 `1. 2. 3.` 编号概要，按钮回到屏内

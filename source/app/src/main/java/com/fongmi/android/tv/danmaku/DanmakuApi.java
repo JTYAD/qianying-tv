@@ -294,22 +294,22 @@ public final class DanmakuApi {
         return new ArrayList<>();
     }
 
-    /** 下载并解析弹幕内容（支持 dandanplay://episodeId 与 http）。 */
+    /** 下载并解析弹幕内容（支持 dandanplay://episodeId 与 http；文本 XML/JSON/TXT 与二进制 seg 都吃）。 */
     public static List<DanmakuItem> load(String url) throws IOException {
         if (TextUtils.isEmpty(url)) return new ArrayList<>();
         if (url.startsWith("dandanplay://")) return loadDandan(url.substring("dandanplay://".length()));
-        String text = fetch(url);
-        return DanmakuParser.parse(text);
+        return DanmakuParser.parseBytes(fetchBytes(url));
     }
 
-    /** 取弹幕文件正文：http 才取；失败抛出来，别让空串悄悄变成「0 条」。 */
-    private static String fetch(String url) throws IOException {
+    /** 取弹幕原始字节（可能是 XML/JSON 文本，也可能是 B 站 seg.so 的 protobuf 二进制）。 */
+    private static byte[] fetchBytes(String url) throws IOException {
         if (!url.startsWith("http")) throw new IOException("Unsupported danmaku url: " + url);
         OkHttpClient client = OkHttp.client(false, 20000);
-        Request request = new Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").get().build();
+        Request request = new Request.Builder().url(url).header("User-Agent", "Mozilla/5.0")
+                .header("Referer", "https://www.bilibili.com/").get().build();
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) throw new IOException("HTTP " + response.code() + " for " + url);
-            return response.body() == null ? "" : response.body().string();
+            return response.body() == null ? new byte[0] : response.body().bytes();
         }
     }
 
@@ -321,8 +321,8 @@ public final class DanmakuApi {
                 .header("X-AppId", id).header("X-Signature", sign(id, secret)).get().build();
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) return new ArrayList<>();
-            String text = response.body() == null ? "" : response.body().string();
-            return DanmakuParser.parse(text);
+            byte[] data = response.body() == null ? new byte[0] : response.body().bytes();
+            return DanmakuParser.parseBytes(data);
         }
     }
 

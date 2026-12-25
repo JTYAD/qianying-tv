@@ -70,7 +70,7 @@ public class DanmakuSetting {
             // 首次升级：把旧单条接口迁进列表
             String legacy = getApi();
             if (!TextUtils.isEmpty(legacy)) {
-                list.add(new ApiItem(TextUtils.isEmpty(getName()) ? "接口 1" : getName(), legacy));
+                list.add(new ApiItem(getName(), legacy));
                 saveApiList(list);
             }
             return list;
@@ -78,7 +78,7 @@ public class DanmakuSetting {
         for (String line : raw.split("\n")) {
             if (TextUtils.isEmpty(line) || !line.contains("|")) continue;
             int idx = line.indexOf('|');
-            list.add(new ApiItem(line.substring(0, idx), line.substring(idx + 1)));
+            list.add(new ApiItem(normalizeName(line.substring(0, idx)), line.substring(idx + 1)));
         }
         return list;
     }
@@ -88,7 +88,7 @@ public class DanmakuSetting {
         for (ApiItem item : list) {
             if (item == null || TextUtils.isEmpty(item.url)) continue;
             if (sb.length() > 0) sb.append("\n");
-            String name = TextUtils.isEmpty(item.name) ? "接口" : item.name.replace("|", " ").replace("\n", " ");
+            String name = item.name == null ? "" : item.name.replace("|", " ").replace("\n", " ");
             sb.append(name).append('|').append(item.url.replace("\n", " "));
         }
         Prefers.put("danmaku_api_list", sb.toString());
@@ -112,9 +112,20 @@ public class DanmakuSetting {
     public static void addApi(String name, String url) {
         if (TextUtils.isEmpty(url)) return;
         List<ApiItem> list = getApiList();
-        list.add(new ApiItem(TextUtils.isEmpty(name) ? "接口 " + (list.size() + 1) : name.trim(), url.trim()));
+        list.add(new ApiItem(TextUtils.isEmpty(name) ? "" : name.trim(), url.trim()));
         saveApiList(list);
         notifyApiChanged();
+    }
+
+    /**
+     * 自动编号名（「接口 1」「接口 2」…）不落盘保存，一律留空，显示时按当前顺序重新编号 ——
+     * 以前把自动名存下来，删一条再加一条就会出现两个「接口 2」。
+     */
+    private static String normalizeName(String name) {
+        if (name == null) return "";
+        String value = name.trim();
+        if (value.matches("接口\\s*\\d*")) return "";
+        return value;
     }
 
     public static void removeApi(int index) {
