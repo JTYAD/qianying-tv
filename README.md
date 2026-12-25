@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.3.10**（versionCode 1310）
+- 当前版本：**1.4.0**（versionCode 1400）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,22 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.3.10/   1.3.10 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.4.0/   1.4.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.3.10 改了什么（当前版本）
+## 1.4.0 改了什么（当前版本）
 
-1. **手机版仍无弹幕、TV 版有**：`DanmakuApi.search()` 顺序改为「先只按片名搜，搜不到再带集数」——与 TV 首次 READY 时 `episode` 为空、实际只按片名搜的生效行为一致（1.3.9 反了）。
-2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.3.10（versionCode 1310）。
+1. **手机版「弹幕已加载：0 条」**：搜到源但下不到/解析不出 —— `pickAndLoad()` 逐条候选源试下载取第一个非空；`load()` 失败直接抛错；搜索响应解析放宽（多种字段名/纯字符串数组/嵌套 data/相对 URL 补全）；片名加「去榜单前缀」变体（如 `No.1`）；JSON 弹幕补弹弹Play `{p,m}` 格式。
+2. 两端搜到候选却全下不到时不再拉黑关键词（等下次 READY/detail 重试）。
+3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.4.0（versionCode 1400）。
 
-详细说明见 `releases/v1.3.10/README.md`。
+详细说明见 `releases/v1.4.0/README.md`。
 
 ## 之前的版本
 
+- **1.3.10** — 手机弹幕：搜索顺序改为先片名再集数（对齐 TV 实际调用）
 - **1.3.9** — 手机弹幕：集数取真实集名、去重 key 片名|集数、collectApis 合并去重 + Trans.t2s
 - **1.3.8** — 在线更新卡片只显示 `1. 2. 3.` 编号概要，按钮回到屏内
 - **1.3.7** — 手机弹幕找不到修复（集数清洗+退回按片名搜）；弹幕接口「检测」按钮；网页推送接口回执；更新说明中文

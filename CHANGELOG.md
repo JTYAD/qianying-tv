@@ -1,5 +1,21 @@
 # 更新日志
 
+## 1.4.0（2026-12-25）
+
+**修复：手机版弹幕「弹幕已加载：0 条」（搜到了源但下不到/解析不出弹幕）**
+
+- 用户反馈：手机版仍无弹幕，提示变成「弹幕已加载：0 条」——说明搜索有结果，是**下载或解析**出 0 条。
+- 修（`danmaku/DanmakuApi.java`）：
+  - 新增 `pickAndLoad(candidates)`：逐条候选源（最多 10 条）调 `load()`，返回第一个非空结果；两端 `autoLoadDanmaku` 改用，不再只看 `list.get(0)`（第一条源失效/空弹幕就永远 0 条）。
+  - `load()` 里 http 下载改走自己的 `fetch()`：非 2xx 直接抛错（原来 `OkHttp.string` 吞异常返回空串，错误被掩成「0 条」）。
+  - `parseList()` 放宽搜索响应解析：`[{name,url|link|file|src}]`、纯字符串数组、`{data|list|danmaku|comments|result:[...]}`、`{data:{list|comments:[...]}}` 都吃；相对 URL 按搜索接口地址补全（`absolute()`）；非 URL 的 id 字段不误当地址。
+  - `search()` 汇总多个片名变体的候选并去重：原名 + 去掉「No.1 / 热播#1 / 1.」这类榜单前缀的名字（用户截图片名带 `No.1` 前缀），每种都用「先片名后集数」搜。
+- 修（`danmaku/DanmakuParser.java`）：
+  - JSON 解析补上弹弹Play 官方 `{cid,p,m}` 格式（`p`=「秒,模式,字号,颜色,…」）；
+  - 包裹字段扩展 `comments/data/danmaku/danmakus/list/result/items` 及 `data.comments` 等嵌套。
+- 修（两端 `VideoActivity`）：搜到候选但一条都下不到时**不清空 key 也不拉黑**（等下次 READY/detail 重试）；只有「一个源都没有」才记失败 key。
+- 版本号 1.4.0（versionCode 1400）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.3.10（2026-12-25）
 
 **修复：手机版仍无弹幕（TV 有）——搜索顺序与 TV 实际生效行为对齐**

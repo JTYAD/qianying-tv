@@ -1320,17 +1320,19 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         new Thread(() -> {
             try {
                 java.util.List<com.fongmi.android.tv.bean.Danmaku> list = com.fongmi.android.tv.danmaku.DanmakuApi.search(keyword, ep);
-                if (list.isEmpty()) {
-                    // 这个关键词搜过了没结果就记下来；等集数/片名变化（key 变了）再重新搜
-                    mDanmakuFailedKey = key;
+                // 逐条试源：第一个源下不到弹幕就换下一个，不再只看 list.get(0) 而拿到 0 条
+                java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.pickAndLoad(list);
+                if (items.isEmpty()) {
+                    // 搜到候选源但一条都下不到（源失效/格式不支持）时不清 key、也不拉黑，
+                    // 等下一次 READY/detail 还能重试；确实一个源都没有才把这个关键词记成失败
+                    if (list.isEmpty()) mDanmakuFailedKey = key;
+                    else mDanmakuKey = "";
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         Notify.show(R.string.danmaku_not_found);
                     });
                     return;
                 }
-                com.fongmi.android.tv.bean.Danmaku first = list.get(0);
-                java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.load(first.getUrl());
                 runOnUiThread(() -> {
                     if (!canApplyDanmaku()) {
                         // 播放服务还没连上：清掉 key，STATE_READY 时再搜一次（否则这次结果被丢掉就再也不搜）

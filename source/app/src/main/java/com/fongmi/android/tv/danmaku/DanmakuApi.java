@@ -58,12 +58,29 @@ public final class DanmakuApi {
             if (s != null) ep = s;
         } catch (Throwable ignored) {
         }
-        // 顺序与 TV 端实际生效的行为对齐：TV 首次 STATE_READY 时 history 常还没到，episode 是空串，
-        // 相当于「只按片名搜」——能搜到。手机端 history 先到，带集数去搜被接口筛空。
-        // 所以这里先只按片名搜，搜不到再带集数试一次。
-        List<Danmaku> items = searchOnce(name, "");
-        if (items.isEmpty() && !ep.isEmpty()) items = searchOnce(name, ep);
+        // 每次搜都汇总候选，最后统一去重：先只按片名（TV 首次 READY 时 episode 为空，实际就是这条），
+        // 再带集数；片名带「No.1 / 热播#1」这种榜单前缀时再拿去掉前缀的名字搜一遍。
+        List<Danmaku> items = new ArrayList<>();
+        for (String keyword : nameVariants(name)) {
+            addAll(items, searchOnce(keyword, ""));
+            if (!ep.isEmpty()) addAll(items, searchOnce(keyword, ep));
+        }
         return items;
+    }
+
+    /** 片名的几种搜索写法：原名、去掉「No.1 / 热播#1 / 1.」这类榜单前缀的名字。 */
+    private static List<String> nameVariants(String name) {
+        List<String> list = new ArrayList<>();
+        if (TextUtils.isEmpty(name)) return list;
+        list.add(name);
+        String stripped = name.replaceFirst("^\\s*(No\\.\\s*\\d+|热播\\s*#?\\s*\\d+|#?\\s*\\d+|\\d+\\.)\\s*[:：.、\\-]?\\s*", "").trim();
+        if (!stripped.isEmpty() && !stripped.equals(name)) list.add(stripped);
+        return list;
+    }
+
+    private static void addAll(List<Danmaku> target, List<Danmaku> items) {
+        if (items == null) return;
+        for (Danmaku item : items) if (item != null && !item.isEmpty() && !target.contains(item)) target.add(item);
     }
 
     /** 只留「第1集」「12」这种干净集数；更新至xx集 / 已完结 / HD 等整句备注一律当空。 */
@@ -131,6 +148,7 @@ public final class DanmakuApi {
         Request request;
         String n = encode(name);
         String e = encode(episode == null ? "" : episode);
+        String base = api;
         if (api.contains("{name}") || api.contains("{episode}")) {
             String url = api.replace("{name}", n).replace("{episode}", e);
             request = new Request.Builder().url(url).get().build();
@@ -140,30 +158,85 @@ public final class DanmakuApi {
         }
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) return items;
+            base = response.request().url().toString();
             String text = response.body() == null ? "" : response.body().string();
-            items.addAll(parseList(text));
+            items.addAll(parseList(text, base));
         }
         return items;
     }
 
-    /** 解析搜索响应：[{name,url}] 或 {data:[...]}。 */
-    private static List<Danmaku> parseList(String text) {
+    /** 搜索接口返回的 url 可能是相对路径（/dm/xxx.xml），按搜索接口自身地址补全。 */
+    private static String absolute(String url, String base) {
+        if (TextUtils.isEmpty(url)) return "";
+        String value = url.trim();
+        if (value.startsWith("http://") || value.startsWith("https://") || value.contains("://")) return value;
+        try {
+            okhttp3.HttpUrl b = okhttp3.HttpUrl.parse(base);
+            if (b == null) return value;
+            okhttp3.HttpUrl r = b.resolve(value);
+            return r == null ? value : r.toString();
+        } catch (Exception e) {
+            return value;
+        }
+    }
+
+    /** 解析搜索响应：[{name,url}] 或 {data|list|danmaku|comments:[...]}（数组/对象两种都吃）。 */
+    private static List<Danmaku> parseList(String text, String base) {
         List<Danmaku> items = new ArrayList<>();
         if (TextUtils.isEmpty(text)) return items;
         try {
             String trimmed = text.trim();
-            JSONArray array = trimmed.startsWith("[") ? new JSONArray(trimmed) : new JSONObject(trimmed).optJSONArray("data");
+            JSONArray array = null;
+            if (trimmed.startsWith("[")) {
+                array = new JSONArray(trimmed);
+            } else {
+                JSONObject root = new JSONObject(trimmed);
+                array = root.optJSONArray("data");
+                if (array == null) array = root.optJSONArray("list");
+                if (array == null) array = root.optJSONArray("danmaku");
+                if (array == null) array = root.optJSONArray("danmakus");
+                if (array == null) array = root.optJSONArray("comments");
+                if (array == null) array = root.optJSONArray("result");
+                if (array == null) {
+                    JSONObject data = root.optJSONObject("data");
+                    if (data != null) {
+                        array = data.optJSONArray("list");
+                        if (array == null) array = data.optJSONArray("data");
+                        if (array == null) array = data.optJSONArray("comments");
+                        if (array == null) array = data.optJSONArray("danmaku");
+                    }
+                }
+            }
             if (array == null) return items;
             for (int i = 0; i < array.length(); i++) {
+                Object raw = array.opt(i);
+                if (raw instanceof String) {
+                    String url = absolute((String) raw, base);
+                    if (!TextUtils.isEmpty(url)) items.add(Danmaku.from(url, url));
+                    continue;
+                }
                 JSONObject o = array.optJSONObject(i);
                 if (o == null) continue;
-                String url = o.optString("url", o.optString("link", ""));
-                String name = o.optString("name", o.optString("title", url));
-                if (!TextUtils.isEmpty(url)) items.add(Danmaku.from(name, url));
+                String url = o.optString("url", "");
+                if (TextUtils.isEmpty(url)) url = o.optString("link", "");
+                if (TextUtils.isEmpty(url)) url = o.optString("file", "");
+                if (TextUtils.isEmpty(url)) url = o.optString("src", "");
+                if (TextUtils.isEmpty(url)) url = o.optString("id", "");
+                if (TextUtils.isEmpty(url) || !looksLikeUrl(url)) continue;
+                String name = o.optString("name", o.optString("title", o.optString("label", url)));
+                items.add(Danmaku.from(name, absolute(url, base)));
             }
         } catch (Exception ignored) {
         }
         return items;
+    }
+
+    /** 只接受 http(s) 或 dandanplay:// 这类能下弹幕的地址，别把纯数字 id 当地址。 */
+    private static boolean looksLikeUrl(String value) {
+        if (TextUtils.isEmpty(value)) return false;
+        return value.startsWith("http://") || value.startsWith("https://") || value.startsWith("//")
+                || value.startsWith("/") || value.startsWith("dandanplay://")
+                || value.endsWith(".xml") || value.endsWith(".json") || value.endsWith(".txt");
     }
 
     /** 弹弹Play v2：/api/v2/search/episodes -> 取第一季第一集 -> /api/v2/comment/{episodeId}。 */
@@ -202,12 +275,42 @@ public final class DanmakuApi {
         return items;
     }
 
+    /**
+     * 从搜索结果里挑出「真能下到弹幕」的那一条：逐条 load，返回第一个非空列表。
+     * 之前只看 list.get(0)，只要第一条源返回空（占位地址、失效站、空弹幕）就永远 0 条。
+     */
+    public static List<DanmakuItem> pickAndLoad(List<Danmaku> candidates) {
+        if (candidates == null) return new ArrayList<>();
+        int tried = 0;
+        for (Danmaku item : candidates) {
+            if (item == null || item.isEmpty()) continue;
+            if (tried++ >= 10) break;
+            try {
+                List<DanmakuItem> items = load(item.getUrl());
+                if (items != null && !items.isEmpty()) return items;
+            } catch (Exception ignored) {
+            }
+        }
+        return new ArrayList<>();
+    }
+
     /** 下载并解析弹幕内容（支持 dandanplay://episodeId 与 http）。 */
     public static List<DanmakuItem> load(String url) throws IOException {
         if (TextUtils.isEmpty(url)) return new ArrayList<>();
         if (url.startsWith("dandanplay://")) return loadDandan(url.substring("dandanplay://".length()));
-        String text = OkHttp.string(url);
+        String text = fetch(url);
         return DanmakuParser.parse(text);
+    }
+
+    /** 取弹幕文件正文：http 才取；失败抛出来，别让空串悄悄变成「0 条」。 */
+    private static String fetch(String url) throws IOException {
+        if (!url.startsWith("http")) throw new IOException("Unsupported danmaku url: " + url);
+        OkHttpClient client = OkHttp.client(false, 20000);
+        Request request = new Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").get().build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) throw new IOException("HTTP " + response.code() + " for " + url);
+            return response.body() == null ? "" : response.body().string();
+        }
     }
 
     private static List<DanmakuItem> loadDandan(String episodeId) throws IOException {

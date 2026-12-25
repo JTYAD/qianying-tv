@@ -1817,14 +1817,14 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         new Thread(() -> {
             try {
                 java.util.List<com.fongmi.android.tv.bean.Danmaku> list = com.fongmi.android.tv.danmaku.DanmakuApi.search(keyword, ep);
-                if (list.isEmpty()) {
+                java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.pickAndLoad(list);
+                if (items.isEmpty()) {
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         Notify.show(R.string.danmaku_not_found);
                     });
                     return;
                 }
-                java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.load(list.get(0).getUrl());
                 runOnUiThread(() -> {
                     if (!canApplyDanmaku()) return;
                     mDanmakuView.setItems(items);
