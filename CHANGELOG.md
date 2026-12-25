@@ -1,5 +1,19 @@
 # 更新日志
 
+## 1.3.6（2026-12-25）
+
+**修复：TV 版 PY 资源管理弹窗里「移除」按钮遥控器右键选不中**
+
+- 现象：遥控器在条目上按右键，焦点卡在条目上出不去，只能按 OK 进移动模式，删不掉单条。
+- 根因：条目根容器（`item_py_source.xml` 的 `LinearLayoutCompat`）是整行宽的可聚焦视图，「Remove」按钮在它范围之内；Android 的 `FocusFinder` 找右侧焦点时看的是几何位置，按钮在条目容器内部、中心不在条目右侧，因此右键永远找不到它。
+- 修（`ui/dialog/PySourceDialog.java` 的 `FileAdapter.onBindViewHolder`）：条目根容器 `OnKeyListener` 里拦 `KEYCODE_DPAD_RIGHT` → `holder.binding.remove.requestFocus()`；「Remove」按钮拦 `KEYCODE_DPAD_LEFT` → 焦点回条目。其余按键（OK 进/出移动模式、上下换位）不变。
+
+**修复：手机版同一个视频能出弹幕的是 TV 版，手机版弹幕 0 条**
+
+- 根因：手机端 `autoLoadDanmaku` 用 `mHistoryKeyChanged()` 去重，而该方法在 `mHistory == null` 时直接返回 false → 自动加载永远被短路（TV 端同一处用 `name.hashCode()` 兜底，所以 TV 正常）。详情接口慢、从推送链接/历史直达播放、或 `PLAYER READY` 早于 `renderDetail` 时 `mHistory` 就是 null。
+- 修（`mobile/.../VideoActivity.java`）：去掉 `mHistoryKeyChanged()`，改为与 TV 端一致 —— `long id = mHistory == null || mHistory.getVodId() == null ? name.hashCode() : mHistory.getVodId().hashCode(); if (id == mDanmakuPlaybackId) return; mDanmakuPlaybackId = id;`；片名为空才直接返回。
+- 版本号 1.3.6（versionCode 1306）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.3.5（2026-12-25）
 
 **手机版 PY 资源管理弹窗缩小**：宽度由铺满屏宽改为 `min(屏宽 × 86%, 400dp)`（TV 端仍铺满）。

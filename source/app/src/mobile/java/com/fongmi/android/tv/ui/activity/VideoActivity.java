@@ -1304,7 +1304,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
             if (TextUtils.isEmpty(name)) name = mHistory.getVodName();
             episode = Objects.toString(mHistory.getVodRemarks(), "");
         }
-        if (TextUtils.isEmpty(name) || !mHistoryKeyChanged()) return;
+        if (TextUtils.isEmpty(name)) return;
+        // 与 TV 端一致：拿不到 history（详情还没回来 / 从推送链接进入）时用片名兜底算 id，
+        // 否则 mHistory 为 null 时这里永远返回「没变化」，自动加载弹幕一次都不会发生（弹幕 0 条）。
+        long id = mHistory == null || mHistory.getVodId() == null ? name.hashCode() : mHistory.getVodId().hashCode();
+        if (id == mDanmakuPlaybackId) return;
+        mDanmakuPlaybackId = id;
         final String keyword = name;
         final String ep = episode;
         Notify.show(R.string.danmaku_loading);
@@ -1333,14 +1338,6 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 });
             }
         }).start();
-    }
-
-    private boolean mHistoryKeyChanged() {
-        if (mHistory == null) return false;
-        long id = mHistory.getVodId() == null ? 0 : mHistory.getVodId().hashCode();
-        if (id == mDanmakuPlaybackId) return false;
-        mDanmakuPlaybackId = id;
-        return true;
     }
 
     private void syncDanmakuPosition() {

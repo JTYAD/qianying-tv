@@ -427,6 +427,12 @@ public class PySourceDialog extends DialogFragment {
             });
             holder.binding.getRoot().setOnKeyListener((view, keyCode, event) -> {
                 if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+                // 条目根容器是整行宽的可聚焦视图，「移除」按钮在它范围之内：
+                // 系统的焦点搜索认为按钮不在条目的右侧，遥控右键会卡在条目上选不中按钮，这里显式转交。
+                if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    holder.binding.remove.requestFocus();
+                    return true;
+                }
                 if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) {
                     // 移动模式下 OK 结束移动；否则选中这条进入移动模式
                     if (movingIndex >= 0) {
@@ -437,6 +443,13 @@ public class PySourceDialog extends DialogFragment {
                     return true;
                 }
                 return handleMoveKey(keyCode);
+            });
+            holder.binding.remove.setOnKeyListener((view, keyCode, event) -> {
+                if (event.getAction() == android.view.KeyEvent.ACTION_DOWN && keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
+                    holder.binding.getRoot().requestFocus();
+                    return true;
+                }
+                return false;
             });
             holder.binding.remove.setOnClickListener(view -> confirmRemove(file));
         }

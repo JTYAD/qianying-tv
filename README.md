@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.3.5**（versionCode 1305）
+- 当前版本：**1.3.6**（versionCode 1306）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,22 +23,23 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.3.5/   1.3.5 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.3.6/   1.3.6 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.3.5 改了什么（当前版本）
+## 1.3.6 改了什么（当前版本）
 
-1. **手机版 PY 资源管理弹窗缩小**：宽度 `min(屏宽 × 86%, 400dp)`（TV 仍铺满）。
-2. **全部弹窗统一透明玻璃样式**：`GlassUi` 通透变换 + `GlassAlertBuilder`（继承 MaterialAlertDialogBuilder，18 处全部替换）+ 底部/侧边弹层玻璃化；深浅模式自适应。
+1. **TV 版 PY 资源管理「移除」按钮可选中**：条目根容器整行可聚焦，系统焦点搜索认为按钮不在其右侧 → 显式在右键时把焦点交给该行的 Remove 按钮，左键返回条目。
+2. **手机版弹幕 0 条修复**：手机端 `autoLoadDanmaku` 在 `mHistory` 为 null 时被去重逻辑短路（TV 端有片名兜底）→ 改为与 TV 端一致的 id 计算，片名为空才跳过。
 3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
-4. 版本号 1.3.5（versionCode 1305）。
+4. 版本号 1.3.6（versionCode 1306）。
 
-详细说明见 `releases/v1.3.5/README.md`。
+详细说明见 `releases/v1.3.6/README.md`。
 
 ## 之前的版本
 
+- **1.3.5** — 手机版 PY 资源管理弹窗缩小（86%/400dp）；全部弹窗统一透明玻璃样式
 - **1.3.4** — 修复弹幕加载中切剧集/返回偶发崩溃（NPE：mService 为 null 时调 player()）
 - **1.3.3** — 修复 TV 选完 PY 点「确定」闪退（FileUriExposedException → FileProvider content://）
 - **1.3.2** — 恢复下载进度百分比（状态行带 %d%%），只去掉下载按钮上的数字文案
