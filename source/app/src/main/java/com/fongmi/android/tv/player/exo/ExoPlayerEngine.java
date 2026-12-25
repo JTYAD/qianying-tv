@@ -80,6 +80,12 @@ public final class ExoPlayerEngine implements PlayerEngine {
             player.prepare();
             return ErrorAction.RECOVERED;
         }
-        return error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ? ErrorAction.REFRESH : ErrorAction.FATAL;
+        // 流被截断（IO Unspecified）、容器解析失败（Container Unsupported）这类多半是源临时抽风：
+        // 先重取一次播放地址再试（PlayerManager.refreshAttempted 保证只重试一次），别立刻判死换源
+        return switch (error.errorCode) {
+            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+                 PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> ErrorAction.REFRESH;
+            default -> ErrorAction.FATAL;
+        };
     }
 }

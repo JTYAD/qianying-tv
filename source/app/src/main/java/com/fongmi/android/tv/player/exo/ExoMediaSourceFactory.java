@@ -48,7 +48,10 @@ final class ExoMediaSourceFactory implements MediaSource.Factory {
         Map<String, String> headers = ExoUtil.extractHeaders(item);
         Auth.Context auth = ExoUtil.extractAuth(item);
         var http = new OkHttpDataSource.Factory(OkHttp.player(auth)).setDefaultRequestProperties(headers);
-        var upstream = new ResolvingDataSource.Factory(new DefaultDataSource.Factory(App.get(), http), ExoMediaSourceFactory::resolveProxy);
+        // 每次只回 1MB 就断流的服务端（猫源 hgapple.mp4 之类）：EOF 时自动续 Range，避免误判失败换源。
+        // 必须紧贴 OkHttpDataSource（要读它的 Content-Range 才知道总长），DefaultDataSource 包在外面。
+        DataSource.Factory resumable = () -> new ResumableDataSource(http);
+        var upstream = new ResolvingDataSource.Factory(new DefaultDataSource.Factory(App.get(), resumable), ExoMediaSourceFactory::resolveProxy);
         if (item.localConfiguration.tag instanceof SabrSource sabr) return SabrDataSource.wrap(upstream, new SabrLoader(sabr, OkHttp.player(auth)));
         return upstream;
     }

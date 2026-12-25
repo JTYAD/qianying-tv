@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.0.2**（versionCode 2002）
+- 当前版本：**2.0.3**（versionCode 2003）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.0.2/   2.0.2 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.0.3/   2.0.3 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.0.2 改了什么（当前版本）
+## 2.0.3 改了什么（当前版本）
 
-1. **潇洒猫源**（xiaosage.361123.xyz/index.js.md5）配置失败 + 切站点「爬虫加载失败」：`/init` 404 视为无需初始化；可选 `index.manifest.json` 的 5xx 当「没有」；下载改 OkHttp 流式（gzip 自动解压 1.86MB、120s 读超时、跟随重定向）；启动超时 45s→90s。
-2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.2（versionCode 2002）。
+1. **「IO Unspecified」/「Container Unsupported」/ 别的播放器能播千映不能播**：猫源视频地址只回 1MB 就 EOF（206 + Content-Range total），ExoPlayer 当文件结束就断了。新增 `ResumableDataSource` 在 EOF 时自动续 Range；`IO_UNSPECIFIED` / `PARSING_CONTAINER_UNSUPPORTED` 也先 REFRESH 重取一次播放地址再判失败。
+2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.3（versionCode 2003）。
 
-详细说明见 `releases/v2.0.2/README.md`。
+详细说明见 `releases/v2.0.3/README.md`。
 
 ## 之前的版本
 
+- **2.0.2** — 潇洒猫源 /init 404 与 manifest 503 修复、NodeBundle 下载改 OkHttp 流式
 - **2.0.1** — 猫源 js.md5 添加超时（重试/单连接/UA）与切站点爬虫加载失败（超时放宽、熔断不阻断、session 自愈）
 - **2.0.0** — Node.js 内嵌进软件本体（:nodejs 模块 + libnode 两 ABI + bootstrap.js），支持 js.md5 配置与 node: 源
 - **1.4.1** — 手机卡片单击生效、弹幕接口编号重排、弹幕协议多格式

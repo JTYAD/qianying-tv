@@ -1,5 +1,15 @@
 # 更新日志
 
+## 2.0.3（2026-12-26）
+
+**修复：猫源/TVBox 源视频「IO Unspecified」「Container Unsupported」、别的播放器能播千映不能播、失败被立刻切走**
+
+- 根因（用本地 Windows Node 起潇洒猫源复现）：猫源（JmServer 风格，如 `hgapple.mp4?vid=…`）的视频地址**对任意 Range 请求只回 1 MB 就 EOF**，`206` + `Content-Range: bytes 0-1048575/11437521`。ExoPlayer 的 `OkHttpDataSource` 把 EOF 当文件结束 → 流在 1MB 处断 → 报 `IO Unspecified`（截在 moov/box 中间就是 `Container Unsupported`）→ 被判失败、立刻换源。ijk / mpv 等播放器遇到这种响应会自动续 Range，所以能播。
+- 修 1（新增 `player/exo/ResumableDataSource.java`）：包在 `OkHttpDataSource` 外层，从 `Content-Range` 的 total（或 200 的 Content-Length）拿整份长度；`read()` 遇到 EOF 而「已读绝对位置 < 本次请求终点」时，用 `DataSpec.position = 当前位置` 重新 open（自动带 `Range: bytes=N-`）续上；`limit` 认 `dataSpec.length`（普通 206 单段请求不越界），续传立刻又 EOF 就停（不死循环），上限 4096 次。
+- 修 2（`ExoMediaSourceFactory`）：`DataSource` 链改为 `OkHttpDataSource → ResumableDataSource → DefaultDataSource → ResolvingDataSource`，让续传紧贴 http 层（只有它能读响应头）。
+- 修 3（`ExoPlayerEngine.handleError`）：`ERROR_CODE_IO_UNSPECIFIED`、`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED` 与 `IO_BAD_HTTP_STATUS` 一样先走 `REFRESH`（重取一次播放地址再试，`PlayerManager.refreshAttempted` 保证只重试一次），不再立刻判死换源。
+- 版本号 2.0.3（versionCode 2003）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 2.0.2（2026-12-26）
 
 **针对性修复潇洒猫源（`https://xiaosage.361123.xyz/index.js.md5`）：添加时配置失败、加完后切站点「爬虫加载失败」**
