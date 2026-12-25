@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python 运行时已完全内嵌进 APK**，装完就能直接跑 CMS 的 `.py` 片源，不需要再装任何模块包。
 
-- 当前版本：**1.3.8**（versionCode 1308）
+- 当前版本：**1.3.9**（versionCode 1309）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,22 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v1.3.8/   1.3.8 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v1.3.9/   1.3.9 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 1.3.8 改了什么（当前版本）
+## 1.3.9 改了什么（当前版本）
 
-1. **在线更新卡片内容过长、按钮被顶出屏幕**：Release 正文与「发现新版本」卡片只保留每段概要一句、按 `1. 2. 3.` 编号（最多 6 条、每条 64 字内），去掉 ScrollView、说明限 12 行；按钮回到屏内。线上 v1.3.7 Release 正文同步改成 4 条编号概要。
-2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.3.8（versionCode 1308）。
+1. **手机版同片源仍无弹幕**：对照 1.2.1 初版与上游 FongMi：集数改用真正在播那一集的名字（`VodPlaybackInfo.episodeName`，拿了才退回 history 备注）；去重 key 改成 `片名|集数`，搜不到/服务未就绪会重试；`renderDetail / renderHistory / renderPlaybackMetadata` 到位后各补一次自动加载。
+2. **搜索接口不再互相遮蔽**：`DanmakuApi.collectApis()` 由「用户接口非空就不读配置」改为合并去重（用户列表 + 旧单条 + 配置 `danmaku`，跳过 example.com 占位），并加 `Trans.t2s` 繁转简。
+3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 1.3.9（versionCode 1309）。
 
-详细说明见 `releases/v1.3.8/README.md`。
+详细说明见 `releases/v1.3.9/README.md`。
 
 ## 之前的版本
 
+- **1.3.8** — 在线更新卡片只显示 `1. 2. 3.` 编号概要，按钮回到屏内
 - **1.3.7** — 手机弹幕找不到修复（集数清洗+退回按片名搜）；弹幕接口「检测」按钮；网页推送接口回执；更新说明中文
 - **1.3.6** — TV PY 资源管理「移除」右键可选中（按键焦点）；手机版弹幕 0 条修复（history 为空时加载被短路）
 - **1.3.5** — 手机版 PY 资源管理弹窗缩小（86%/400dp）；全部弹窗统一透明玻璃样式

@@ -122,7 +122,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private VideoViewModel mViewModel;
     private VodPlaybackController mVod;
     private com.fongmi.android.tv.danmaku.DanmakuView mDanmakuView;
-    private long mDanmakuPlaybackId = -1;
+    private String mDanmakuKey = "";
+    private String mDanmakuFailedKey = "";
     private FlagAdapter mFlagAdapter;
     private EpisodeAdapter mEpisodeAdapter;
     private QualityAdapter mQualityAdapter;
@@ -705,6 +706,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void renderDetail(Vod item, History history) {
         mHistory = history;
+        autoLoadDanmaku(false);
         mBinding.swipeLayout.setRefreshing(false);
         mBinding.progressLayout.showContent();
         renderFallbackName(item.getName());
@@ -796,6 +798,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void renderHistory(History history) {
         mHistory = history;
+        autoLoadDanmaku(false);
         mBinding.control.action.opening.setText(openingText(history.getOpening()));
         mBinding.control.action.ending.setText(endingText(history.getEnding()));
         setScale(getScale());
@@ -824,6 +827,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.title.setSelected(true);
         mBinding.control.subtitle.setText(metadata.subtitle);
         mBinding.control.subtitle.setVisibility(TextUtils.isEmpty(metadata.subtitle) ? View.GONE : View.VISIBLE);
+        autoLoadDanmaku(false);
     }
 
     @Override
@@ -1299,25 +1303,26 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private void autoLoadDanmaku(boolean manual) {
         if (!com.fongmi.android.tv.setting.DanmakuSetting.isEnabled() && !manual) return;
         String name = getName();
-        String episode = "";
-        if (mHistory != null) {
-            if (TextUtils.isEmpty(name)) name = mHistory.getVodName();
-            episode = Objects.toString(mHistory.getVodRemarks(), "");
-        }
+        if (TextUtils.isEmpty(name) && mHistory != null) name = Objects.toString(mHistory.getVodName(), "");
+        if (TextUtils.isEmpty(name)) name = Objects.toString(com.fongmi.android.tv.playback.vod.VodPlaybackInfo.get().title(), "");
+        // 集数优先用真正在播的那一集的名字（上游同样是 history.vodName + episode.name），
+        // 拿不到才退回 history 的备注（备注常是「更新至12集」这种整句，搜不到东西）。
+        String episode = Objects.toString(com.fongmi.android.tv.playback.vod.VodPlaybackInfo.get().episodeName(), "");
+        if (TextUtils.isEmpty(episode) && mHistory != null) episode = Objects.toString(mHistory.getVodRemarks(), "");
         if (TextUtils.isEmpty(name)) return;
-        // 与 TV 端一致：拿不到 history（详情还没回来 / 从推送链接进入）时用片名兜底算 id，
-        // 否则 mHistory 为 null 时这里永远返回「没变化」，自动加载弹幕一次都不会发生（弹幕 0 条）。
-        long id = mHistory == null || mHistory.getVodId() == null ? name.hashCode() : mHistory.getVodId().hashCode();
-        if (id == mDanmakuPlaybackId) return;
-        mDanmakuPlaybackId = id;
         final String keyword = name;
         final String ep = episode;
+        String key = keyword + '|' + ep;
+        if (key.equals(mDanmakuKey) || key.equals(mDanmakuFailedKey)) return;
+        mDanmakuKey = key;
         com.fongmi.android.tv.setting.DanmakuSetting.putLastQuery(keyword, ep);
         Notify.show(R.string.danmaku_loading);
         new Thread(() -> {
             try {
                 java.util.List<com.fongmi.android.tv.bean.Danmaku> list = com.fongmi.android.tv.danmaku.DanmakuApi.search(keyword, ep);
                 if (list.isEmpty()) {
+                    // 这个关键词搜过了没结果就记下来；等集数/片名变化（key 变了）再重新搜
+                    mDanmakuFailedKey = key;
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         Notify.show(R.string.danmaku_not_found);
@@ -1327,12 +1332,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 com.fongmi.android.tv.bean.Danmaku first = list.get(0);
                 java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = com.fongmi.android.tv.danmaku.DanmakuApi.load(first.getUrl());
                 runOnUiThread(() -> {
-                    if (!canApplyDanmaku()) return;
+                    if (!canApplyDanmaku()) {
+                        // 播放服务还没连上：清掉 key，STATE_READY 时再搜一次（否则这次结果被丢掉就再也不搜）
+                        mDanmakuKey = "";
+                        return;
+                    }
                     mDanmakuView.setItems(items);
                     mDanmakuView.seek(danmakuPosition());
                     Notify.show(getString(R.string.danmaku_loaded, items.size()));
                 });
             } catch (Exception e) {
+                mDanmakuFailedKey = key;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     Notify.show(e.getMessage() == null ? e.toString() : e.getMessage());
@@ -1358,7 +1368,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public void onReloadDanmaku() {
-        mDanmakuPlaybackId = -1;
+        mDanmakuKey = "";
+        mDanmakuFailedKey = "";
         autoLoadDanmaku(true);
     }
 

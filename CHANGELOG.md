@@ -1,5 +1,22 @@
 # 更新日志
 
+## 1.3.9（2026-12-25）
+
+**修复：手机版同片源依旧没弹幕（TV 版有），对比 1.2.1 初版弹幕 + 上游实现后定位**
+
+- 对比结论：1.2.1 初版和现在的 `autoLoadDanmaku` 大框架没变（`STATE_READY → DanmakuApi.search(name, episode)`），真正的差别有三处：
+  1. 集数来源：两端一直用 `mHistory.getVodRemarks()`（「更新至12集」这种整句）；上游（FongMi `VodPlaybackMedia.searchDanmaku`）用的是 **`history.getVodName()` + `episode.getName()`**。
+  2. 上游搜索前先 `Trans.t2s(name/episode)` 繁转简；我们没做。
+  3. 上游候选接口是「用户接口 → 配置 danmaku」，我们这里是**互斥**的：只要 `danmaku_api_list` 非空就不再读配置里的 `danmaku` 字段 —— 设备上残留一个失效接口（或占位地址）就把配置里可用的接口彻底挡住，正好解释「TV 有、手机没有」。
+- 修（`mobile/.../VideoActivity.java`）：
+  - 集数优先取**真正在播那一集的名字** `VodPlaybackInfo.get().episodeName()`，空了才退回 `mHistory.getVodRemarks()`；片名同理（intent name → history.vodName → VodPlaybackInfo.title）。
+  - 去重 key 由 `vodId.hashCode()` 改成 `片名|集数` 字符串；搜不到/异常/服务未就绪时记录 `mDanmakuFailedKey` 并清 key，等集数或片名变化再自动重试（原来一旦 READY 那次搜空就永久不再搜）。
+  - `renderDetail` / `renderHistory` / `renderPlaybackMetadata` 三个回调都补 `autoLoadDanmaku(false)`：集数、片名到位后自动再搜一次。
+- 修（`danmaku/DanmakuApi.java`）：
+  - `collectApis()` 改为**合并**：用户接口列表 + 旧单条接口 + 配置 `danmaku` 字段，按序去重，并跳过 `example.com` 占位地址；删掉互斥的 `resolveApi()`。
+  - 搜索前 `Trans.t2s()` 繁转简（片名 + 集数），与上游一致。
+- 版本号 1.3.9（versionCode 1309）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 1.3.8（2026-12-25）
 
 **修复：在线更新卡片内容太长、按钮被顶出屏幕**

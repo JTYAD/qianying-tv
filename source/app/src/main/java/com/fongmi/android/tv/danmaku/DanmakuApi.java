@@ -46,7 +46,18 @@ public final class DanmakuApi {
         // 集数备注不能整句当集数丢给接口：TV 首次 READY 时 history 往往还没到，episode 为空；
         // 手机 history 先到，episode 是「更新至12集」这类备注整句，接口按 episode 一筛就全没了
         // → 同一个视频表现为 TV 有弹幕、手机「没有找到当前视频的弹幕源」。
+        // 上游写法：片名/集数先繁转简再丢给接口（手机系统是繁体时标题常是繁体，接口多半只认简体）
+        try {
+            String s = com.github.catvod.utils.Trans.t2s(name);
+            if (!TextUtils.isEmpty(s)) name = s;
+        } catch (Throwable ignored) {
+        }
         String ep = cleanEpisode(episode);
+        try {
+            String s = com.github.catvod.utils.Trans.t2s(ep);
+            if (s != null) ep = s;
+        } catch (Throwable ignored) {
+        }
         List<Danmaku> items = searchOnce(name, ep);
         if (items.isEmpty() && !ep.isEmpty()) items = searchOnce(name, "");
         return items;
@@ -80,29 +91,34 @@ public final class DanmakuApi {
         return items;
     }
 
-    /** 用户填写的搜索接口列表（多接口）；为空时回落到配置里的 danmaku 字段。 */
+    /**
+     * 所有候选搜索接口：用户填写的接口列表 + 旧单条接口 + 配置（vod config）里的 danmaku 字段，按序去重。
+     * 以前是「用户接口列表非空就不用配置里的 danmaku」——一旦设备上残留了一个失效的旧接口，
+     * 配置里那个本来可用的接口就永远轮不到，表现就是「TV 有弹幕、手机没有」。
+     */
     private static List<String> collectApis() {
         List<String> apis = new ArrayList<>();
-        for (DanmakuSetting.ApiItem item : DanmakuSetting.getApiList()) {
-            if (!TextUtils.isEmpty(item.url)) apis.add(item.url);
-        }
-        if (apis.isEmpty()) {
-            String api = resolveApi();
-            if (!TextUtils.isEmpty(api)) apis.add(api);
+        for (DanmakuSetting.ApiItem item : DanmakuSetting.getApiList()) addApi(apis, item.url);
+        addApi(apis, DanmakuSetting.getApi());
+        try {
+            addApi(apis, VodConfig.get().getConfig().getDanmaku());
+        } catch (Exception ignored) {
         }
         return apis;
+    }
+
+    private static void addApi(List<String> apis, String url) {
+        if (TextUtils.isEmpty(url)) return;
+        String value = url.trim();
+        // 输入框的示例占位地址（example.com）不算真实接口，别让它挡住后面可用的
+        if (value.isEmpty() || value.contains("example.com")) return;
+        if (!apis.contains(value)) apis.add(value);
     }
 
     /** 检测用：只用这一条用户填写的搜索接口查一次，异常直接抛给调用方显示原因。 */
     public static List<Danmaku> searchApi(String api, String name, String episode) throws IOException {
         if (TextUtils.isEmpty(api)) return new ArrayList<>();
         return searchGeneric(api, name, episode);
-    }
-
-    private static String resolveApi() {
-        String api = DanmakuSetting.getApi();
-        if (!TextUtils.isEmpty(api)) return api;
-        return VodConfig.get().getConfig().getDanmaku();
     }
 
     /** 通用搜索接口：网址带 {name}/{episode} 时用 GET，否则 POST 表单；返回 [{name,url}]。 */
