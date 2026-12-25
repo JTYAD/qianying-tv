@@ -30,7 +30,7 @@
 
 ## 2.0.2 改了什么（当前版本）
 
-1. **潇洒猫源**（xiaosage.361123.xyz/index.js.md5）配置失败 + 切站点「爬虫加载失败」：`/init` 404 视为无需初始化；可选 `index.manifest.json` 的 5xx 当「没有」；下载改 OkHttp 流式（gzip 自动解压 1.86MB、120s 读超时、跟随重定向）；启动超时 45s→90s。
+1. **针对特定源**配置失败 + 切站点「爬虫加载失败」：`/init` 404 视为无需初始化；可选 `index.manifest.json` 的 5xx 当「没有」；下载改 OkHttp 流式（gzip 自动解压 1.86MB、120s 读超时、跟随重定向）；启动超时 45s→90s。
 2. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.2（versionCode 2002）。
 
 详细说明见 `releases/v2.0.2/README.md`。
