@@ -31,7 +31,7 @@
 ## 2.0.0 改了什么（当前版本）
 
 1. **Node.js 内嵌进软件本体**（重大版本）：`:nodejs` 模块把 `libnode.so` + `libnodebridge.so` + `libc++_shared.so` + `assets/nodejs/bootstrap.js` + 上游 NodeClient/NodeSpider 等全部编进 APK，直接支持 `index.js.md5` 配置与 `node:` 开头的 JS 爬虫源，不用再装 runtime-nodejs 模块 APK。
-2. 体积增加：手机 arm64 包约 128MB、armv7 约 117MB（libnode 48.8MB / 42.6MB）。
+2. 体积增加：手机 arm64 包 96.9MB、armv7 84.1MB（libnode 48.8MB / 42.6MB 已含）。
 3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.0.0（versionCode 2000）。
 
 详细说明见 `releases/v2.0.0/README.md`。

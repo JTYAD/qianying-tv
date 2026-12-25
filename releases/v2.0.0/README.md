@@ -6,10 +6,10 @@
 
 | 文件 | 说明 | 大小 |
 |---|---|---|
-| QianyingTV-2.0.0-mobile-arm64_v8a.apk | 手机版，arm64-v8a | ≈128 MB |
-| QianyingTV-2.0.0-mobile-armeabi_v7a.apk | 手机版，armeabi-v7a | ≈117 MB |
-| QianyingTV-2.0.0-tv-arm64_v8a.apk | 电视版，arm64-v8a | ≈128 MB |
-| QianyingTV-2.0.0-tv-armeabi_v7a.apk | 电视版，armeabi-v7a | ≈117 MB |
+| QianyingTV-2.0.0-mobile-arm64_v8a.apk | 手机版，arm64-v8a | 96.9 MB |
+| QianyingTV-2.0.0-mobile-armeabi_v7a.apk | 手机版，armeabi-v7a | 84.1 MB |
+| QianyingTV-2.0.0-tv-arm64_v8a.apk | 电视版，arm64-v8a | 96.9 MB |
+| QianyingTV-2.0.0-tv-armeabi_v7a.apk | 电视版，armeabi-v7a | 84.1 MB |
 | SHA256SUMS.txt | 4 个包的 SHA-256（`sha256sum -c SHA256SUMS.txt` 可直接校验） | — |
 
 `versionCode=2000`、`versionName=2.0.0`，签名证书 SHA-256 `2eb43904…6b93e` 不变。SDK 口径不变：**compileSdk 37 / targetSdk 36 / buildTools 37.0.0**。
