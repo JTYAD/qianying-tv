@@ -3,15 +3,13 @@ package com.fongmi.android.tv.ui.activity;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Parcelable;
 import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentStatePagerAdapter;
+import androidx.fragment.app.FragmentPagerAdapter;
 import androidx.leanback.widget.OnChildViewHolderSelectedListener;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -87,13 +85,18 @@ public class CollectActivity extends BaseActivity {
         search();
     }
 
+    private boolean syncing;
+
     @Override
     protected void initEvent() {
         mBinding.pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
             public void onPageSelected(int position) {
+                if (syncing) return;
+                syncing = true;
                 mAdapter.setSelected(position);
                 mBinding.collectSites.setSelectedPosition(position);
+                syncing = false;
             }
         });
         mBinding.collectSites.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
@@ -133,6 +136,7 @@ public class CollectActivity extends BaseActivity {
     }
 
     private void setPager() {
+        mBinding.pager.setOffscreenPageLimit(1);
         mBinding.pager.setAdapter(new PageAdapter(getSupportFragmentManager()));
     }
 
@@ -155,7 +159,10 @@ public class CollectActivity extends BaseActivity {
         @Override
         public void run() {
             int position = mBinding.collectSites.getSelectedPosition();
-            if (position >= 0 && position < mAdapter.getItemCount() && mBinding.pager.getCurrentItem() != position) mBinding.pager.setCurrentItem(position);
+            if (position < 0 || position >= mAdapter.getItemCount() || mBinding.pager.getCurrentItem() == position) return;
+            syncing = true;
+            mBinding.pager.setCurrentItem(position);
+            syncing = false;
         }
     };
 
@@ -170,10 +177,16 @@ public class CollectActivity extends BaseActivity {
         super.onBackInvoked();
     }
 
-    class PageAdapter extends FragmentStatePagerAdapter {
+    /**
+     * 2.1.2：改继承 FragmentPagerAdapter（原先 FragmentStatePagerAdapter）——
+     * 每来一个站点结果就 notifyDataSetChanged，前者会把已有页面 fragment 全部销毁重建
+     * （重建时 initView 又 addVideo 整页结果），N 个站点就有 O(N^2) 的卡片创建 → TV 上搜索结果页卡死。
+     * FragmentPagerAdapter 用 attach/detach 保住已有 fragment，只有新增位置才会新建。
+     */
+    class PageAdapter extends FragmentPagerAdapter {
 
         public PageAdapter(@NonNull FragmentManager fm) {
-            super(fm);
+            super(fm, BEHAVIOR_SET_USER_VISIBLE_HINT);
         }
 
         @NonNull
@@ -187,18 +200,5 @@ public class CollectActivity extends BaseActivity {
             return mAdapter.getItemCount();
         }
 
-        @Override
-        public void destroyItem(@NonNull ViewGroup container, int position, @NonNull Object object) {
-        }
-
-        @Nullable
-        @Override
-        public Parcelable saveState() {
-            return null;
-        }
-
-        @Override
-        public void restoreState(@Nullable Parcelable state, @Nullable ClassLoader loader) {
-        }
     }
 }

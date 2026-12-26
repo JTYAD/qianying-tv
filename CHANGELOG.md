@@ -1,5 +1,14 @@
 # 更新日志
 
+## 2.1.2（2026-12-26）
+
+**修复：TV 搜索结果页卡顿 / 点进视频卡顿；猫源配置中心二维码显示不全扫不了**
+
+- **TV 搜索卡顿**（`leanback/.../CollectActivity`）：`PageAdapter` 由 `FragmentStatePagerAdapter` 改为 `FragmentPagerAdapter`（`BEHAVIOR_SET_USER_VISIBLE_HINT`）。原来每来一个站点结果就 `notifyDataSetChanged()`，前者会把已存在的页面 fragment 全部销毁重建（重建时 `initView` 又 `addVideo` 整页结果），N 个站点就是 O(N²) 的卡片创建 → TV 上出结果卡死、点进视频也卡。`pager.setOffscreenPageLimit(1)`；去掉了 `destroyItem/saveState/restoreState` 空实现；`CollectSiteAdapter.setSelected` 改为只刷新旧/新两项（原来 `notifyItemRangeChanged(0, size)` 每次都全列刷新）。
+- **点进视频卡顿**（`leanback/.../CollectFragment.onItemClick`）：点开视频前 `mViewModel.stopSearch()`，不让剩余站点的结果继续回来往后台页面塞卡片。
+- **二维码显示不全**（`ui/dialog/WebQrCodeDialog`）：① 原 `getBuilder()` 里 `setView(binding.getRoot())` 时 `binding` 还是 null（`onCreateDialog` 里 `getBuilder()` 早于 `initView()`）→ 改成 `setView(getBinding().getRoot())`；② 二维码按屏幕尺寸自适应（`min(220dp, 屏高×0.38, 屏宽×0.22)`，下限 110dp），不再被 TV 弹窗窗口高度裁掉；③ 改用 `QRCode.getThemedBitmap`（浅底深码，深色主题下对比度足够）；弹窗宽度 380→420dp（`min(420dp, 屏宽×0.5)`）。
+- 版本号 2.1.2（versionCode 2102）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 2.1.1（2026-12-26）
 
 **修复：TVBox / PY 源加载不成功、播放报 IO Unspecified / 播放地址加载失败、失败就立刻换源**

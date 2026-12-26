@@ -18,12 +18,14 @@ public class CollectSiteAdapter extends RecyclerView.Adapter<CollectSiteAdapter.
     private final List<Collect> mItems = new ArrayList<>();
 
     public void add(Collect item) {
+        item.setSelected(mItems.size() == selectedIndex);
         mItems.add(item);
         notifyItemInserted(mItems.size() - 1);
     }
 
     public void clear() {
         mItems.clear();
+        selectedIndex = -1;
         notifyDataSetChanged();
     }
 
@@ -31,9 +33,20 @@ public class CollectSiteAdapter extends RecyclerView.Adapter<CollectSiteAdapter.
         return mItems.get(position);
     }
 
+    private int selectedIndex = -1;
+
     public void setSelected(int position) {
-        for (int i = 0; i < mItems.size(); i++) mItems.get(i).setSelected(i == position);
-        notifyItemRangeChanged(0, mItems.size());
+        if (selectedIndex == position) return;
+        int old = selectedIndex;
+        selectedIndex = position;
+        if (old >= 0 && old < mItems.size()) {
+            mItems.get(old).setSelected(false);
+            notifyItemChanged(old);
+        }
+        if (position >= 0 && position < mItems.size()) {
+            mItems.get(position).setSelected(true);
+            notifyItemChanged(position);
+        }
     }
 
     @Override

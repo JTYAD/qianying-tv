@@ -145,6 +145,8 @@ public class CollectFragment extends BaseFragment implements CustomScroller.Call
             return;
         }
         requireActivity().setResult(Activity.RESULT_OK);
+        // 2.1.2：点进视频时停掉仍在跑的搜索（否则剩余站点的结果还会继续回来、往后台页面里塞卡片，进播放页就卡）
+        if (mViewModel != null) mViewModel.stopSearch();
         if (item.isFolder()) VodActivity.start(requireActivity(), item.getSiteKey(), Result.folder(item));
         else VideoActivity.collect(requireActivity(), item.getSiteKey(), item);
     }

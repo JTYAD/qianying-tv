@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.1.1**（versionCode 2101）
+- 当前版本：**2.1.2**（versionCode 2102）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,22 +23,22 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.1.1/   2.1.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.1.2/   2.1.2 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.1.1 改了什么（当前版本）
+## 2.1.2 改了什么（当前版本）
 
-1. **失败先同集重载一次再换源**：`VodPlaybackController.playbackError` 加 `retryPlayback()`（每集一次），不再一报错就切站点。
-2. **超时放宽**：`TIMEOUT_PLAY` 15→30s、`TIMEOUT_PARSE_DEF/WEB` 15→30s、`TIMEOUT_VOD` 30→45s、`TIMEOUT_SEARCH` 30→45s。
-3. **爬虫 jar 下载 3 次重试**（`JarLoader.fetchJar`）。
-4. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.1.1（versionCode 2101）。
+1. **TV 搜索卡顿**：`CollectActivity` 的 pager 改 `FragmentPagerAdapter`（不再每来一条结果就重建所有页面）、`offscreenPageLimit=1`、`CollectSiteAdapter.setSelected` 只刷新变动项；点进视频前 `stopSearch()`。
+2. **猫源配置中心二维码显示不全**：`WebQrCodeDialog` 修 `binding` 空指针（`getBuilder()` 里先 `getBinding()`）、二维码按屏幕尺寸自适应、改用 themed（浅底深码）、弹窗宽度 420dp 上限。
+3. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.1.2（versionCode 2102）。
 
-详细说明见 `releases/v2.1.1/README.md`。
+详细说明见 `releases/v2.1.2/README.md`。
 
 ## 之前的版本
 
+- **2.1.1** — 播放报错先同集重载一次再换源、超时放宽、爬虫 jar 下载 3 次重试
 - **2.1.0** — TV 搜索结果页竖排、PY 站点排最后、猫源配置中心扫码、封面修复、瘦身（56.5MB）、TV 弹幕弹窗焦点高亮
 - **2.0.3** — ResumableDataSource 修 1MB 断流（IO Unspecified / Container Unsupported）
 - **2.0.2** — 特定源 /init 404 与 manifest 503 修复、NodeBundle 下载改 OkHttp 流式

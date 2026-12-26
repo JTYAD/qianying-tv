@@ -48,7 +48,8 @@ public class WebQrCodeDialog extends BaseAlertDialog {
 
     @Override
     protected MaterialAlertDialogBuilder getBuilder() {
-        return builder().setView(binding.getRoot());
+        // 必须先 getBinding() 拿到视图再 setView（onCreateDialog 里 getBuilder() 早于 initView）
+        return builder().setView(getBinding().getRoot());
     }
 
     @Override
@@ -58,7 +59,19 @@ public class WebQrCodeDialog extends BaseAlertDialog {
         if (!title.isEmpty()) binding.title.setText(title);
         else binding.title.setVisibility(android.view.View.GONE);
         binding.url.setText(url);
-        binding.code.setImageBitmap(QRCode.getWhiteBitmap(url, QRCode.DEFAULT_SIZE, 4));
+        // 2.1.2：二维码按屏幕高度自适应。TV 弹窗窗口高度有限，固定 220dp 的二维码常被裁掉一半 → 扫不了。
+        float density = getResources().getDisplayMetrics().density;
+        int screenH = (int) (ResUtil.getScreenHeight() / density);
+        int screenW = (int) (ResUtil.getScreenWidth() / density);
+        int qrDp = Math.min(QRCode.DEFAULT_SIZE, Math.min((int) (screenH * 0.38f), (int) (screenW * 0.22f)));
+        qrDp = Math.max(qrDp, 110);
+        int qrPx = ResUtil.dp2px(qrDp);
+        android.view.ViewGroup.LayoutParams lp = binding.code.getLayoutParams();
+        lp.width = qrPx;
+        lp.height = qrPx;
+        binding.code.setLayoutParams(lp);
+        // 深色主题下用 themed（浅底深码），电视上更好扫
+        binding.code.setImageBitmap(QRCode.getThemedBitmap(requireContext(), url, qrDp, 4));
     }
 
     @Override
@@ -76,7 +89,7 @@ public class WebQrCodeDialog extends BaseAlertDialog {
         super.onStart();
         Dialog dialog = getDialog();
         if (dialog != null && dialog.getWindow() != null) {
-            int width = Math.min(ResUtil.dp2px(380), (int) (ResUtil.getScreenWidth() * 0.42f));
+            int width = Math.min(ResUtil.dp2px(420), (int) (ResUtil.getScreenWidth() * 0.5f));
             dialog.getWindow().setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         if (binding != null) binding.open.requestFocus();
