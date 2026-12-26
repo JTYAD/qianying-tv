@@ -849,4 +849,8 @@
     <string name="web_qrcode_title">Scan to configure</string>
     <string name="web_qrcode_hint">Scan with your phone to configure on the web page; it syncs back to this TV</string>
     <string name="web_qrcode_open">Open on TV</string>
+    <string name="config_update_node">Update config</string>
+    <string name="config_update_node_done">Config is up to date</string>
+    <string name="config_update_node_updated">Config updated</string>
+    <string name="config_update_node_kept">Update failed, kept cached config: %1$s</string>
 </resources>

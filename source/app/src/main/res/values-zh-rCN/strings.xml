@@ -812,4 +812,8 @@
     <string name="web_qrcode_title">扫码配置</string>
     <string name="web_qrcode_hint">手机扫码在网页端配置，保存后自动同步到电视</string>
     <string name="web_qrcode_open">在电视上打开</string>
+    <string name="config_update_node">更新配置</string>
+    <string name="config_update_node_done">配置已是最新</string>
+    <string name="config_update_node_updated">配置已更新</string>
+    <string name="config_update_node_kept">更新失败，继续使用本地缓存：%1$s</string>
 </resources>

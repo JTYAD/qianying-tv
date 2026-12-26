@@ -39,6 +39,8 @@ public class VodConfig extends BaseConfig {
 
     private static final String TAG = VodConfig.class.getSimpleName();
 
+    /** 2.1.3：本次 load 是否强制联网检查猫源更新（只由 updateNode() 置位，普通 load 走本地缓存）。 */
+    private volatile boolean forceNodeRefresh;
     private Site home;
     private String wall;
     private Parse parse;
@@ -75,6 +77,13 @@ public class VodConfig extends BaseConfig {
 
     public static void load(Config config, Callback callback) {
         get().clear().config(config).load(callback);
+    }
+
+    /** 2.1.3：手动更新猫源（node 配置）——强制联网拉 md5 对比，有变化才下载替换；非 node 配置等同普通 load。 */
+    public static void updateNode(Config config, Callback callback) {
+        VodConfig instance = get().clear().config(config);
+        instance.forceNodeRefresh = true;
+        instance.load(callback);
     }
 
     public VodConfig init() {
@@ -147,8 +156,10 @@ public class VodConfig extends BaseConfig {
         NodeRuntime runtime = NodeRuntime.get();
         if (!node) runtime.clear();
         NodeRuntimeApi.LoadedConfig loaded = null;
+        boolean force = forceNodeRefresh;
+        forceNodeRefresh = false;
         try {
-            if (node) loaded = runtime.loadConfig(config.getUrl());
+            if (node) loaded = runtime.loadConfig(config.getUrl(), force);
             String json = node ? loaded.json() : Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
             runtime.prune(loaded, Config.getAll(VOD).stream().map(Config::getUrl).toList(), config.getUrl());
             checkJson(config, Json.parse(json).getAsJsonObject(), loaded);

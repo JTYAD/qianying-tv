@@ -21,6 +21,21 @@ public interface NodeRuntimeApi extends RuntimePlugin {
 
         LoadedConfig loadConfig(String source) throws Exception;
 
+        /** 强制联网检查更新：本地缓存 md5 与远端不同才下载替换。默认退回普通 loadConfig。 */
+        default LoadedConfig loadConfig(String source, boolean force) throws Exception {
+            return loadConfig(source);
+        }
+
+        /** 最近一次 load 是否真的换上了新下载的 bundle（用于「配置已更新 / 已是最新」提示）。 */
+        default boolean lastLoadUpdated() {
+            return false;
+        }
+
+        /** 最近一次强制更新失败的原因（空串表示没有失败；失败时旧缓存仍在用）。 */
+        default String lastUpdateError() {
+            return "";
+        }
+
         void check() throws Exception;
 
         void clear();

@@ -79,10 +79,14 @@ public class ConfigDialog extends BaseAlertDialog {
         binding.text.setText(url = getUrl());
         binding.text.setSelection(TextUtils.isEmpty(url) ? 0 : url.length());
         binding.positive.setText(edit ? R.string.dialog_edit : R.string.dialog_positive);
+        // 2.1.3：点播配置是猫源（index.js.md5）时，给一个「更新配置」按钮：手动联网查 md5，有变化才下载
+        boolean node = type == 0 && com.fongmi.android.tv.api.node.NodeRuntime.isConfig(url);
+        binding.update.setVisibility(node && !edit ? View.VISIBLE : View.GONE);
     }
 
     @Override
     protected void initEvent() {
+        binding.update.setOnClickListener(this::onUpdateNode);
         binding.phone.setOnClickListener(view -> LocalConnectDialog.show(requireActivity(), "settings"));
         binding.choose.setOnClickListener(this::onChoose);
         binding.positive.setOnClickListener(this::onPositive);
@@ -96,6 +100,29 @@ public class ConfigDialog extends BaseAlertDialog {
         binding.text.setOnEditorActionListener((textView, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) binding.positive.performClick();
             return true;
+        });
+    }
+
+    /** 手动更新猫源配置：强制联网拉 md5 对比，有变化才下载；失败保留旧缓存。 */
+    private void onUpdateNode(View view) {
+        Config config = Config.find(getUrl(), type);
+        if (config == null || !com.fongmi.android.tv.api.node.NodeRuntime.isConfig(getUrl())) return;
+        dismiss();
+        com.fongmi.android.tv.utils.Notify.show(R.string.update_check);
+        com.fongmi.android.tv.api.config.VodConfig.updateNode(config, new com.fongmi.android.tv.impl.Callback() {
+            @Override
+            public void success() {
+                com.fongmi.android.tv.api.node.NodeRuntime runtime = com.fongmi.android.tv.api.node.NodeRuntime.get();
+                String error = runtime.lastUpdateError();
+                if (!error.isEmpty()) com.fongmi.android.tv.utils.Notify.show(com.fongmi.android.tv.App.get().getString(R.string.config_update_node_kept, error));
+                else if (runtime.lastUpdated()) com.fongmi.android.tv.utils.Notify.show(R.string.config_update_node_updated);
+                else com.fongmi.android.tv.utils.Notify.show(R.string.config_update_node_done);
+            }
+
+            @Override
+            public void error(String msg) {
+                com.fongmi.android.tv.utils.Notify.show(msg);
+            }
         });
     }
 

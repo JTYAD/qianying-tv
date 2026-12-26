@@ -1,5 +1,15 @@
 # 更新日志
 
+## 2.1.3（2026-12-26）
+
+**猫源配置改成「一次下载、本地缓存优先、手动更新」**
+
+- **缓存优先（启动不再联网）**：`NodeBundle.prepare(context, source, force)` —— `force=false` 时本地已有有效 bundle（`active`，且不是上次没确认的 `.pending` 半成品）直接返回，**不发任何网络请求**（以前每次启动都要先拉 `index.js.md5`、`index.config.js.md5`、`index.manifest.json` 三个文件 + 各 4 次重试，猫源 CDN 抽风时启动要等十几秒甚至报「配置取得失败」）。
+- **手动更新**：`VodConfig.updateNode(config, callback)` → `NodeClient.loadConfig(source, true)` → `NodeBundle.prepare(..., force=true)` 才去拉 md5 对比，有变化才下载 `index.js`/`index.config.js` 并原子替换（`active`→`previous` 回滚目录照旧保留）。入口：点播配置弹窗（`ConfigDialog`，TV + 手机）里配置是猫源（`index.js.md5`）时多一个「更新配置」按钮，结果提示「配置已更新 / 配置已是最新 / 更新失败，继续使用本地缓存：<原因>」。
+- **更新失败不毁配置**：强制更新时联网失败（md5 拉不到、下载失败、md5 校验不过）→ 保留旧缓存继续用并记 `lastUpdateError`，界面提示原因；不再把已经能用的配置弄成加载失败。
+- 新增 API：`NodeRuntimeApi.Client.loadConfig(source, force)`（默认退回旧方法）、`lastLoadUpdated()`、`lastUpdateError()`；`NodeRuntime.loadConfig(source, force)`、`lastUpdated()`、`lastUpdateError()`；三套 strings 加 `config_update_node*` 文案。
+- 版本号 2.1.3（versionCode 2103）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 2.1.2（2026-12-26）
 
 **修复：TV 搜索结果页卡顿 / 点进视频卡顿；猫源配置中心二维码显示不全扫不了**

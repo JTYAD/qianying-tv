@@ -45,6 +45,14 @@ public final class NodeBundle {
     private static final int MAX_MD5_BYTES = 1024;
     private static final int MAX_MANIFEST_BYTES = 32 * 1024;
     private static final String PENDING = ".pending";
+    /** 2.1.3：最近一次强制更新失败的原因（失败时保留旧缓存继续用，界面据此提示「更新失败，继续使用本地缓存」）。 */
+    private static volatile String lastUpdateError = "";
+
+    static String takeUpdateError() {
+        String value = lastUpdateError;
+        lastUpdateError = "";
+        return value;
+    }
     private static final String TRUSTED_KEY = "trusted-key.sha256";
     private static final String HEALTH_INDEX = "module.exports = { start() { global.catServerFactory((req, res) => { req.resume(); res.writeHead(404); res.end(); }).listen(0); } };";
     private static final String HEALTH_CONFIG = "module.exports = {};";
@@ -99,6 +107,15 @@ public final class NodeBundle {
     }
 
     static NodeBundle prepare(Context context, String source) throws Exception {
+        return prepare(context, source, false);
+    }
+
+    /**
+     * force=false（默认，启动/普通加载）：本地已有有效 bundle 就直接用，**不发任何网络请求**（md5 侧车也不拉），
+     * 猫源 CDN 抽风/断网也能正常启动，省掉每次启动的 3 个请求与重试等待。
+     * force=true（用户点「更新配置」）：才去拉 md5 对比，有变化才下载替换。
+     */
+    static NodeBundle prepare(Context context, String source, boolean force) throws Exception {
         LoadSession session = new LoadSession();
         LoadSession previous = ACTIVE_LOAD.getAndSet(session);
         if (previous != null) previous.cancel();
@@ -108,7 +125,7 @@ public final class NodeBundle {
             String key = Crypto.sha256(source);
             synchronized (SOURCE_LOCKS.computeIfAbsent(key, ignored -> new Object())) {
                 session.check();
-                return prepare(context, source, key, session);
+                return prepare(context, source, key, session, force);
             }
         } finally {
             ACTIVE_LOAD.compareAndSet(session, null);
@@ -122,20 +139,36 @@ public final class NodeBundle {
         return new NodeBundle(root, Crypto.md5(HEALTH_INDEX), Crypto.md5(HEALTH_CONFIG));
     }
 
-    private static NodeBundle prepare(Context context, String source, String key, LoadSession session) throws Exception {
+    private static NodeBundle prepare(Context context, String source, String key, LoadSession session, boolean force) throws Exception {
         File sourceRoot = new File(context.getFilesDir(), "nodejs/bundles/" + key);
         File active = new File(sourceRoot, "active");
         NodeBundle stored = restorePrevious(active);
         pruneSourceRoot(sourceRoot);
+        // 2.1.3 缓存优先：本地 bundle 有效（且上次已确认能用，不是 pending 半成品）且没要求更新 → 直接返回，不联网
+        // （原来每次启动都要先拉 3 个 md5/manifest 文件，猫源 CDN 抽风时启动就卡/失败）
+        if (stored != null && !force && !stored.isPending()) return stored;
         String indexLocation = companion(source, "index.js");
         String configLocation = companion(source, "index.config.js");
         String configMd5Location = companion(source, "index.config.js.md5");
         String manifestLocation = companion(source, NodeManifest.FILE_NAME);
         // 猫源站经常抽风：md5 侧车偶尔 1-2 次超时/5xx，这里重试几轮再放弃，
         // 否则用户点一次「配置取得失败: timeout」要反复重试很多次才成功
-        String indexMd5 = retry(() -> fetchMd5(source, session), session);
-        String configMd5 = retry(() -> fetchMd5(configMd5Location, session), session);
-        String manifestText = retry(() -> fetchOptional(manifestLocation, MAX_MANIFEST_BYTES, session), session);
+        String indexMd5;
+        String configMd5;
+        String manifestText;
+        try {
+            indexMd5 = retry(() -> fetchMd5(source, session), session);
+            configMd5 = retry(() -> fetchMd5(configMd5Location, session), session);
+            manifestText = retry(() -> fetchOptional(manifestLocation, MAX_MANIFEST_BYTES, session), session);
+        } catch (IOException e) {
+            // 2.1.3：手动更新时联网失败（CDN 抽风/断网）→ 保留旧缓存继续用，别把已经能用的配置搞成「加载失败」
+            if (force && stored != null && !session.isCanceled()) {
+                SpiderDebug.log("NodeBundle", "Update check failed, keep cached bundle: %s", e.getMessage());
+                lastUpdateError = e.getMessage() == null ? e.toString() : e.getMessage();
+                return stored;
+            }
+            throw e;
+        }
         String trustedKey = readTrustedKey(sourceRoot);
         if (manifestText == null && !trustedKey.isEmpty()) throw new IOException("Signed Node bundle cannot downgrade to unsigned");
         NodeManifest manifest = manifestText == null ? null : NodeManifest.parse(manifestText);
@@ -143,7 +176,23 @@ public final class NodeBundle {
             session.check();
             return stored;
         }
-        File staging = new File(sourceRoot, "staging-" + UUID.randomUUID());
+        try {
+            return download(context, source, sourceRoot, active, stagingOf(sourceRoot), indexLocation, configLocation, indexMd5, configMd5, manifest, trustedKey, stored, session);
+        } catch (IOException e) {
+            if (stored != null && !session.isCanceled()) {
+                SpiderDebug.log("NodeBundle", "Update download failed, keep cached bundle: %s", e.getMessage());
+                lastUpdateError = e.getMessage() == null ? e.toString() : e.getMessage();
+                return stored;
+            }
+            throw e;
+        }
+    }
+
+    private static File stagingOf(File sourceRoot) {
+        return new File(sourceRoot, "staging-" + UUID.randomUUID());
+    }
+
+    private static NodeBundle download(Context context, String source, File sourceRoot, File active, File staging, String indexLocation, String configLocation, String indexMd5, String configMd5, NodeManifest manifest, String trustedKey, NodeBundle stored, LoadSession session) throws Exception {
         try {
             if (!staging.mkdirs() && !staging.isDirectory()) throw new IOException("Unable to create Node staging directory");
             File index = retry(() -> copy(indexLocation, new File(staging, "index.js"), MAX_INDEX_BYTES, new File(sourceRoot, ".downloads"), session), session);

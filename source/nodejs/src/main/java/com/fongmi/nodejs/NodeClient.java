@@ -79,6 +79,8 @@ public final class NodeClient implements NodeRuntimeApi.Client {
             .build();
 
     private final Callback callback;
+    private volatile boolean lastUpdated;
+    private volatile String lastUpdateError = "";
     private final Context context;
     private final Object profileLock = new Object();
     private final Set<Call> calls = Collections.newSetFromMap(new ConcurrentHashMap<>());
@@ -185,6 +187,11 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     }
 
     public synchronized String load(String source) throws Exception {
+        return load(source, false);
+    }
+
+    /** force=false：本地缓存优先、不联网；force=true：强制拉 md5 对比，有更新才下载。 */
+    public synchronized String load(String source, boolean force) throws Exception {
         checkLoadCanceled();
         NodeEmbedded.require();
         session++;
@@ -192,7 +199,9 @@ public final class NodeClient implements NodeRuntimeApi.Client {
         initializations.clear();
         loadCancellation = new AtomicBoolean();
         try {
-            NodeBundle prepared = NodeBundle.prepare(context, source);
+            NodeBundle prepared = NodeBundle.prepare(context, source, force);
+            lastUpdated = prepared.isPending();
+            lastUpdateError = NodeBundle.takeUpdateError();
             checkLoadCanceled();
             if (!canReuse(prepared)) start(prepared);
             String result = NodeConfigMapper.transform(get("/config"));
@@ -208,7 +217,21 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     }
 
     public synchronized LoadedConfig loadConfig(String source) throws Exception {
-        return new LoadedConfig(load(source), session);
+        return loadConfig(source, false);
+    }
+
+    public synchronized LoadedConfig loadConfig(String source, boolean force) throws Exception {
+        return new LoadedConfig(load(source, force), session);
+    }
+
+    @Override
+    public synchronized boolean lastLoadUpdated() {
+        return lastUpdated;
+    }
+
+    @Override
+    public synchronized String lastUpdateError() {
+        return lastUpdateError;
     }
 
     public synchronized void check() throws Exception {

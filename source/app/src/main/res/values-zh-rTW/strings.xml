@@ -812,4 +812,8 @@
     <string name="web_qrcode_title">掃碼設定</string>
     <string name="web_qrcode_hint">手機掃碼在網頁端設定，儲存後自動同步到電視</string>
     <string name="web_qrcode_open">在電視上開啟</string>
+    <string name="config_update_node">更新設定</string>
+    <string name="config_update_node_done">設定已是最新</string>
+    <string name="config_update_node_updated">設定已更新</string>
+    <string name="config_update_node_kept">更新失敗，繼續使用本機快取：%1$s</string>
 </resources>

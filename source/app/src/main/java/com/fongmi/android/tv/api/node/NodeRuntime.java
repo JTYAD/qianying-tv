@@ -54,7 +54,23 @@ public final class NodeRuntime implements NodeRuntimeApi.Callback {
 
     public NodeRuntimeApi.LoadedConfig loadConfig(String source) throws Exception {
         playback.clear();
-        return client().loadConfig(source);
+        return client().loadConfig(source, false);
+    }
+
+    /** force=true：强制联网检查猫源更新（md5 变了才下载）。 */
+    public NodeRuntimeApi.LoadedConfig loadConfig(String source, boolean force) throws Exception {
+        playback.clear();
+        return client().loadConfig(source, force);
+    }
+
+    /** 最近一次 loadConfig 是否换上了新下载的 bundle。 */
+    public boolean lastUpdated() {
+        return client != null && client.lastLoadUpdated();
+    }
+
+    /** 最近一次强制更新失败的原因（空串=没失败；失败时旧缓存继续用）。 */
+    public String lastUpdateError() {
+        return client == null ? "" : client.lastUpdateError();
     }
 
     public void cancelLoad() {
