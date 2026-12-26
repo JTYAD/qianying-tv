@@ -45,6 +45,8 @@ public class VodPlaybackController {
     private final VodFallbackPolicy fallbackPolicy;
     private final VodPreloader preloader;
     private final VerificationRetryPolicy verificationRetry = new VerificationRetryPolicy();
+    /** 2.1.1：播放报错后同一集只「重取一次播放地址」再换源（避免源抽风就立刻切走）。 */
+    private final VerificationRetryPolicy playbackRetry = new VerificationRetryPolicy();
     private History lastHistory;
     private SkipSegment activeSkip;
     private boolean manualEndingTriggered;
@@ -61,6 +63,7 @@ public class VodPlaybackController {
 
     public void reset() {
         verificationRetry.reset();
+        playbackRetry.reset();
         dataSource.cancelContent();
         preloader.clear();
         state.reset();
@@ -269,6 +272,7 @@ public class VodPlaybackController {
 
     public void selectFlag(Flag item) {
         if (!state.hasFlags()) return;
+        playbackRetry.reset();
         Flag selected = resolveFlag(item);
         if (selected.isBlockedByMissingNewPipe()) {
             host.showDetailMessage(Notify.getMissingModuleMessage(RuntimeModule.NEWPIPE));
@@ -293,6 +297,7 @@ public class VodPlaybackController {
 
     public void selectEpisode(Episode item) {
         if (!state.hasFlags()) return;
+        playbackRetry.reset();
         boolean explicit = !host.getVodPlayId().isEmpty();
         if (explicit) host.clearVodPlayId();
         if (preloader.seek(item)) return;
@@ -394,6 +399,7 @@ public class VodPlaybackController {
     }
 
     private void switchSource(Vod item, boolean autoFallback) {
+        playbackRetry.reset();
         state.setAutoFallback(autoFallback);
         saveCurrentHistory();
         preloader.clear();
@@ -414,6 +420,8 @@ public class VodPlaybackController {
         Result quality = state.getQuality();
         boolean verification = quality.getSabr() != null && SabrSource.verificationError(host.getNativePlaybackError()) != null;
         if (verification && (state.getPendingRequest() != null || retryVerification(quality))) return;
+        // 2.1.1：非验证类错误先同集重载一次（重新拿播放地址 / 重新解析），别动不动就换源
+        if (!verification && retryPlayback(quality)) return;
         String direct = verification ? quality.getYouTubeDirectQuality() : null;
         preloader.clear();
         if (isResolvedPlayback()) cancelResolvedPlayback();
@@ -426,6 +434,17 @@ public class VodPlaybackController {
         VodPlayRequest request = state.getPlayingRequest();
         if (!isCurrentResult(quality) || request == null || !state.hasEpisode() || isResolvedPlayback()) return false;
         if (!verificationRetry.tryAcquire(request.getKey(), request.getId())) return false;
+        History history = state.getHistory();
+        long position = host.getPlayerPosition();
+        if (position > 0 && history != null) history.setPosition(position);
+        reloadPlayback();
+        return true;
+    }
+
+    private boolean retryPlayback(Result quality) {
+        VodPlayRequest request = state.getPlayingRequest();
+        if (!isCurrentResult(quality) || request == null || !state.hasEpisode() || isResolvedPlayback()) return false;
+        if (!playbackRetry.tryAcquire(request.getKey(), request.getId())) return false;
         History history = state.getHistory();
         long position = host.getPlayerPosition();
         if (position > 0 && history != null) history.setPosition(position);
@@ -455,6 +474,7 @@ public class VodPlaybackController {
 
     public void replay() {
         verificationRetry.reset();
+        playbackRetry.reset();
         History history = state.getHistory();
         if (history != null) history.setPosition(C.TIME_UNSET);
         if (isResolvedPlayback() || isPlaybackResolutionFailed() || host.isPlayerEmpty()) reloadPlayback();

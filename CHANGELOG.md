@@ -1,5 +1,14 @@
 # 更新日志
 
+## 2.1.1（2026-12-26）
+
+**修复：TVBox / PY 源加载不成功、播放报 IO Unspecified / 播放地址加载失败、失败就立刻换源**
+
+- **同集先重载一次再换源**（`VodPlaybackController.playbackError`）：非 Sabr 类错误先 `retryPlayback()` —— 同一站点同一集只重取一次播放地址（`reloadPlayback()`，复用 `VerificationRetryPolicy` 的「每集只试一次」语义），失败才走原来的 `fallbackPolicy.playbackError()`（下一条线路 → 自动搜其他站点换源）。之前一报错就直接换站，表现就是「快速切换播放源」。重置点：`reset()` / `replay()` / `selectEpisode` / `selectFlag` / `switchSource`。
+- **超时放宽**（`Constant`）：`TIMEOUT_PLAY` 15s→30s（启动超时，慢源不再被判超时）、`TIMEOUT_PARSE_DEF` / `TIMEOUT_PARSE_WEB` 15s→30s（网页解析/JSON 解析）、`TIMEOUT_VOD` 30s→45s（详情/分类）、`TIMEOUT_SEARCH` 30s→45s。
+- **爬虫 jar 下载重试**（`JarLoader.fetchJar`）：`Download.create(jar, ...).get()` 失败重试 3 次（间隔 0.4/0.8s），宝盒这类 jar 放 CDN 的源偶发超时不再直接「爬虫加载失败」。
+- 版本号 2.1.1（versionCode 2101）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
+
 ## 2.1.0（2026-12-26）
 
 **TV 搜索结果页改竖排、PY 站点排最后、猫源配置中心可扫码、封面修复、安装包瘦身、弹幕弹窗焦点高亮**

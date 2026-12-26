@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.1.0**（versionCode 2100）
+- 当前版本：**2.1.1**（versionCode 2101）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,25 +23,23 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.1.0/   2.1.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.1.1/   2.1.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.1.0 改了什么（当前版本）
+## 2.1.1 改了什么（当前版本）
 
-1. **TV 搜索结果页竖排**：左站点列 + 右结果；结果最左列按左键回站点列。
-2. **PY 站点排最后**：两端搜索结果页用 `SearchSites.searchable()`，`.py` / 本地 py 源排在最后。
-3. **TV 猫源配置中心/我的网盘可扫码**：弹二维码（手机扫码去网页端配网盘，写回同一 Node 服务、电视自动同步），保留「在电视上打开」。
-4. **猫源封面修复**：`NodeClient.rewriteLoopback` 把同端口的内网 IP/localhost 图片地址改写成 loopback。
-5. **瘦身**：`packaging.jniLibs.useLegacyPackaging = true`，原生库压缩，Release 包 96.9MB → 56.5MB（arm64）/ 53.1MB（armv7）。
-6. **TV 弹幕搜索/菜单弹窗焦点高亮**：背景换 `selector_danmaku_card` + focusable。
-7. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.1.0（versionCode 2100）。
+1. **失败先同集重载一次再换源**：`VodPlaybackController.playbackError` 加 `retryPlayback()`（每集一次），不再一报错就切站点。
+2. **超时放宽**：`TIMEOUT_PLAY` 15→30s、`TIMEOUT_PARSE_DEF/WEB` 15→30s、`TIMEOUT_VOD` 30→45s、`TIMEOUT_SEARCH` 30→45s。
+3. **爬虫 jar 下载 3 次重试**（`JarLoader.fetchJar`）。
+4. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.1.1（versionCode 2101）。
 
-详细说明见 `releases/v2.1.0/README.md`。
+详细说明见 `releases/v2.1.1/README.md`。
 
 ## 之前的版本
 
+- **2.1.0** — TV 搜索结果页竖排、PY 站点排最后、猫源配置中心扫码、封面修复、瘦身（56.5MB）、TV 弹幕弹窗焦点高亮
 - **2.0.3** — ResumableDataSource 修 1MB 断流（IO Unspecified / Container Unsupported）
 - **2.0.2** — 特定源 /init 404 与 manifest 503 修复、NodeBundle 下载改 OkHttp 流式
 - **2.0.1** — 猫源 js.md5 添加超时（重试/单连接/UA）与切站点爬虫加载失败（超时放宽、熔断不阻断、session 自愈）

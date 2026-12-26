@@ -124,8 +124,28 @@ public class JarLoader extends SpiderLoader {
         if (md5.startsWith("http")) md5 = OkHttp.string(md5).trim();
         jar = texts[0];
         if (!md5.isEmpty() && Crypto.equals(Path.jar(jar), md5)) load(key, Path.jar(jar));
-        else if (jar.startsWith("http")) load(key, Download.create(jar, Path.jar(jar)).get());
+        else if (jar.startsWith("http")) load(key, fetchJar(jar));
         else if (jar.startsWith("file")) load(key, Path.local(jar));
+    }
+
+    /** 爬虫 jar 下载失败时重试（宝盒等源的 jar 所在 CDN 偶发超时，失败会被当成「爬虫加载失败」直接换站）。 */
+    private File fetchJar(String jar) {
+        Throwable last = null;
+        for (int i = 0; i < 3; i++) {
+            try {
+                return Download.create(jar, Path.jar(jar)).get();
+            } catch (Throwable e) {
+                last = e;
+                try {
+                    Thread.sleep(400L * (i + 1));
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        if (last instanceof RuntimeException error) throw error;
+        throw new IllegalStateException(last == null ? "Cannot download spider JAR" : last.getMessage(), last);
     }
 
     public DexClassLoader dex(String jar) {
