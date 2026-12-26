@@ -37,7 +37,7 @@
 
 ## 之前的版本
 
-- **2.0.2** — 潇洒猫源 /init 404 与 manifest 503 修复、NodeBundle 下载改 OkHttp 流式
+- **2.0.2** — 特定源 /init 404 与 manifest 503 修复、NodeBundle 下载改 OkHttp 流式
 - **2.0.1** — 猫源 js.md5 添加超时（重试/单连接/UA）与切站点爬虫加载失败（超时放宽、熔断不阻断、session 自愈）
 - **2.0.0** — Node.js 内嵌进软件本体（:nodejs 模块 + libnode 两 ABI + bootstrap.js），支持 js.md5 配置与 node: 源
 - **1.4.1** — 手机卡片单击生效、弹幕接口编号重排、弹幕协议多格式
