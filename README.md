@@ -34,7 +34,7 @@
 2. **PY 站点排最后**：两端搜索结果页用 `SearchSites.searchable()`，`.py` / 本地 py 源排在最后。
 3. **TV 猫源配置中心/我的网盘可扫码**：弹二维码（手机扫码去网页端配网盘，写回同一 Node 服务、电视自动同步），保留「在电视上打开」。
 4. **猫源封面修复**：`NodeClient.rewriteLoopback` 把同端口的内网 IP/localhost 图片地址改写成 loopback。
-5. **瘦身**：`packaging.jniLibs.useLegacyPackaging = true`，原生库压缩，手机 arm64 包 96.9MB → 84.9MB。
+5. **瘦身**：`packaging.jniLibs.useLegacyPackaging = true`，原生库压缩，Release 包 96.9MB → 56.5MB（arm64）/ 53.1MB（armv7）。
 6. **TV 弹幕搜索/菜单弹窗焦点高亮**：背景换 `selector_danmaku_card` + focusable。
 7. SDK 口径不变：compileSdk 37 / targetSdk 36 / buildTools 37.0.0。版本号 2.1.0（versionCode 2100）。
 

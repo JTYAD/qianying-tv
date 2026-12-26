@@ -6,8 +6,8 @@
 
 | 文件 | 说明 |
 |---|---|
-| QianyingTV-2.1.0-mobile-arm64_v8a.apk | 手机版，arm64-v8a（≈84.9 MB） |
-| QianyingTV-2.1.0-mobile-armeabi_v7a.apk | 手机版，armeabi-v7a（≈83.3 MB） |
+| QianyingTV-2.1.0-mobile-arm64_v8a.apk | 手机版，arm64-v8a（56.5 MB） |
+| QianyingTV-2.1.0-mobile-armeabi_v7a.apk | 手机版，armeabi-v7a（53.1 MB） |
 | QianyingTV-2.1.0-tv-arm64_v8a.apk | 电视版，arm64-v8a |
 | QianyingTV-2.1.0-tv-armeabi_v7a.apk | 电视版，armeabi-v7a |
 | SHA256SUMS.txt | 4 个包的 SHA-256（`sha256sum -c SHA256SUMS.txt` 可直接校验） |
@@ -42,7 +42,7 @@
 ### 5. 安装包瘦身
 
 - `app/build.gradle` 增加 `packaging { jniLibs { useLegacyPackaging = true } }`：原生库压缩存储（`extractNativeLibs=true`，装包时解压）。
-- 实测 `:app:assembleMobileRelease`：arm64 96.9MB → **84.9MB**（libnode.so 46.5→15.4MB，libpython3.10.so 3.4→1.2MB，libcrypto_python.so 4.3→1.6MB 等），armv7 83.3MB。
+- CI Release 实测：arm64 **56.5MB**、armv7 **53.1MB**（2.0.3 是 96.9 / 84.1MB）。本地 assembleMobileRelease 未跑 strip_other_abi 时为 84.9MB（含另一 ABI 的 Python 资产）。
 
 ### 6. TV 弹幕弹窗焦点高亮
 

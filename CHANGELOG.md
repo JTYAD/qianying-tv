@@ -8,7 +8,7 @@
 2. **搜索结果页 PY 站点排最后**：新增 `utils/SearchSites.searchable()`（可搜索站点里 `.py` 接口 / 本地 py 源 `pylocal_`、`pyprivate_` 排最后，其余保持配置顺序），TV `CollectActivity` 与手机 `CollectFragment` 都改用。
 3. **TV 端猫源「配置中心 / 我的网盘」可扫码**：`WebActivity.handleAction` 在 TV（`Util.isLeanback()`）收到网页动作时，先弹新 `WebQrCodeDialog`（`dialog_web_qrcode.xml`：二维码 + 地址 + 「在电视上打开」/「取消」）；二维码就是同一个 Node 服务的网页地址，手机扫码在网页端配网盘，保存后写回同一服务、电视端自动同步；「在电视上打开」仍走原 `WebActivity`。
 4. **封面解析不出（猫源部分站点）**：猫源把图片/代理地址写成内网 IP（如 `http://192.168.3.232:49762/img?u=…`），换网络/走流量时访问不到。`NodeClient.rewriteLoopback` 除了原有 `127.0.0.1:9978` 重写，新增「同端口的内网 IP/localhost → loopback」重写。
-5. **安装包瘦身**：`app/build.gradle` 加 `packaging { jniLibs { useLegacyPackaging = true } }`，原生库改为压缩存储（`extractNativeLibs=true`，装包时解压）。手机 arm64 包 96.9MB → **84.9MB**（libnode.so 46.5MB→15.4MB、libpython3.10.so 3.4→1.2MB 等）。
+5. **安装包瘦身**：`app/build.gradle` 加 `packaging { jniLibs { useLegacyPackaging = true } }`，原生库改为压缩存储（`extractNativeLibs=true`，装包时解压）。Release 实测：手机 arm64 包 96.9MB → **56.5MB**、armv7 84.1→53.1MB（libnode.so 46.5→15.4MB、libpython3.10.so 3.4→1.2MB，叠加 CI 的 strip_other_abi 去掉另一 ABI 的 Python 资产）。
 6. **TV 弹幕弹窗焦点高亮**：`adapter_danmaku_item.xml`（弹幕搜索结果条目）背景由 `shape_danmaku_card` 改 `selector_danmaku_card`（focused 亮底 + 2dp 白描边）并加 `focusable/clickable`；`dialog_danmaku_search.xml` 的「搜索」按钮同样处理；`dialog_danmaku_menu.xml` 四个按钮由 `?attr/selectableItemBackground` 换成 `selector_danmaku_card` + `focusable`。
 - 版本号 2.1.0（versionCode 2100）；SDK 口径不变 compileSdk 37 / targetSdk 36 / buildTools 37.0.0。
 
