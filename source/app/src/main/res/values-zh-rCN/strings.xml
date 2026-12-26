@@ -809,4 +809,7 @@
     <string name="danmaku_api_test_auto">自动采集：搜到 %1$d 个源，共 %2$d 条弹幕</string>
     <string name="danmaku_api_test_auto_empty">自动采集没搜到这个片名的弹幕</string>
     <string name="danmaku_api_test_auto_fail">自动采集失败：%1$s</string>
+    <string name="web_qrcode_title">扫码配置</string>
+    <string name="web_qrcode_hint">手机扫码在网页端配置，保存后自动同步到电视</string>
+    <string name="web_qrcode_open">在电视上打开</string>
 </resources>

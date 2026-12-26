@@ -111,7 +111,8 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     }
 
     private void setSites() {
-        mSites = VodConfig.get().getSites().stream().filter(Site::isSearchable).toList();
+        // PY 接口站点排到最后（其它站点保持配置顺序）
+        mSites = com.fongmi.android.tv.utils.SearchSites.searchable();
     }
 
     private void setWidth() {

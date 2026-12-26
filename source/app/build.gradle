@@ -20,8 +20,8 @@ android {
         applicationId "com.fongmi.android.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 2003
-        versionName "2.0.3"
+        versionCode 2100
+        versionName "2.1.0"
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments = ["room.schemaLocation": "$projectDir/schemas".toString(), "eventBusIndex": "com.fongmi.android.tv.event.EventIndex"]
@@ -53,6 +53,14 @@ android {
     androidResources {
         // 内置 Python 运行时：.imy 是 zip 包，必须不压缩（否则导入器每次都要解压整包）
         noCompress += ['imy', 'pem']
+    }
+
+    packaging {
+        jniLibs {
+            // libnode.so 46.5MB / libpython3.10.so / libcrypto_python.so 等原生库不压缩存太占地：
+            // 允许压缩（装包时系统解压到 lib 目录），APK 能小 20MB 左右
+            useLegacyPackaging = true
+        }
     }
 
     signingConfigs {

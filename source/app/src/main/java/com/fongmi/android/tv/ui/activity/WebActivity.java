@@ -80,11 +80,39 @@ public final class WebActivity extends BaseActivity implements BrowserWebView.Br
     public static void handleAction(Activity activity, Result result) {
         if (result == null) return;
         Web options = result.takeWeb();
-        if (options != null && !openWeb(activity, options)) {
-            Notify.show(R.string.error_file_open);
-            return;
+        if (options != null) {
+            // TV 端：猫源「配置中心 / 我的网盘」这类网页动作，先弹二维码（手机扫码去网页端配网盘，写回同一个
+            // Node 服务、电视端自动同步），同时保留「在电视上打开」按钮走原来的 WebActivity。
+            if (Util.isLeanback() && activity instanceof androidx.fragment.app.FragmentActivity fragment && !activity.isFinishing()) {
+                String title = actionTitle(result);
+                String url = options.getUrl();
+                if (!options.isValid() || !openWebAvailable(activity, options)) {
+                    Notify.show(R.string.error_file_open);
+                    return;
+                }
+                com.fongmi.android.tv.ui.dialog.WebQrCodeDialog.show(fragment, title, url, () -> start(activity, options));
+                Notify.show(result.getMsg());
+                return;
+            }
+            if (!openWeb(activity, options)) {
+                Notify.show(R.string.error_file_open);
+                return;
+            }
         }
         Notify.show(result.getMsg());
+    }
+
+    private static boolean openWebAvailable(Activity activity, Web options) {
+        return activity != null && options != null && options.isValid();
+    }
+
+    /** 弹窗标题：优先用站点/动作名（猫源 action 结果里的 msg / vod_name），没有就用通用文案。 */
+    private static String actionTitle(Result result) {
+        String name = result.getVod().getName();
+        if (!android.text.TextUtils.isEmpty(name)) return name;
+        String msg = result.getMsg();
+        if (!android.text.TextUtils.isEmpty(msg)) return msg;
+        return App.get().getString(R.string.web_qrcode_title);
     }
 
     public static String getUserAgent() {

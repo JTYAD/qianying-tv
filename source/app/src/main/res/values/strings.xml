@@ -846,4 +846,7 @@
     <string name="danmaku_api_test_auto">Auto collect: %1$d source(s), %2$d danmaku</string>
     <string name="danmaku_api_test_auto_empty">Auto collect found nothing for this title</string>
     <string name="danmaku_api_test_auto_fail">Auto collect failed: %1$s</string>
+    <string name="web_qrcode_title">Scan to configure</string>
+    <string name="web_qrcode_hint">Scan with your phone to configure on the web page; it syncs back to this TV</string>
+    <string name="web_qrcode_open">Open on TV</string>
 </resources>

@@ -14,6 +14,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
 import androidx.leanback.widget.OnChildViewHolderSelectedListener;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewpager.widget.ViewPager;
@@ -26,19 +27,24 @@ import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.ActivityCollectBinding;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.ui.adapter.CollectAdapter;
+import com.fongmi.android.tv.ui.adapter.CollectSiteAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.fragment.CollectFragment;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.fongmi.android.tv.utils.SearchSites;
 import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * TV 搜索结果页（竖排）：左边是站点列表（VerticalGridView），右边是该站点的搜索结果（ViewPager）。
+ * 遥控器上下选站点、右键进结果网格；结果网格里按返回回到站点列。
+ */
 public class CollectActivity extends BaseActivity {
 
     private ActivityCollectBinding mBinding;
-    private CollectAdapter mAdapter;
+    private CollectSiteAdapter mAdapter;
     private SiteViewModel mViewModel;
     private List<Site> mSites;
     private View mOldView;
@@ -86,11 +92,11 @@ public class CollectActivity extends BaseActivity {
         mBinding.pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
             public void onPageSelected(int position) {
-                mBinding.recycler.setSelectedPosition(position);
-                mBinding.recycler.requestFocus();
+                mAdapter.setSelected(position);
+                mBinding.collectSites.setSelectedPosition(position);
             }
         });
-        mBinding.recycler.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
+        mBinding.collectSites.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
                 onChildSelected(child);
@@ -99,9 +105,8 @@ public class CollectActivity extends BaseActivity {
     }
 
     private void setRecyclerView() {
-        mBinding.recycler.setHorizontalSpacing(ResUtil.dp2px(16));
-        mBinding.recycler.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        mBinding.recycler.setAdapter(mAdapter = new CollectAdapter());
+        mBinding.collectSites.setVerticalSpacing(ResUtil.dp2px(8));
+        mBinding.collectSites.setAdapter(mAdapter = new CollectSiteAdapter());
     }
 
     private void setViewModel() {
@@ -123,7 +128,8 @@ public class CollectActivity extends BaseActivity {
     }
 
     private void setSites() {
-        mSites = VodConfig.get().getSites().stream().filter(Site::isSearchable).toList();
+        // PY 接口站点排到最后（其它站点保持配置顺序）
+        mSites = SearchSites.searchable();
     }
 
     private void setPager() {
@@ -148,9 +154,15 @@ public class CollectActivity extends BaseActivity {
     private final Runnable mRunnable = new Runnable() {
         @Override
         public void run() {
-            mBinding.pager.setCurrentItem(mBinding.recycler.getSelectedPosition());
+            int position = mBinding.collectSites.getSelectedPosition();
+            if (position >= 0 && position < mAdapter.getItemCount() && mBinding.pager.getCurrentItem() != position) mBinding.pager.setCurrentItem(position);
         }
     };
+
+    /** 结果网格按左键（最左列）时把焦点挪回站点列。 */
+    public boolean focusSites() {
+        return mBinding.collectSites.requestFocus();
+    }
 
     @Override
     protected void onBackInvoked() {

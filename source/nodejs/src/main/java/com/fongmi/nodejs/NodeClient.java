@@ -123,7 +123,23 @@ public final class NodeClient implements NodeRuntimeApi.Client {
 
     static String rewriteLoopback(String value, String address) {
         if (value == null || address == null || address.isEmpty()) return value;
-        return LEGACY_LOOPBACK.matcher(value).replaceAll(Matcher.quoteReplacement(address));
+        value = LEGACY_LOOPBACK.matcher(value).replaceAll(Matcher.quoteReplacement(address));
+        // 猫源用内网 IP 拼图片/代理地址（如 http://192.168.3.232:49762/img?u=…）：设备切了网络/走流量时
+        // 这个内网 IP 访问不到，封面就全白了。同一端口就是本机 Node 服务，统一改写成 loopback。
+        int port = nodePort(address);
+        if (port <= 0) return value;
+        Pattern lan = Pattern.compile("http://(?:[0-9]{1,3}(?:\\.[0-9]{1,3}){3}|localhost):" + port + "(?=[/?#|$\\s\"']|$)");
+        return lan.matcher(value).replaceAll(Matcher.quoteReplacement(address));
+    }
+
+    private static int nodePort(String address) {
+        int colon = address.lastIndexOf(':');
+        if (colon < 0) return -1;
+        try {
+            return Integer.parseInt(address.substring(colon + 1).replaceAll("[^0-9].*$", ""));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     static String readResponse(ResponseBody body, long limit) throws IOException {
