@@ -842,4 +842,8 @@ PY 源 %3$d 个
 壁纸接口 %5$d 个
 只写入列表，不切换当前配置。</string>
     <string name="push_receive_done">已接收推送内容</string>
+    <string name="danmaku_offset_menu">时间偏移微调</string>
+    <string name="danmaku_offset_minus">-5 秒</string>
+    <string name="danmaku_offset_reset">偏移归零</string>
+    <string name="danmaku_offset_plus">+5 秒</string>
 </resources>

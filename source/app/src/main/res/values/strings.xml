@@ -879,4 +879,8 @@ Danmaku APIs %4$d
 Wallpaper APIs %5$d
 Only adds to lists; current config stays.</string>
     <string name="push_receive_done">Push content saved</string>
+    <string name="danmaku_offset_menu">Time offset</string>
+    <string name="danmaku_offset_minus">-5s</string>
+    <string name="danmaku_offset_reset">Reset offset</string>
+    <string name="danmaku_offset_plus">+5s</string>
 </resources>

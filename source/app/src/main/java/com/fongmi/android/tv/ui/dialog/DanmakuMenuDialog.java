@@ -72,6 +72,13 @@ public class DanmakuMenuDialog extends DialogFragment {
             if (listener != null) listener.onOpenDanmakuSetting();
             dismiss();
         });
+        // 2.3.6：行尾显示当前片名的时间偏移；点击直达设置面板并定位偏移滑杆（createForOffset）
+        binding.offsetValue.setText(com.fongmi.android.tv.danmaku.DanmakuOffset.label(
+                com.fongmi.android.tv.danmaku.DanmakuOffset.get(requireContext(), DanmakuSetting.getLastName())));
+        binding.offset.setOnClickListener(view -> {
+            DanmakuSettingDialog.createForOffset().show(getParentFragmentManager(), "danmaku_setting");
+            dismiss();
+        });
         binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
         com.fongmi.android.tv.ui.GlassUi.enhance(binding.getRoot());
         Dialog dialog = new GlassAlertBuilder(requireActivity())

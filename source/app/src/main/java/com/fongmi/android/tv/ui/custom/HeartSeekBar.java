@@ -37,6 +37,8 @@ public class HeartSeekBar extends View {
     private final float density;
 
     private float min, max, step = 1f, value;
+    /** 2.3.6：遥控器左右键「短按一次」的步长（0 = 沿用默认 5% 量程）；时间偏移滑杆传 1 秒。 */
+    private float keyStep;
     private float heartX, downX;
     private boolean dragging;
     private OnValueChanged listener;
@@ -79,23 +81,36 @@ public class HeartSeekBar extends View {
         return super.isFocused();
     }
 
-    /** 遥控器：左右键（或确认键 +1 步）调值；上下键交给系统换焦点。 */
+    /** 2.3.6：设遥控器左右键短按步长（0 = 自动 5% 量程）。时间偏移滑杆用 1 秒微调。 */
+    public void setKeyStep(float keyStep) {
+        this.keyStep = Math.max(0f, keyStep);
+    }
+
+    /** 遥控器：左右键（或确认键 +1 步）调值；上下键交给系统换焦点。长按时按键重复事件带 repeatCount，按倍数加速。 */
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            stepBy(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+            stepBy(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1, keyDelta(event.getRepeatCount()));
         } else if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
-            stepBy(1);
+            stepBy(1, keyDelta(0));
         } else {
             return super.onKeyDown(keyCode, event);
         }
         return true;
     }
 
-    /** 一次按键走 5% 量程（至少 1 个 step），长按连续走。 */
-    private void stepBy(int direction) {
+    /** 按键步长：设了 keyStep 时短按 1×、长按 2×（repeat≥4）/ 5×（repeat≥10）；没设时走 5% 量程。 */
+    private float keyDelta(int repeatCount) {
+        if (keyStep > 0) {
+            float mult = repeatCount >= 10 ? 5f : repeatCount >= 4 ? 2f : 1f;
+            return keyStep * mult;
+        }
         float span = max - min;
-        float delta = Math.max(step, span * 0.05f);
+        return Math.max(step, span * 0.05f);
+    }
+
+    /** 一次按键按 delta 步进（clamp 到量程并按 step 对齐），长按连续走。 */
+    private void stepBy(int direction, float delta) {
         float next = clamp(value + direction * delta);
         if (next == value) return;
         value = next;

@@ -132,7 +132,7 @@ public final class NodeRuntime implements NodeRuntimeApi.Callback {
 
     private String onToast(JsonObject options) {
         String message = Json.safeString(options, "message");
-        if (!message.isEmpty()) App.post(() -> Notify.show(message));
+        if (!message.isEmpty() && !com.fongmi.android.tv.utils.SourceToastFilter.blocked(message)) App.post(() -> Notify.show(message));
         return SUCCESS_RESPONSE;
     }
 

@@ -842,4 +842,8 @@ PY 源 %3$d 個
 桌布介面 %5$d 個
 只寫入列表，不切換目前設定。</string>
     <string name="push_receive_done">已接收推送內容</string>
+    <string name="danmaku_offset_menu">時間偏移微調</string>
+    <string name="danmaku_offset_minus">-5 秒</string>
+    <string name="danmaku_offset_reset">偏移歸零</string>
+    <string name="danmaku_offset_plus">+5 秒</string>
 </resources>

@@ -1,5 +1,24 @@
 # 更新日志
 
+## 2.3.6（2026-12-31）
+
+**零配置自动弹幕（弹幕改造执行书 3）：Tier 2/3 内置采集器 + B站公版兜底；弹幕设置面板加「时间偏移」滑杆（±180 秒 / 按片名记忆 / 拖动即时生效）与「-5 秒 / 偏移归零 / +5 秒」；帧率与加载超时合并成一排胶囊按钮 + 浅色数值选择弹窗；色点 28dp 等分槽位；播放菜单加「时间偏移微调」；源 toast 关键词过滤（「软件接口免费，请勿上当受骗」静默）**
+
+- 新增 `danmaku/BiliPublicSource.java`：B 站公版免鉴权 —— 取 buvid3 匿名 cookie → `search/type` 视频搜索（按片名相似度 + 集号命中打分）→ `player/pagelist` 按集号选分 P 的 `cid` → `dm/list.so`（raw-deflate）→ `DanmakuParser` 解析；片名/分 P/`cid` 均有缓存。宿主实测该接口链路可用（搜索 code=0、pagelist、list.so 解压出 XML）。
+- 新增 `danmaku/BuiltinDanmakuSource.java`：内置采集器（Tier 2），10 分钟缓存（空结果短缓存 45 秒防重试风暴），零密钥零部署。
+- 新增 `danmaku/DanmakuOffset.java`：时间偏移（按片名存 Prefers，最多 100 部，±180 秒）；`apply(items, seconds)` 平移弹幕时间（正值延后、负值提前，负时间丢弃）。
+- `danmaku/DanmakuApi.java`：并发池 6→12；接口 >4 个时每个只跑 1 个关键词；单轮最多 12 个接口；新增统一入口 `load(name, episode, force, budget)`（Tier 1 用户接口 + 弹弹Play → Tier 2/3 内置采集器，20 秒硬截止 `HARD_BUDGET_MS`）。
+- 两端 `VideoActivity`：`autoLoadDanmaku` 改为「源自带弹幕 → `DanmakuApi.load`」；成功加载时记下 `mDanmakuRawItems / mDanmakuTitle`，按片名套用 `DanmakuOffset` 后 `setItems + seek`；新增 `onDanmakuOffsetChanged(seconds)` 即时平移；`onDanmakuPicked` 也记原始弹幕并套偏移。
+- 弹幕设置面板（`view_danmaku_setting_panel.xml` / `DanmakuSettingDialog`）：
+  - 显示区域下方新增「时间偏移」标题 + 值 + 爱心滑杆（±180 秒、步进 1 秒、TV 左右键短按 1 秒 / 长按 2×、5× 加速）+ `-5 秒 / 偏移归零 / +5 秒` 三个胶囊按钮；改动写 `DanmakuOffset` 并通过 `Listener.onDanmakuOffsetChanged`（新默认方法）通知播放页即时生效；
+  - 原「帧率」「加载超时」两行合并成一排 `fpsBtn` / `timeoutBtn`（`帧率 90 ▼` / `加载超时 25 秒 ▼`），点击弹新增的浅色数值选择弹窗 `DanmakuValuePicker`（#F0F0F2 / 24dp 圆角 / 19sp 大数字 / 选中 `#ADC2E9` 蓝块 + `#1A5FD6` 蓝字 / 项间缩进细线；TV 打开即聚焦当前档位，上下键切换、OK 确认）；
+  - 9 个色点改 28dp、等分槽位（weight=1）均匀铺满，焦点放大 1.15 倍 + 白粗边；TV 焦点链：颜色模式 ↓ 进当前色点，色点 ←→ 逐点、↓ 进字号滑杆、↑ 回模式；
+  - 焦点链补全：`areaSeek ↓ offsetSeek ↓ offsetReset → fpsBtn/timeoutBtn ↓ followRow`，三个微调按钮左右互跳；背景 `shape_danmaku_frost` / `GlassUi.enhance` 未动。
+- 播放菜单（`dialog_danmaku_menu.xml` / `DanmakuMenuDialog`）：搜索弹幕下方新增「时间偏移微调」行（行尾显示当前偏移值），点击 `DanmakuSettingDialog.createForOffset()` 直达面板并定位偏移滑杆。
+- 新增 `utils/SourceToastFilter.java`：源 toast 通道（`Runtime.toast` / `NodeRuntime.onToast`）关键词过滤（请勿上当受骗 / 上当受骗 / 谨防受骗 / 谨防诈骗 / 接口免费 / 软件接口免费），「软件接口免费，请勿上当受骗」这类源提醒直接静默；App 自身的 `Notify.show` 不受影响。
+- 三语言 strings 追加 `danmaku_offset_menu / danmaku_offset_minus / danmaku_offset_reset / danmaku_offset_plus`。
+- 已在 AVD API 30 手机/电视 debug 实测：手机面板出现「时间偏移」值/滑杆/三按钮，帧率弹窗 30/60/90/120 FPS 点选写入（90→60），超时弹窗 15/25/40/60 秒点选写入（25→40→60）；TV 焦点从「启用弹幕」↓ 颜色模式 → 色点（隐式）→ 字号 → 行距 … → 区域 → 时间偏移滑杆 → 偏移归零 → 帧率 → 跟随倍速 → 自动采集；TV 在帧率/超时弹窗里上下键选档、OK 确认生效。
+
 ## 2.3.5（2026-12-31）
 
 **修「推送到 TV」PY 源推送 0 条：release 包 R8 把两端内部类字段名改成不同短名，Gson 反射字段对不上 → py/弹幕接口改手写 JsonObject 字段**

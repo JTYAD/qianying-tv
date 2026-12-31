@@ -88,7 +88,11 @@ public class App extends Application implements Application.ActivityLifecycleCal
         super.attachBaseContext(base);
         Runtime.set(base);
         Runtime.setActivity(App::activity);
-        Runtime.setToast(text -> App.post(() -> Notify.show(text)));
+        // 2.3.6：源（JS/PY/Node）的 toast 关键词过滤（「软件接口免费，请勿上当受骗」这类直接静默）
+        Runtime.setToast(text -> {
+            if (com.fongmi.android.tv.utils.SourceToastFilter.blocked(text)) return;
+            App.post(() -> Notify.show(text));
+        });
         Runtime.setDialog(SpiderDialog::show);
     }
 

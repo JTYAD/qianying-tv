@@ -39,11 +39,17 @@ public final class DanmakuSettingDialog extends DialogFragment {
     public interface Listener {
 
         void onDanmakuSettingChanged();
+
+        /** 2.3.6：时间偏移滑杆 / ±5 秒 / 归零改动时回调（默认空实现，旧调用方不用改）。 */
+        default void onDanmakuOffsetChanged(long seconds) {
+        }
     }
 
     private ViewDanmakuSettingPanelBinding binding;
     private Listener listener;
     private boolean testing;
+    /** 2.3.6：从播放菜单「时间偏移微调」进来时，打开后直接把焦点/滚动定位到偏移滑杆。 */
+    private boolean focusOffset;
     /** 手机网页推送了新接口时刷新列表（面板开着的时候也要看得到）。 */
     private final Runnable apiListener = () -> {
         if (binding != null) refreshApiList();
@@ -56,6 +62,13 @@ public final class DanmakuSettingDialog extends DialogFragment {
     public static DanmakuSettingDialog create(Listener listener) {
         DanmakuSettingDialog dialog = new DanmakuSettingDialog();
         dialog.listener = listener;
+        return dialog;
+    }
+
+    /** 2.3.6：从播放菜单「时间偏移微调」打开的入口（打开后定位到时间偏移滑杆）。 */
+    public static DanmakuSettingDialog createForOffset() {
+        DanmakuSettingDialog dialog = new DanmakuSettingDialog();
+        dialog.focusOffset = true;
         return dialog;
     }
 
@@ -87,8 +100,17 @@ public final class DanmakuSettingDialog extends DialogFragment {
         DanmakuSetting.addListener(apiListener);
         dialog.setOnShowListener(d -> {
             applyWindow();
-            // TV：打开面板就把焦点放到第一项（启用弹幕行），遥控器一进来就能看到整块高亮
-            if (com.fongmi.android.tv.utils.Util.isLeanback() && binding != null) binding.enableRow.post(binding.enableRow::requestFocus);
+            if (binding != null) {
+                if (focusOffset) {
+                    // 从「时间偏移微调」进来：直接把焦点/滚动定位到偏移滑杆（TV 有焦点，手机上也会滚到该处）
+                    binding.offsetSeek.post(() -> {
+                        if (binding != null) binding.offsetSeek.requestFocus();
+                    });
+                } else if (com.fongmi.android.tv.utils.Util.isLeanback()) {
+                    // TV：打开面板就把焦点放到第一项（启用弹幕行），遥控器一进来就能看到整块高亮
+                    binding.enableRow.post(binding.enableRow::requestFocus);
+                }
+            }
         });
         return dialog;
     }
@@ -160,6 +182,7 @@ public final class DanmakuSettingDialog extends DialogFragment {
         bindSliders();
         bindFps();
         bindTimeout();
+        bindOffset();
         bindFollowSpeed();
         bindAuto();
         bindApiList();
@@ -188,8 +211,9 @@ public final class DanmakuSettingDialog extends DialogFragment {
         binding.speedValue.setText(String.format("%.1fx", DanmakuSetting.getSpeed()));
         binding.areaSeek.setValue(DanmakuSetting.getArea());
         binding.areaValue.setText(DanmakuSetting.getArea() + "%");
-        binding.fpsValue.setText(DanmakuSetting.getFps() + " ▼");
-        binding.timeoutValue.setText(getString(R.string.danmaku_timeout_value, DanmakuSetting.getTimeoutMs() / 1000));
+        binding.fpsBtn.setText(getString(R.string.danmaku_fps_title) + " " + DanmakuSetting.getFps() + " ▼");
+        binding.timeoutBtn.setText(getString(R.string.danmaku_timeout_title) + " " + getString(R.string.danmaku_timeout_value, DanmakuSetting.getTimeoutMs() / 1000));
+        refreshOffset();
         binding.followSwitch.setChecked(DanmakuSetting.isFollowSpeed());
         binding.autoSwitch.setChecked(DanmakuSetting.isAuto());
         binding.autoHint.setText(DanmakuSetting.isAuto() ? R.string.danmaku_auto_on_hint : R.string.danmaku_auto_off_hint);
@@ -209,21 +233,35 @@ public final class DanmakuSettingDialog extends DialogFragment {
 
     private void bindColors() {
         binding.colorGroup.removeAllViews();
-        int size = ResUtil.dp2px(19);
-        int margin = ResUtil.dp2px(3);
-        for (int color : DanmakuSetting.COLORS) {
+        int size = ResUtil.dp2px(28);
+        boolean mobile = com.fongmi.android.tv.utils.Util.isMobile();
+        java.util.List<View> dots = new java.util.ArrayList<>();
+        int firstDotId = 0;
+        int selectedDotId = 0;
+        for (final int color : DanmakuSetting.COLORS) {
+            // 2.3.6：9 个色点改用等分槽位（weight=1）均匀铺满整行，圆点 28dp，间距随面板宽度自动拉开
+            android.widget.FrameLayout slot = new android.widget.FrameLayout(requireActivity());
+            android.widget.LinearLayout.LayoutParams slotParams = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            slot.setLayoutParams(slotParams);
+            slot.setClickable(false);
+            slot.setFocusable(false);
             View dot = new View(requireActivity());
-            ViewGroup.MarginLayoutParams params = new ViewGroup.MarginLayoutParams(size, size);
-            params.setMarginEnd(margin);
-            dot.setLayoutParams(params);
+            android.widget.FrameLayout.LayoutParams dotParams = new android.widget.FrameLayout.LayoutParams(size, size, Gravity.CENTER);
+            dot.setLayoutParams(dotParams);
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
             states.addState(new int[]{android.R.attr.state_focused}, colorDot(color, true));
             states.addState(new int[]{android.R.attr.state_pressed}, colorDot(color, true));
             states.addState(new int[]{}, colorDot(color, isSelectedColor(color)));
             dot.setBackground(states);
+            dot.setId(android.view.View.generateViewId());
             dot.setFocusable(true);
-            dot.setFocusableInTouchMode(!com.fongmi.android.tv.utils.Util.isMobile());
+            dot.setFocusableInTouchMode(!mobile);
             dot.setClickable(true);
+            dot.setOnFocusChangeListener((view, hasFocus) -> {
+                float scale = hasFocus ? 1.15f : 1f;
+                view.setScaleX(scale);
+                view.setScaleY(scale);
+            });
             dot.setOnClickListener(view -> {
                 DanmakuSetting.putColorMode(DanmakuSetting.COLOR_FIXED);
                 DanmakuSetting.putColor(color);
@@ -231,8 +269,21 @@ public final class DanmakuSettingDialog extends DialogFragment {
                 bindColors();
                 notifyChanged();
             });
-            binding.colorGroup.addView(dot);
+            slot.addView(dot);
+            binding.colorGroup.addView(slot);
+            if (firstDotId == 0) firstDotId = dot.getId();
+            if (isSelectedColor(color) && selectedDotId == 0) selectedDotId = dot.getId();
+            dots.add(dot);
         }
+        // TV 焦点链：颜色模式 ↓ 进色点（选中那点，没有就第一个）；色点左右逐点走；色点 ↑ 回模式、↓ 进字号滑杆
+        for (int i = 0; i < dots.size(); i++) {
+            View dot = dots.get(i);
+            dot.setNextFocusUpId(R.id.colorModeText);
+            dot.setNextFocusDownId(R.id.textSizeSeek);
+            if (i > 0) dot.setNextFocusLeftId(dots.get(i - 1).getId());
+            if (i + 1 < dots.size()) dot.setNextFocusRightId(dots.get(i + 1).getId());
+        }
+        if (binding.colorModeText != null) binding.colorModeText.setNextFocusDownId(selectedDotId != 0 ? selectedDotId : firstDotId);
         binding.colorModeText.setText(DanmakuSetting.colorModeName());
         binding.colorModeText.setOnClickListener(view -> cycleColorMode());
     }
@@ -293,34 +344,94 @@ public final class DanmakuSettingDialog extends DialogFragment {
     }
 
     private void bindFps() {
-        binding.fpsValue.setText(DanmakuSetting.getFps() + " ▼");
-        binding.fpsRow.setOnClickListener(view -> cycleFps());
+        binding.fpsBtn.setText(getString(R.string.danmaku_fps_title) + " " + DanmakuSetting.getFps() + " ▼");
+        binding.fpsBtn.setOnClickListener(view -> pickFps());
     }
 
-    private void cycleFps() {
-        int current = DanmakuSetting.getFps();
-        int index = 0;
-        for (int i = 0; i < DanmakuSetting.FPS.length; i++) if (DanmakuSetting.FPS[i] == current) index = i;
-        int next = DanmakuSetting.FPS[(index + 1) % DanmakuSetting.FPS.length];
-        DanmakuSetting.putFps(next);
-        binding.fpsValue.setText(next + " ▼");
-        notifyChanged();
+    /** 2.3.6：帧率不再是点一下切下一档，改为浅色数值选择弹窗（30 / 60 / 90 / 120）。 */
+    private void pickFps() {
+        int[] values = DanmakuSetting.FPS;
+        String[] labels = new String[values.length];
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = values[i] + " FPS";
+            if (values[i] == DanmakuSetting.getFps()) checked = i;
+        }
+        DanmakuValuePicker.show(getChildFragmentManager(), labels, checked, index -> {
+            if (index < 0 || index >= values.length) return;
+            DanmakuSetting.putFps(values[index]);
+            if (binding != null) binding.fpsBtn.setText(getString(R.string.danmaku_fps_title) + " " + values[index] + " ▼");
+            notifyChanged();
+        });
     }
 
-    /** 2.2.0（TASK-03）：加载超时档位 15 / 25 / 40 / 60 秒（默认 25 秒），点一下切下一档。 */
+    /** 2.2.0（TASK-03）：加载超时档位 15 / 25 / 40 / 60 秒（默认 25 秒），2.3.6 起改为弹窗选择。 */
     private void bindTimeout() {
-        binding.timeoutValue.setText(getString(R.string.danmaku_timeout_value, DanmakuSetting.getTimeoutMs() / 1000));
-        binding.timeoutRow.setOnClickListener(view -> cycleTimeout());
+        binding.timeoutBtn.setText(getString(R.string.danmaku_timeout_title) + " " + getString(R.string.danmaku_timeout_value, DanmakuSetting.getTimeoutMs() / 1000));
+        binding.timeoutBtn.setOnClickListener(view -> pickTimeout());
     }
 
-    private void cycleTimeout() {
-        int current = DanmakuSetting.getTimeoutMs();
-        int index = 0;
-        for (int i = 0; i < DanmakuSetting.TIMEOUTS.length; i++) if (DanmakuSetting.TIMEOUTS[i] == current) index = i;
-        int next = DanmakuSetting.TIMEOUTS[(index + 1) % DanmakuSetting.TIMEOUTS.length];
-        DanmakuSetting.putTimeoutMs(next);
-        binding.timeoutValue.setText(getString(R.string.danmaku_timeout_value, next / 1000));
-        notifyChanged();
+    private void pickTimeout() {
+        int[] values = DanmakuSetting.TIMEOUTS;
+        String[] labels = new String[values.length];
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = getString(R.string.danmaku_timeout_value, values[i] / 1000).replace(" ▼", "");
+            if (values[i] == DanmakuSetting.getTimeoutMs()) checked = i;
+        }
+        DanmakuValuePicker.show(getChildFragmentManager(), labels, checked, index -> {
+            if (index < 0 || index >= values.length) return;
+            DanmakuSetting.putTimeoutMs(values[index]);
+            if (binding != null) binding.timeoutBtn.setText(getString(R.string.danmaku_timeout_title) + " " + getString(R.string.danmaku_timeout_value, values[index] / 1000));
+            notifyChanged();
+        });
+    }
+
+    // ---------------------------------------------------------------- 2.3.6 时间偏移
+
+    /** 时间偏移滑杆（±180 秒 / 步进 1 秒 / 遥控器左右键短按 1 秒）+ -5 秒 / 偏移归零 / +5 秒 三个按钮。 */
+    private void bindOffset() {
+        binding.offsetSeek.setKeyStep(1f);
+        binding.offsetSeek.setRange(-com.fongmi.android.tv.danmaku.DanmakuOffset.LIMIT, com.fongmi.android.tv.danmaku.DanmakuOffset.LIMIT, 1f);
+        binding.offsetSeek.setOnValueChanged(value -> {
+            long seconds = Math.round(value);
+            com.fongmi.android.tv.danmaku.DanmakuOffset.put(currentTitle(), seconds);
+            binding.offsetValue.setText(com.fongmi.android.tv.danmaku.DanmakuOffset.label(seconds));
+            notifyOffset(seconds);
+        });
+        binding.offsetMinus.setOnClickListener(view -> nudgeOffset(-5));
+        binding.offsetReset.setOnClickListener(view -> nudgeOffsetTo(0));
+        binding.offsetPlus.setOnClickListener(view -> nudgeOffset(5));
+    }
+
+    /** 偏移按片名记忆：当前播放的片名（自动加载弹幕时写入的最近查询）。 */
+    private String currentTitle() {
+        return DanmakuSetting.getLastName();
+    }
+
+    private void refreshOffset() {
+        long seconds = com.fongmi.android.tv.danmaku.DanmakuOffset.get(requireContext(), currentTitle());
+        binding.offsetSeek.setValue(seconds);
+        binding.offsetValue.setText(com.fongmi.android.tv.danmaku.DanmakuOffset.label(seconds));
+    }
+
+    private void nudgeOffset(long delta) {
+        nudgeOffsetTo(com.fongmi.android.tv.danmaku.DanmakuOffset.get(currentTitle()) + delta);
+    }
+
+    private void nudgeOffsetTo(long seconds) {
+        long limit = com.fongmi.android.tv.danmaku.DanmakuOffset.LIMIT;
+        long clamped = Math.max(-limit, Math.min(limit, seconds));
+        com.fongmi.android.tv.danmaku.DanmakuOffset.put(currentTitle(), clamped);
+        binding.offsetSeek.setValue(clamped);
+        binding.offsetValue.setText(com.fongmi.android.tv.danmaku.DanmakuOffset.label(clamped));
+        notifyOffset(clamped);
+    }
+
+    private void notifyOffset(long seconds) {
+        if (listener != null) listener.onDanmakuOffsetChanged(seconds);
+        else if (getParentFragment() instanceof Listener parent) parent.onDanmakuOffsetChanged(seconds);
+        else if (getActivity() instanceof Listener activity) activity.onDanmakuOffsetChanged(seconds);
     }
 
     private void bindFollowSpeed() {

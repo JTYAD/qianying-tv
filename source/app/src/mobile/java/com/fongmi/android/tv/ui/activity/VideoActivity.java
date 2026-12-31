@@ -126,6 +126,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private String mDanmakuFailedKey = "";
     /** 2.1.6：本次播放结果里资源自带的弹幕（Result.danmaku），自动采集打开时优先加载。 */
     private volatile java.util.List<com.fongmi.android.tv.bean.Danmaku> mSourceDanmaku;
+    /** 2.3.6：本次加载到的原始弹幕（未加时间偏移），改偏移时从这里重新平移。 */
+    private volatile java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> mDanmakuRawItems;
+    private String mDanmakuTitle = "";
     private FlagAdapter mFlagAdapter;
     private EpisodeAdapter mEpisodeAdapter;
     private QualityAdapter mQualityAdapter;
@@ -1340,29 +1343,18 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         final long budget = com.fongmi.android.tv.danmaku.DanmakuApi.newLoadBudget();
         new Thread(() -> {
             try {
-                boolean auto = com.fongmi.android.tv.setting.DanmakuSetting.isAuto();
                 java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = new java.util.ArrayList<>();
-                // TASK-13：自动采集开 + isSpiderFirst() → 源弹幕优先；否则接口优先、源弹幕兜底
-                boolean spiderFirst = auto && com.fongmi.android.tv.setting.DanmakuSetting.isSpiderFirst();
-                if (spiderFirst && mSourceDanmaku != null && !mSourceDanmaku.isEmpty()) {
+                // Tier 1：资源自带弹幕（与用户自填在 DanmakuApi.load 内部并发竞速）
+                if (mSourceDanmaku != null && !mSourceDanmaku.isEmpty()) {
                     items = com.fongmi.android.tv.danmaku.DanmakuApi.pickAndLoad(mSourceDanmaku, force, budget);
                 }
-                java.util.List<com.fongmi.android.tv.bean.Danmaku> list = null;
+                // Tier 1 用户自填 / 弹弹Play → Tier 2 内置采集器 → Tier 3 B站公版兜底
                 if (items.isEmpty()) {
-                    list = com.fongmi.android.tv.danmaku.DanmakuApi.search(keyword, ep, force, budget);
-                    // 候选源并发下载：谁先拿到非空弹幕用谁
-                    items = com.fongmi.android.tv.danmaku.DanmakuApi.pickAndLoad(list, force, budget);
-                }
-                if (items.isEmpty() && !spiderFirst && auto && mSourceDanmaku != null && !mSourceDanmaku.isEmpty()) {
-                    items = com.fongmi.android.tv.danmaku.DanmakuApi.pickAndLoad(mSourceDanmaku, force, budget);
+                    items = com.fongmi.android.tv.danmaku.DanmakuApi.load(keyword, ep, force, budget).items;
                 }
                 if (items.isEmpty()) {
-                    // 搜到候选源但一条都下不到（源失效/格式不支持）时不清 key、也不拉黑，
-                    // 等下一次 READY/detail 还能重试；确实一个源都没有才把这个关键词记成失败
-                    if (list == null || list.isEmpty()) mDanmakuFailedKey = key;
-                    else mDanmakuKey = "";
-                    // 2.1.10：只有手动点搜索/重新加载才提示「未找到」；自动加载在视频刚打开时片名/集数还不一定对，
-                    // 失败了立刻弹这句很误导（稍后元数据到位会自动重试）
+                    // 不拉黑关键词，下次 READY/detail 还可重试
+                    mDanmakuKey = "";
                     if (manual) runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         Notify.show(R.string.danmaku_not_found);
@@ -1372,13 +1364,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 final java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> loaded = items;
                 runOnUiThread(() -> {
                     if (!canApplyDanmaku()) {
-                        // 播放服务还没连上：清掉 key，STATE_READY 时再搜一次（否则这次结果被丢掉就再也不搜）
                         mDanmakuKey = "";
                         return;
                     }
-                    mDanmakuView.setItems(loaded);
+                    mDanmakuTitle = keyword;
+                    mDanmakuRawItems = loaded;
+                    long offsetSec = com.fongmi.android.tv.danmaku.DanmakuOffset.get(VideoActivity.this, keyword);
+                    java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> shifted = com.fongmi.android.tv.danmaku.DanmakuOffset.apply(loaded, offsetSec);
+                    mDanmakuView.setItems(shifted);
                     mDanmakuView.seek(danmakuPosition());
-                    Notify.show(getString(R.string.danmaku_loaded, loaded.size()));
+                    Notify.show(getString(R.string.danmaku_loaded, shifted.size()));
                 });
             } catch (Exception e) {
                 mDanmakuFailedKey = key;
@@ -1441,9 +1436,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 final java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> items = pick.items;
                 runOnUiThread(() -> {
                     if (!canApplyDanmaku()) return;
-                    mDanmakuView.setItems(items);
+                    String title = com.fongmi.android.tv.setting.DanmakuSetting.getLastName();
+                    mDanmakuTitle = title;
+                    mDanmakuRawItems = items;
+                    long offsetSec = com.fongmi.android.tv.danmaku.DanmakuOffset.get(VideoActivity.this, title);
+                    java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> shifted = com.fongmi.android.tv.danmaku.DanmakuOffset.apply(items, offsetSec);
+                    mDanmakuView.setItems(shifted);
                     mDanmakuView.seek(danmakuPosition());
-                    Notify.show(getString(R.string.danmaku_loaded, items.size()));
+                    Notify.show(getString(R.string.danmaku_loaded, shifted.size()));
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -1452,6 +1452,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 });
             }
         }).start();
+    }
+
+    @Override
+    public void onDanmakuOffsetChanged(long seconds) {
+        // 2.3.6：时间偏移滑杆拖动即时生效 —— 用原始弹幕重新按新偏移平移
+        if (mDanmakuView == null || mDanmakuRawItems == null) return;
+        java.util.List<com.fongmi.android.tv.danmaku.DanmakuItem> shifted =
+                com.fongmi.android.tv.danmaku.DanmakuOffset.apply(mDanmakuRawItems, seconds);
+        mDanmakuView.setItems(shifted);
+        mDanmakuView.seek(danmakuPosition());
     }
 
     @Override

@@ -51,8 +51,8 @@ public final class DanmakuApi {
 
     private static final MediaType FORM = MediaType.parse("application/x-www-form-urlencoded");
 
-    /** 弹幕搜索/下载并发池（全场共用，6 线程够；daemon 不拖住进程退出）。 */
-    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(6, r -> {
+    /** 弹幕搜索/下载并发池（全场共用；2.3.6 起 12 线程：多接口 × 多关键词并发竞速，daemon 不拖住进程退出）。 */
+    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(12, r -> {
         Thread thread = new Thread(r, "danmaku-net");
         thread.setDaemon(true);
         return thread;
@@ -69,6 +69,8 @@ public final class DanmakuApi {
     public static final long TOTAL_BUDGET_MS = 45000;
     /** 「检测」统一 60s 超时，弱网不误判接口不可用。 */
     public static final long DETECT_TIMEOUT_MS = 60000;
+    /** 2.3.6：零配置自动弹幕（Tier 1 用户接口/弹弹Play → Tier 2/3 内置采集器/B站公版）的全局硬截止。 */
+    public static final long HARD_BUDGET_MS = 20000L;
     /** 单条弹幕内容响应体上限（TASK-07）。 */
     private static final int MAX_BODY_BYTES = 8 * 1024 * 1024;
 
@@ -248,6 +250,8 @@ public final class DanmakuApi {
 
     private static List<Danmaku> searchApisParallel(List<String> apis, List<String> keywords, String ep, long budgetDeadlineMs, boolean detect) {
         if (apis.isEmpty() || keywords.isEmpty()) return new ArrayList<>();
+        // 2.3.6：接口超过 4 个时每个接口只跑 1 个关键词（片名变体交给下面的接口自己理解），避免请求爆炸把并发池占满
+        if (apis.size() > 4 && keywords.size() > 1) keywords = keywords.subList(0, 1);
         CompletionService<List<Danmaku>> completion = new ExecutorCompletionService<>(EXECUTOR);
         List<Future<List<Danmaku>>> futures = new ArrayList<>();
         for (String keyword : keywords) {
@@ -369,6 +373,8 @@ public final class DanmakuApi {
             addApi(apis, VodConfig.get().getConfig().getDanmaku());
         } catch (Exception ignored) {
         }
+        // 2.3.6：单轮最多打 12 个接口（去重后），多余的不再并发
+        if (apis.size() > 12) apis = new ArrayList<>(apis.subList(0, 12));
         return apis;
     }
 
@@ -652,6 +658,36 @@ public final class DanmakuApi {
         List<Danmaku> result = new ArrayList<>(matched);
         result.addAll(others);
         return result;
+    }
+
+    // ---------------------------------------------------------------- 2.3.6 零配置统一入口
+
+    /**
+     * 零配置自动弹幕统一入口（由播放页调用）：
+     *  Tier 1：用户自填接口 + 弹弹Play（search 内部并发竞速）→ 候选并发下载（pickAndLoadWithDetail）；
+     *  Tier 2/3：自动采集打开时，内置采集器 / B站公版兜底（{@link BuiltinDanmakuSource}，10 分钟缓存）。
+     *  全程受 20 秒硬截止约束（budgetDeadlineMs 可传 0 或更小的截止时刻）。
+     */
+    public static PickResult load(String name, String episode, boolean force, long budgetDeadlineMs) {
+        long now = System.currentTimeMillis();
+        long deadline = now + HARD_BUDGET_MS;
+        if (budgetDeadlineMs > 0) deadline = Math.min(deadline, budgetDeadlineMs);
+        String lastError = "";
+        try {
+            List<Danmaku> candidates = search(name, episode, force, deadline);
+            if (!candidates.isEmpty()) {
+                PickResult pick = pickAndLoadWithDetail(candidates, force, deadline, false);
+                if (!pick.items.isEmpty()) return pick;
+                lastError = pick.error;
+            }
+        } catch (Exception e) {
+            lastError = e.getMessage() == null ? e.toString() : e.getMessage();
+        }
+        if (DanmakuSetting.isAuto() && System.currentTimeMillis() < deadline) {
+            List<DanmakuItem> items = BuiltinDanmakuSource.load(name, episode, deadline);
+            if (!items.isEmpty()) return new PickResult(items, "内置采集", "", 1);
+        }
+        return new PickResult(new ArrayList<>(), "", lastError.isEmpty() ? "没有找到弹幕" : lastError, 0);
     }
 
     // ---------------------------------------------------------------- 候选下载（TASK-02/03/17）

@@ -328,90 +328,166 @@
                 android:background="@drawable/selector_danmaku_card"
                 android:contentDescription="@string/danmaku_seek_desc"
                 android:nextFocusUp="@id/speedSeek"
-                android:nextFocusDown="@id/fpsRow" />
+                android:nextFocusDown="@id/offsetSeek" />
 
-            <!-- 帧率 -->
+            <!-- 时间偏移（2.3.6）：±180 秒、步进 1 秒；正值 = 弹幕延后、负值 = 提前；按片名记忆 -->
             <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/fpsRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:background="@drawable/selector_danmaku_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
+                android:layout_marginTop="12dp"
                 android:gravity="center_vertical"
-                android:nextFocusUp="@id/areaSeek"
-                android:nextFocusDown="@id/timeoutRow"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp">
+                android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:maxLines="1"
-                    android:text="@string/danmaku_fps_title"
+                    android:text="@string/danmaku_time_offset"
                     android:textColor="@color/white"
                     android:textSize="13sp" />
 
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/fpsValue"
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/offsetValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingStart="8dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp"
                     android:textColor="@color/white"
                     android:textSize="13sp"
-                    tools:text="60 ▼" />
+                    tools:text="+45 秒" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 加载超时（2.2.0 TASK-03：单次请求超时 15/25/40/60 秒，默认 25 秒） -->
+            <com.fongmi.android.tv.ui.custom.HeartSeekBar
+                android:id="@+id/offsetSeek"
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/selector_danmaku_card"
+                android:contentDescription="@string/danmaku_seek_desc"
+                android:nextFocusUp="@id/areaSeek"
+                android:nextFocusDown="@id/offsetReset" />
+
             <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/timeoutRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/selector_danmaku_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:gravity="center_vertical"
-                android:nextFocusUp="@id/fpsRow"
-                android:nextFocusDown="@id/followRow"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp">
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/offsetMinus"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:maxLines="1"
-                    android:text="@string/danmaku_timeout_title"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:textColor="@color/white"
-                    android:textSize="13sp" />
+                    android:textSize="12sp"
+                    android:layout_marginEnd="8dp"
+                    android:nextFocusDown="@id/fpsBtn"
+                    android:nextFocusLeft="@id/offsetPlus"
+                    android:nextFocusRight="@id/offsetReset"
+                    android:nextFocusUp="@id/offsetSeek"
+                    android:text="@string/danmaku_offset_minus" />
 
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/timeoutValue"
-                    android:layout_width="wrap_content"
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/offsetReset"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:paddingStart="8dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
-                    tools:text="25 秒 ▼" />
+                    android:textSize="12sp"
+                    android:layout_marginEnd="8dp"
+                    android:nextFocusDown="@id/fpsBtn"
+                    android:nextFocusLeft="@id/offsetMinus"
+                    android:nextFocusRight="@id/offsetPlus"
+                    android:nextFocusUp="@id/offsetSeek"
+                    android:text="@string/danmaku_offset_reset" />
 
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/offsetPlus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:nextFocusDown="@id/timeoutBtn"
+                    android:nextFocusLeft="@id/offsetReset"
+                    android:nextFocusRight="@id/offsetMinus"
+                    android:nextFocusUp="@id/offsetSeek"
+                    android:text="@string/danmaku_offset_plus" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- 帧率 + 加载超时（2.3.6：合并成一排两个胶囊按钮，点开是浅色数值选择弹窗） -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/fpsBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:layout_marginEnd="8dp"
+                    android:nextFocusDown="@id/followRow"
+                    android:nextFocusLeft="@id/timeoutBtn"
+                    android:nextFocusRight="@id/timeoutBtn"
+                    android:nextFocusUp="@id/offsetMinus"
+                    tools:text="帧率 90 ▼" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/timeoutBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_danmaku_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:nextFocusDown="@id/followRow"
+                    android:nextFocusLeft="@id/fpsBtn"
+                    android:nextFocusRight="@id/fpsBtn"
+                    android:nextFocusUp="@id/offsetPlus"
+                    tools:text="加载超时 40 秒 ▼" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
             <!-- 跟随倍速 -->
@@ -425,7 +501,7 @@
                 android:focusable="true"
                 android:focusableInTouchMode="true"
                 android:gravity="center_vertical"
-                android:nextFocusUp="@id/timeoutRow"
+                android:nextFocusUp="@id/timeoutBtn"
                 android:nextFocusDown="@id/autoRow"
                 android:orientation="horizontal"
                 android:paddingStart="12dp"
