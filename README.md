@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.3.7**（versionCode 2307）
+- 当前版本：**2.3.8**（versionCode 2308）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.3.7/   2.3.7 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.3.8/   2.3.8 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.3.7 改了什么（当前版本）
+## 2.3.8 改了什么（当前版本）
 
-1. **固定颜色色点修复**：2.3.6 色点槽位用错 LayoutParams 类型导致整排不可见（weight 丢失、宽 0）；改回 `LinearLayoutCompat.LayoutParams` 后 28dp 色点等分铺满一行；点选后 TV 焦点留在所选色点。
-2. **帧率 / 超时弹窗**：改用「添加弹幕接口」同款玻璃弹窗（`GlassAlertBuilder` 单选列表），窗口收窄到 240dp。
-3. 滑块焦点高亮 / 左右键调整核对通过（偏移滑杆逐键 ±1 秒）。
+1. **弹幕设置面板缩小**：竖屏由铺满整宽/72% 高 → 84% 宽（≤330dp）/62% 高；横屏/TV 420dp/86% → 380dp/80%。
+2. **弹幕菜单缩小**：窗口固定 220dp 宽（之前被「时间偏移微调」行的 weight 撑成整屏宽），行内边距 12dp、字号 14sp。
 
-详细说明见 `releases/v2.3.7/README.md`。
+详细说明见 `releases/v2.3.8/README.md`。
 
 ## 之前的版本
 
+- **2.3.7** — 弹幕固定颜色色点修复 + 数值弹窗改玻璃样式并收窄 + 滑块焦点核对
 - **2.3.6** — 弹幕改造执行书 3：零配置自动弹幕（B站公版）+ 时间偏移 + 数值弹窗 + 源 toast 过滤
 - **2.3.5** — 修推送 PY 源 0 条（R8 混淆两端字段名不一致 → 手写 JsonObject）
 - **2.3.4** — 手机端「推送到 TV」一键推送同步（点播源含列表 / 直播源 / PY 普通组 / 弹幕接口 / 壁纸接口列表）

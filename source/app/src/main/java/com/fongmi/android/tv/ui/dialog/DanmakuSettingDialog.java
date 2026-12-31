@@ -140,8 +140,9 @@ public final class DanmakuSettingDialog extends DialogFragment {
         int width = screen[0], height = screen[1];
         boolean side = width > height || com.fongmi.android.tv.utils.Util.isLeanback();
         int margin = ResUtil.dp2px(side ? 12 : 8);
-        int panelWidth = side ? Math.min(ResUtil.dp2px(420), (int) (width * 0.42f)) : width;
-        int panelHeight = (int) (height * (side ? 0.86f : 0.72f));
+        // 2.3.8：整体缩一圈 —— 竖屏不再铺满整宽（约 84% 宽、62% 高），横屏/TV 由 420dp/86% 收到 380dp/80%
+        int panelWidth = side ? Math.min(ResUtil.dp2px(380), (int) (width * 0.38f)) : Math.min((int) (width * 0.88f), ResUtil.dp2px(330));
+        int panelHeight = (int) (height * (side ? 0.80f : 0.62f));
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = panelWidth;
         params.height = panelHeight;

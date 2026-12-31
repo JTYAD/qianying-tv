@@ -89,7 +89,8 @@ public class DanmakuMenuDialog extends DialogFragment {
             Window window = dialog.getWindow();
             if (window == null) return;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            window.setLayout(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT);
+            // 2.3.8：菜单收窄到 220dp（「时间偏移微调」行带 weight 会把 wrap_content 撑到整屏宽）
+            window.setLayout(com.fongmi.android.tv.utils.ResUtil.dp2px(220), WindowManager.LayoutParams.WRAP_CONTENT);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(com.fongmi.android.tv.utils.ResUtil.dp2px(20));
         });
         return dialog;
