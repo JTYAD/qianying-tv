@@ -50,6 +50,8 @@ public final class DanmakuSettingDialog extends DialogFragment {
     private boolean testing;
     /** 2.3.6：从播放菜单「时间偏移微调」进来时，打开后直接把焦点/滚动定位到偏移滑杆。 */
     private boolean focusOffset;
+    /** 2.3.6：当前色点（重建后按索引恢复 TV 焦点）。 */
+    private final java.util.List<View> colorDots = new java.util.ArrayList<>();
     /** 手机网页推送了新接口时刷新列表（面板开着的时候也要看得到）。 */
     private final Runnable apiListener = () -> {
         if (binding != null) refreshApiList();
@@ -233,15 +235,19 @@ public final class DanmakuSettingDialog extends DialogFragment {
 
     private void bindColors() {
         binding.colorGroup.removeAllViews();
+        colorDots.clear();
         int size = ResUtil.dp2px(28);
         boolean mobile = com.fongmi.android.tv.utils.Util.isMobile();
-        java.util.List<View> dots = new java.util.ArrayList<>();
+        java.util.List<View> dots = colorDots;
         int firstDotId = 0;
         int selectedDotId = 0;
+        int colorIndex = 0;
         for (final int color : DanmakuSetting.COLORS) {
+            final int index = colorIndex++;
             // 2.3.6：9 个色点改用等分槽位（weight=1）均匀铺满整行，圆点 28dp，间距随面板宽度自动拉开
             android.widget.FrameLayout slot = new android.widget.FrameLayout(requireActivity());
-            android.widget.LinearLayout.LayoutParams slotParams = new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            // 注意：colorGroup 是 LinearLayoutCompat，params 必须用它自己的 LayoutParams —— 传 android.widget.LinearLayout.LayoutParams 会被转成无 weight 的 0 宽（色点整排看不见）
+            androidx.appcompat.widget.LinearLayoutCompat.LayoutParams slotParams = new androidx.appcompat.widget.LinearLayoutCompat.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             slot.setLayoutParams(slotParams);
             slot.setClickable(false);
             slot.setFocusable(false);
@@ -267,13 +273,15 @@ public final class DanmakuSettingDialog extends DialogFragment {
                 DanmakuSetting.putColor(color);
                 binding.colorModeText.setText(DanmakuSetting.colorModeName());
                 bindColors();
+                // 色点整排重建后把 TV 焦点放回刚选中的那颗（不然就掉回标题行）
+                if (index < colorDots.size() && !mobile) colorDots.get(index).post(colorDots.get(index)::requestFocus);
                 notifyChanged();
             });
             slot.addView(dot);
             binding.colorGroup.addView(slot);
             if (firstDotId == 0) firstDotId = dot.getId();
             if (isSelectedColor(color) && selectedDotId == 0) selectedDotId = dot.getId();
-            dots.add(dot);
+            colorDots.add(dot);
         }
         // TV 焦点链：颜色模式 ↓ 进色点（选中那点，没有就第一个）；色点左右逐点走；色点 ↑ 回模式、↓ 进字号滑杆
         for (int i = 0; i < dots.size(); i++) {
