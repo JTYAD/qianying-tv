@@ -1,5 +1,14 @@
 # 更新日志
 
+## 2.3.5（2026-12-31）
+
+**修「推送到 TV」PY 源推送 0 条：release 包 R8 把两端内部类字段名改成不同短名，Gson 反射字段对不上 → py/弹幕接口改手写 JsonObject 字段**
+
+- 根因：`ConfigPushDialog.PyFile`（手机）与 `PushSync.PyFile`（TV）是两个不同的内部类，都不在 `proguard-rules.pro` 的 `bean.**` keep 范围里；release 包 R8 按各自所在的方法/字段布局把 `name`/`code` 改成不同的短名（mapping 里可证：`DanmakuSetting$ApiItem` 的 `name/url` 在两端都恰好是 `x790/xlw3` 所以弹幕能用，而两个 PyFile 改的名不一样），手机 `Gson.toJson(pyFiles())` 发出的 key 与 TV `Gson.fromJson` 认的 key 不一致 → TV 解析出 null 字段 → `py.size()==0`（确认框显示 PY 0 个，一条都写不进去）。debug 包不混淆所以模拟器测不出。
+- 修法：py / 弹幕接口不再靠 Gson 反射字段名 —— 手机端 `ConfigPushDialog` 用 `JsonObject.addProperty("name"/"code"/"url")` 手写数组；TV 端 `PushSync` 用 `JsonParser` 按字面 key 读（`str(o,"name")`、`str(o,"code")`、`str(o,"url")`），R8 改不了字符串字面量。
+- 顺带：TV `writePy` 改为「私有目录 `files/py` 先写（播放只认它），可见目录 `TV/py` 单独 try/catch」——之前可见目录写失败（无存储权限）会连带跳过私有目录写入。
+- 实测（AVD API 30 leanback debug + adb forward 9978）：POST 3 个 py（含 1 个与 TV 已有同名 `my_spider.py`）→ 确认框显示 PY sources 3 → 点 OK → `files/py` 与 `TV/py` 均出现 `aaa_new.py` / 覆盖后的 `my_spider.py` / `bbb.py`，PY 资源管理入口计数 2→4；弹幕接口手写 JSON 推送 1 条也正常追加。
+
 ## 2.3.4（2026-12-30）
 
 **手机端「推送到 TV」：一键把 点播源（含地址列表）/ 直播源（含直播列表）/ PY 源（普通组）/ 弹幕接口 / 壁纸接口列表 推给同网段的电视；TV 弹确认框后才写入各自列表（同地址/同名直接覆盖，不带缓存让 TV 重新拉），不切换当前配置**

@@ -20,6 +20,8 @@ import com.fongmi.android.tv.utils.PySourceManager;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Task;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -119,8 +121,8 @@ public class ConfigPushDialog extends DeviceDialog {
         if (pushVod) body.add("configs", App.gson().toJson(vodConfigs()));
         if (pushLive) body.add("lives", App.gson().toJson(liveConfigs()));
         if (pushWall) body.add("walls", App.gson().toJson(configs(2)));
-        if (pushPy) body.add("py", App.gson().toJson(pyFiles()));
-        if (pushDanmaku) body.add("danmaku", App.gson().toJson(DanmakuSetting.getApiList()));
+        if (pushPy) body.add("py", pyJson());
+        if (pushDanmaku) body.add("danmaku", danmakuJson());
         return body.build();
     }
 
@@ -166,6 +168,30 @@ public class ConfigPushDialog extends DeviceDialog {
         copy.setParse(item.getParse());
         copy.setTime(item.getTime());
         return copy;
+    }
+
+    /** 手写 JSON 字段（不用 Gson 反射字段名）：release 包 R8 会把两端内部类的字段名改成不同的短名，靠反射两端就对不上。 */
+    private String pyJson() {
+        JsonArray arr = new JsonArray();
+        for (PyFile item : pyFiles()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("name", item.name);
+            o.addProperty("code", item.code);
+            arr.add(o);
+        }
+        return arr.toString();
+    }
+
+    private String danmakuJson() {
+        JsonArray arr = new JsonArray();
+        for (DanmakuSetting.ApiItem item : DanmakuSetting.getApiList()) {
+            if (item == null || TextUtils.isEmpty(item.url)) continue;
+            JsonObject o = new JsonObject();
+            o.addProperty("name", item.name == null ? "" : item.name);
+            o.addProperty("url", item.url);
+            arr.add(o);
+        }
+        return arr.toString();
     }
 
     private List<PyFile> pyFiles() {

@@ -11,7 +11,10 @@ import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.ui.dialog.GlassAlertBuilder;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PySourceManager;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -69,23 +72,46 @@ final class PushSync {
             if (params.get("walls") != null) for (Config item : Config.arrayFrom(params.get("walls"))) if (item != null && !TextUtils.isEmpty(item.getUrl())) sync.walls.add(item);
         } catch (Exception ignored) {
         }
+        // py / danmaku 走手写 JsonObject 字段（不靠 Gson 反射字段名）：release 包 R8 会把两端的内部类字段改成不同的短名，反射解析会拿到 null
         try {
-            if (params.get("py") != null) {
-                List<PyFile> list = App.gson().fromJson(params.get("py"), new TypeToken<List<PyFile>>() {
-                }.getType());
-                if (list != null) for (PyFile item : list) if (item != null && !TextUtils.isEmpty(item.name) && item.code != null) sync.py.add(item);
+            for (JsonElement el : array(params.get("py"))) {
+                JsonObject o = asObject(el);
+                if (o == null) continue;
+                String name = str(o, "name");
+                String code = str(o, "code");
+                if (TextUtils.isEmpty(name) || code == null) continue;
+                PyFile item = new PyFile();
+                item.name = name;
+                item.code = code;
+                sync.py.add(item);
             }
         } catch (Exception ignored) {
         }
         try {
-            if (params.get("danmaku") != null) {
-                List<DanmakuSetting.ApiItem> list = App.gson().fromJson(params.get("danmaku"), new TypeToken<List<DanmakuSetting.ApiItem>>() {
-                }.getType());
-                if (list != null) for (DanmakuSetting.ApiItem item : list) if (item != null && !TextUtils.isEmpty(item.url)) sync.danmaku.add(item);
+            for (JsonElement el : array(params.get("danmaku"))) {
+                JsonObject o = asObject(el);
+                if (o == null) continue;
+                String url = str(o, "url");
+                if (TextUtils.isEmpty(url)) continue;
+                sync.danmaku.add(new DanmakuSetting.ApiItem(str(o, "name"), url));
             }
         } catch (Exception ignored) {
         }
         return sync;
+    }
+
+    private static JsonArray array(String json) {
+        if (TextUtils.isEmpty(json)) return null;
+        JsonElement el = JsonParser.parseString(json);
+        return el != null && el.isJsonArray() ? el.getAsJsonArray() : null;
+    }
+
+    private static JsonObject asObject(JsonElement el) {
+        return el != null && el.isJsonObject() ? el.getAsJsonObject() : null;
+    }
+
+    private static String str(JsonObject o, String key) {
+        return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : "";
     }
 
     private boolean isEmpty() {
@@ -131,9 +157,12 @@ final class PushSync {
             String name = sanitize(item.name);
             if (TextUtils.isEmpty(name)) return;
             byte[] data = item.code.getBytes(StandardCharsets.UTF_8);
-            // 可见目录先写、私有目录后写：PySourceManager 同步可见目录时按「目标不比源旧」跳过，不会来回覆盖
-            write(new File(PySourceManager.visibleDir(), name), data);
+            // 私有目录必须先写成功（播放只认它）；可见目录 TV/py 拿不到存储权限时失败不影响导入
             write(new File(PySourceManager.dir(), name), data);
+            try {
+                write(new File(PySourceManager.visibleDir(), name), data);
+            } catch (Exception ignored) {
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
