@@ -1,5 +1,21 @@
 # 更新日志
 
+## 2.4.3（2026-01-01）
+
+**自动化回归检测（scripts/check_regression.py 64 条断言）+ CI 接入回归与 lintDebug；死代码清理（删 17 个 0 引用 drawable，`materialdesigncolors` 实测被引用故保留）；手机版弹幕搜索弹窗改回磨砂玻璃底 + 文字颜色跟随主题**
+
+- **TASK-01 回归检测脚本 `scripts/check_regression.py`**（仅 Python 标准库，退出码 1 表示失败）：
+  - 组 A：TV `activity_setting.xml` 23 个焦点 ID 唯一性 / focusable+focusableInTouchMode / `card*` clickable=false / `vod|live|wall` 填源按钮 + `selector_tv_setting_source` / 6 个圆钮 + `selector_tv_setting_op` / 23 项 `nextFocus*` 矩阵逐方向比对 / nextFocus 目标都在 23 项内 / 横向出框只落大卡或本卡圆钮 / 6 个 TV 专用 drawable 存在；
+  - 组 B：手机 `fragment_setting.xml` 37 个 ID 唯一性 / `groupTitle*` 纯装饰 / 6 个按钮 `shape_setting_op_touch` / 8 个手机 drawable 存在 / `activity_home.xml` 有 `@+id/navigation`、`menu_nav.xml` 三项图标未改 / `SettingFragment`、`SettingActivity` 关键监听绑定子串未改、且不含 `cardVod` 引用；
+  - 组 C：`DanmakuApi` 9 个常量（超时 15/60s、grace 3s、总预算 45s、检测 60s、三档缓存、8MB 上限）+ `SEARCH_CACHE(128)` / `LOAD_CACHE(64)`；`DanmakuSetting` 的 `TIMEOUT_DEFAULT(25000)` / `TIMEOUTS{15000,25000,40000,60000}` / 上下界。
+  - 断言只绑结构关系与红线参数，不写像素尺寸；64 项全 PASS 退出 0；故意改错一处 `nextFocusRight` → 报 `[FAIL] cardVod 焦点矩阵` 退出 1（已还原）。
+- **TASK-02/03 CI（`.github/workflows/build-check.yml`）**：`Check version sync` 之后加 `Check regression assertions`（`working-directory: .`，装 SDK 之前跑，几秒出结果）；`Assemble debug variants` 之后、上传产物之前加 `Android lint (debug)`（`./gradlew lintDebug`）。本地实跑 `./gradlew lintDebug` BUILD SUCCESSFUL（无 error 级告警），未生成 lint baseline。
+- **TASK-04 死代码清理**：
+  - 删除 17 个全仓 0 引用 drawable（`ic_module_*` 11 个、弹幕死资源 4 个含 mobile+leanback 两份 `ic_danmaku_setting.xml`、`shape_item_selected.xml`、`ripple_translation_service_tab.xml`）——逐名 grep 复核过引用数都是 0；
+  - **`materialdesigncolors` 依赖未删**（与执行书清单不符，如实报告）：按清单删两行后 `assembleMobileDebug` 报 `resource color/grey_700 not found` —— `mobile/res/values/styles.xml:33` 的 `android:windowBackground` 用的是该库的 `@color/grey_700`（不是 `md_*` 命名，所以之前按 `md_*` 搜没搜到）。已把 `build.gradle` 与 `libs.versions.toml` 这两行还原。
+  - 删除后 debug/release 双 flavor `assemble` 均 BUILD SUCCESSFUL、`lintDebug` 通过、`check_regression.py` 仍 64 项全 PASS。
+- **手机版「搜索弹幕」弹窗**：2.4.2 换的 `shape_danmaku_frost`（#B3262632 70% 深色）太灰暗 → 撤回，改回 `GlassAlertBuilder` 的磨砂玻璃底（`GlassUi`：半透底 + 白 28% 描边 + 24dp 圆角 + Android 12+ 背景模糊；手机白天浅底 / 夜间深底）；文字颜色 `@color/white` → `?attr/colorOnSurface`（`dialog_danmaku_search.xml` 标题/搜索按钮/进度条、`adapter_danmaku_item.xml` 列表项），白天深字、夜间白字，都看得清；TV 深色主题下颜色不变。
+
 ## 2.4.2（2026-01-01）
 
 **播放弹幕菜单去掉「时间偏移微调」行（点进去还是弹幕设置，重复）；手机版「搜索弹幕」弹窗改深色磨砂底（白天模式浅底白字看不清）**

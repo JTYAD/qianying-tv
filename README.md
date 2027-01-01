@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.4.2**（versionCode 2402）
+- 当前版本：**2.4.3**（versionCode 2403）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,22 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.4.2/   2.4.2 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.4.3/   2.4.3 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.4.2 改了什么（当前版本）
+## 2.4.3 改了什么（当前版本）
 
-1. **弹幕菜单去掉「时间偏移微调」行**：点开还是弹幕设置面板，与「弹幕设置」重复；偏移滑杆仍在设置面板里。
-2. **手机版弹幕搜索弹窗改深色磨砂底**：白字配白天模式的浅色玻璃底看不清，根容器改用 `shape_danmaku_frost`（和弹幕设置/弹幕菜单一致）。
+1. **自动化回归检测**：新增 `scripts/check_regression.py`（64 条断言，覆盖 TV 焦点矩阵、手机设置页结构红线、弹幕超时/缓存参数）；`build-check.yml` 增加回归断言步骤与 `lintDebug` 步骤。
+2. **死代码清理**：删 17 个 0 引用 drawable；`materialdesigncolors` 依赖实测被 `styles.xml` 的 `@color/grey_700` 引用，未删（详见 CHANGELOG）。
+3. **手机版弹幕搜索弹窗**：改回磨砂玻璃底（GlassUi 自适应）+ 文字 `?attr/colorOnSurface` 跟随主题。
 
-详细说明见 `releases/v2.4.2/README.md`。
+详细说明见 `releases/v2.4.3/README.md`。
 
 ## 之前的版本
 
+- **2.4.2** — 弹幕菜单去掉「时间偏移微调」行 + 手机弹幕搜索弹窗深色磨砂底
 - **2.4.1** — TV 搜索结果页按键焦点逻辑修正（左键回站点列 / 站点列上下键 / isLeftmost）
 - **2.4.0** — TV 弹窗底色修白（GlassUi TV 恒深色）+ 修 TV 搜索崩溃（去抖 add/notify 拆开）+ 修 PY 弹窗
 - **2.3.9** — 签名改 V1+V2（取消 V3/V4）

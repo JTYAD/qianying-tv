@@ -70,9 +70,9 @@ public class DanmakuSearchDialog extends DialogFragment implements DanmakuAdapte
             return false;
         });
         prefill();
-        // 2.4.2：这个弹窗里的文字全是白色，但 GlassUi 的玻璃底在手机白天会取浅色（GLASS_FILL_DAY）→ 白字看不清；
-        // 和其它弹幕弹窗（DanmakuSettingDialog / DanmakuMenuDialog）一样直接把根容器换成深色磨砂底。
-        binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
+        // 2.4.3：背景改回 GlassAlertBuilder 的磨砂玻璃底（GlassUi：半透底 + 白描边 + 圆角 + Android 12+ 背景模糊，
+        // 手机白天浅底/夜间深底；文字颜色在布局里换成 ?attr/colorOnSurface 跟着主题走，白天深字、夜间白字都能看清）。
+        // 2.4.2 换的 shape_danmaku_frost 深色磨砂 70% 太灰暗，撤回。
         return new GlassAlertBuilder(requireActivity())
                 .setView(binding.getRoot())
                 .create();

@@ -17,6 +17,9 @@ jobs:
       - name: Check version sync
         working-directory: .
         run: python3 scripts/sync_version.py --check
+      - name: Check regression assertions
+        working-directory: .
+        run: python3 scripts/check_regression.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -41,6 +44,8 @@ jobs:
           } > local.properties
       - name: Assemble debug variants
         run: ./gradlew assembleMobileDebug assembleLeanbackDebug
+      - name: Android lint (debug)
+        run: ./gradlew lintDebug
       - uses: actions/upload-artifact@v4
         with:
           name: debug-apks
