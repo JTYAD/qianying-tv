@@ -8,8 +8,8 @@ import java.util.List;
 
 /**
  * 搜索结果页要用到的站点列表。
- * 规则：可搜索的站点里，PY 接口站点（api 是 .py / 本地 py 源 key）排到最后，其余保持配置里的原顺序。
- * 端上用 LinkedHashMap/稳定排序，只调整 py 的位置，不改其它站点的相对次序。
+ * 规则（2.4.5 起）：可搜索的站点里，PY 接口站点（api 是 .py / 本地 py 源 key）排到最前，点播源等其余站点排后面，
+ * 各自保持配置里的原顺序（只调整 py 的位置，不改其它站点的相对次序）。
  */
 public final class SearchSites {
 
@@ -24,8 +24,9 @@ public final class SearchSites {
             if (isPy(site)) py.add(site);
             else sites.add(site);
         }
-        sites.addAll(py);
-        return sites;
+        // 2.4.5：PY 站点排前面，点播源（及其它站点）排后面
+        py.addAll(sites);
+        return py;
     }
 
     /** 是否 PY 接口站点：本地 py 源（pylocal_ / pyprivate_）或 api 指向 .py 文件的 jar 源。 */

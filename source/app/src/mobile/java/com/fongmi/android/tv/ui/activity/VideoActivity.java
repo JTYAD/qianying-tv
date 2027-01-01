@@ -226,6 +226,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private static void putPic(Intent intent, String pic) {
+        // 2.4.5：传空不再把已有的封面 extra 清掉（换线路/换源时线路条目没带图，会把列表/历史带进来的封面抹掉）
+        if (TextUtils.isEmpty(pic)) return;
         intent.removeExtra("pic");
         pic = ImgUtil.cache(pic);
         if (!TextUtils.isEmpty(pic)) intent.putExtra("pic", pic);

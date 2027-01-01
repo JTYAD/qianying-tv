@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.4.4**（versionCode 2404）
+- 当前版本：**2.4.5**（versionCode 2405）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.4.4/   2.4.4 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.4.5/   2.4.5 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.4.4 改了什么（当前版本）
+## 2.4.5 改了什么（当前版本）
 
-1. **弹幕识别精准度**：新增 `DanmakuMatcher`（标题归一/季号解析/噪声清洗/匹配打分/集号打分），候选按「标题匹配 + 季号集号」打分稳定重排；`pickAndLoadWithDetail` 改为「高分优先 + grace 3s 收尾」；纯 CPU、不增网络与等待。
-2. 15 项超时/缓存参数、候选上限 10 条、检测流程、手动搜索全部候选均未变（`check_regression.py` 64 项 PASS）。
+1. **修历史封面被盖掉**：从历史/最近观看继续播放后旧封面变没 —— 详情/换源带回来的 vod_pic 会覆盖历史里原本能显示的好封面。现在 `applyDetail` 列表/历史带入的封面优先，`updateHistory` 只补空不覆盖，`putPic` 传空不再清掉已有封面。
+2. **搜索结果页站点顺序**：PY 站点排前、点播源排后（`SearchSites.searchable()`，手机/TV 共用）。
 
-详细说明见 `releases/v2.4.4/README.md`。
+详细说明见 `releases/v2.4.5/README.md`。
 
 ## 之前的版本
 
+- **2.4.4** — 弹幕识别精准度：DanmakuMatcher 打分重排 + 高分优先下载 + grace 3s
 - **2.4.3** — 回归检测脚本 + CI 接入 lintDebug + 死代码清理（17 drawable）+ 弹幕搜索弹窗改磨砂玻璃
 - **2.4.2** — 弹幕菜单去掉「时间偏移微调」行 + 手机弹幕搜索弹窗深色磨砂底
 - **2.4.1** — TV 搜索结果页按键焦点逻辑修正（左键回站点列 / 站点列上下键 / isLeftmost）

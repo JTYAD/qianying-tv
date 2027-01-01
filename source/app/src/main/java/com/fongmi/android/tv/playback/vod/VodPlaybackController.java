@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.playback.vod;
 
+import android.text.TextUtils;
+
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaMetadata;
@@ -126,7 +128,8 @@ public class VodPlaybackController {
         String name = item.getName();
         boolean hasPic = !pic.isEmpty();
         boolean hasName = !name.isEmpty();
-        if (hasPic) history.setVodPic(pic);
+        // 2.4.5：播放过程中的 vod 更新只补空封面，不拿详情/解析结果里的图覆盖已有封面
+        if (hasPic && TextUtils.isEmpty(history.getVodPic())) history.setVodPic(pic);
         if (hasName) history.setVodName(name);
         if (hasName || hasPic) historyPolicy.saveCurrent(history);
     }
@@ -771,7 +774,11 @@ public class VodPlaybackController {
     }
 
     private History applyDetail(Vod item) {
-        item.checkPic(host.getVodPic());
+        // 2.4.5：列表 / 历史带进来的封面（已在列表页显示过）优先 —— 详情接口给的 vod_pic 可能是坏地址/相对路径，
+        // 之前只在详情为空时才补（checkPic），详情带了坏图就会把历史里的好封面顶掉（从历史继续播放后封面变没）。
+        String hostPic = host.getVodPic();
+        if (!TextUtils.isEmpty(hostPic)) item.setPic(hostPic);
+        else item.checkPic(hostPic);
         item.checkName(host.getVodName());
         List<Flag> flags = item.getFlags();
         if (host.getVodPlayId().isEmpty()) for (Flag flag : flags) restoreExpandedEpisodes(flag);

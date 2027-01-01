@@ -1,5 +1,15 @@
 # 更新日志
 
+## 2.4.5（2026-01-01）
+
+**修「从历史/最近观看继续播放后旧封面变没」（详情/换源带的 vod_pic 会把历史里已显示过的好封面盖掉）；搜索结果页站点顺序改成 PY 在前、点播源在后**
+
+- 封面问题（用户反馈：旧的、原本有封面的记录，从历史/最近观看点继续播放后就没了封面；站点列表里仍有封面）：
+  - 根因：`VodPlaybackController.applyDetail()` 的 `item.checkPic(host.getVodPic())` 只在详情没图时补，**详情带了 vod_pic（对部分 PY/猫源是坏地址/相对路径）就直接用详情那张**，随后 `VodHistoryPolicy.findOrCreate()` 用 `item.getPic()` 写回历史 → 把历史里原本正常的好封面盖成坏图（2.3.1 只挡了「详情给空串」的情况，挡不住「详情给了坏图」）；`putPic(Intent, pic)` 传空时还会 `removeExtra("pic")`，换线路/换源时线路条目没带图就把列表/历史带进来的封面直接清掉；`updateHistory()` 也会拿播放过程中 `vod` 的 pic 覆盖历史封面。
+  - 修法：① `applyDetail()` 改成 **列表 / 历史带进来的封面（host.getVodPic()）优先**，非空时直接 `item.setPic(hostPic)`（详情图只在 host 为空时才用）→ 从列表重播一次即可把被盖坏的历史封面写回来；② `updateHistory()` 只补空（`hasPic && TextUtils.isEmpty(history.getVodPic())`）不再覆盖已有封面；③ 两端 `VideoActivity.putPic()` 传空时直接 return，不再清掉已存在的 `"pic"` extra。
+- 搜索结果页站点顺序（用户补充）：`SearchSites.searchable()` 由「PY 站点排最后」改为 **PY 站点排最前，点播源等其余站点排后面**（各自保持配置原顺序）；手机 CollectFragment、TV CollectActivity 同用此方法，两端一致。TV 竖排搜索的左列站点顺序随之为 「All → PY 源… → 点播源…」。
+- 编译：`compileMobileDebugJavaWithJavac / compileLeanbackDebugJavaWithJavac` 通过；`scripts/check_regression.py` 64 项 PASS。
+
 ## 2.4.4（2026-01-01）
 
 **弹幕识别精准度（《弹幕识别精准度 AI 执行文书》TASK-01~03）：新增纯文本匹配器 DanmakuMatcher，候选搜索/下载按「标题匹配 + 季号/集号」打分重排，下载择优从「谁快用谁」改成「高分优先 + grace 3s 收尾」；纯 CPU，不增加网络请求与等待**
