@@ -70,6 +70,9 @@ public class DanmakuSearchDialog extends DialogFragment implements DanmakuAdapte
             return false;
         });
         prefill();
+        // 2.4.2：这个弹窗里的文字全是白色，但 GlassUi 的玻璃底在手机白天会取浅色（GLASS_FILL_DAY）→ 白字看不清；
+        // 和其它弹幕弹窗（DanmakuSettingDialog / DanmakuMenuDialog）一样直接把根容器换成深色磨砂底。
+        binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
         return new GlassAlertBuilder(requireActivity())
                 .setView(binding.getRoot())
                 .create();

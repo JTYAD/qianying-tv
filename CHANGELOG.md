@@ -1,5 +1,12 @@
 # 更新日志
 
+## 2.4.2（2026-01-01）
+
+**播放弹幕菜单去掉「时间偏移微调」行（点进去还是弹幕设置，重复）；手机版「搜索弹幕」弹窗改深色磨砂底（白天模式浅底白字看不清）**
+
+- 弹幕菜单（`dialog_danmaku_menu.xml` / `DanmakuMenuDialog`）：删掉 2.3.6 加的「时间偏移微调 · 0 秒」行 —— 它点开只是弹幕设置面板（并定位偏移滑杆），与下面的「弹幕设置」重复。菜单剩 4 项：关闭弹幕 / 重新加载弹幕 / 搜索弹幕 / 弹幕设置；偏移滑杆仍在弹幕设置面板里，功能不受影响（`DanmakuSettingDialog.createForOffset()` 保留但无入口）。
+- 手机版「搜索弹幕」弹窗（`DanmakuSearchDialog`）：里面的文字全是白色，但 `GlassUi` 在手机白天模式会取浅色玻璃底（`GLASS_FILL_DAY` #D9EEF0F4）→ 白字看不清。与其它弹幕弹窗（DanmakuSettingDialog / DanmakuMenuDialog）一致，给根容器套上深色磨砂 `shape_danmaku_frost`（#B3262632 + 白 28% 描边）。TV 版 2.4.0 起 `isNight()` 恒深色，本来就没问题。
+
 ## 2.4.1（2026-01-01）
 
 **TV 搜索结果页按键焦点逻辑修整：结果网格最左列按左键回站点列（改走网格边界键钩子，以前 OnKeyListener 根本收不到被吞掉的左键）；进站点列后上下键「没反应」（切页时 moveToTop 抢焦点）；isLeftmost 判定改比对同一行兄弟**

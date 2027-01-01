@@ -72,13 +72,6 @@ public class DanmakuMenuDialog extends DialogFragment {
             if (listener != null) listener.onOpenDanmakuSetting();
             dismiss();
         });
-        // 2.3.6：行尾显示当前片名的时间偏移；点击直达设置面板并定位偏移滑杆（createForOffset）
-        binding.offsetValue.setText(com.fongmi.android.tv.danmaku.DanmakuOffset.label(
-                com.fongmi.android.tv.danmaku.DanmakuOffset.get(requireContext(), DanmakuSetting.getLastName())));
-        binding.offset.setOnClickListener(view -> {
-            DanmakuSettingDialog.createForOffset().show(getParentFragmentManager(), "danmaku_setting");
-            dismiss();
-        });
         binding.getRoot().setBackgroundResource(R.drawable.shape_danmaku_frost);
         com.fongmi.android.tv.ui.GlassUi.enhance(binding.getRoot());
         Dialog dialog = new GlassAlertBuilder(requireActivity())
@@ -89,7 +82,7 @@ public class DanmakuMenuDialog extends DialogFragment {
             Window window = dialog.getWindow();
             if (window == null) return;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            // 2.3.8：菜单收窄到 220dp（「时间偏移微调」行带 weight 会把 wrap_content 撑到整屏宽）
+            // 2.3.8：菜单收窄到 220dp
             window.setLayout(com.fongmi.android.tv.utils.ResUtil.dp2px(220), WindowManager.LayoutParams.WRAP_CONTENT);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(com.fongmi.android.tv.utils.ResUtil.dp2px(20));
         });
