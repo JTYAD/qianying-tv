@@ -23,6 +23,16 @@ public class Danmaku {
     private String url;
 
     private transient boolean selected;
+    /** 2.4.4：候选匹配分（内存态，transient 不进 Gson 序列化 / toString）。 */
+    private transient int matchScore;
+
+    public int getMatchScore() {
+        return matchScore;
+    }
+
+    public void setMatchScore(int matchScore) {
+        this.matchScore = matchScore;
+    }
 
     public static List<Danmaku> arrayFrom(String str) {
         Type listType = TypeToken.getParameterized(List.class, Danmaku.class).getType();

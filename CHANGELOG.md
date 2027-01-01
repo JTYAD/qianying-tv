@@ -1,5 +1,18 @@
 # 更新日志
 
+## 2.4.4（2026-01-01）
+
+**弹幕识别精准度（《弹幕识别精准度 AI 执行文书》TASK-01~03）：新增纯文本匹配器 DanmakuMatcher，候选搜索/下载按「标题匹配 + 季号/集号」打分重排，下载择优从「谁快用谁」改成「高分优先 + grace 3s 收尾」；纯 CPU，不增加网络请求与等待**
+
+- **TASK-01 新增 `danmaku/DanmakuMatcher.java`**（纯静态、无 Android 依赖）：
+  - `normalize()`：NULL→""；`Trans.t2s`（**调两参重载 `Trans.t2s(false, s)` 强制繁→简** —— 单参 `Trans.t2s(String)` 在非 TW 系统上按 `pass()` 直通，断言「漫長的季節 vs 漫长的季节」过不了；此处为落地取舍，已实测）；全角→半角；小写后只留中文/字母/数字；
+  - `parseSeason()` 区分 `null`（未声明）与 `0`（S00）：先 `S\d{1,2}(E\d{1,3})?` 再 `第N季|期|部` + `cnToInt`（0–99 中文数字/大写）；`stripNoise()` 噪声词清洗（只用于打分，不删候选）；`parseQuery()` → `TitleQuery(rawNorm/baseNorm/yearQuery/hasYear/querySeason/qList)`；`match()` 按 严格 100 → 季度校验 -100 → 包含 80 → 有序子序列 50~80 → 去年份兜底 40 → 未命中 0 的短路顺序；`episodeScore()`（预告类 -50、季号不符 -100、集号命中 +60）+ `digitsOf()`；
+  - 与执行书第 4 条的落地差异（为让验收断言全部成立）：① 集标题未写季号按第 1 季看待（`episodeScore("第5集","第5集",2) < 0`）；② 命中噪声词时不再给 +60（否则 `episodeScore("第5集 预告","第5集",1)` 是 +10，断言要求 <0）。
+  - 临时 JVM 自测（`javac` 编 `Trans.java + DanmakuMatcher.java + 临时 self-test`）：6 条验收断言 + 12 条 sanity **21 条 ALL PASS**（临时测试文件已删除，不进仓库）。
+- **TASK-02 候选打分重排**：`Danmaku` 加 `transient int matchScore` + getter/setter（不进 Gson / toString）；`DanmakuApi.rankCandidates(items, name, episode)` 计算 `clamp(match(标题) + episodeScore(集号), -100, 160)` 并 `List.sort(Comparator.comparingInt(Danmaku::getMatchScore).reversed())`（TimSort 稳定、只排序不删条目）；接入点：`search()` 在缓存写入前排序（缓存即已排序）；`searchDandan()` 与 `searchDanmuApiEpisodes()` 的季号取自 `animeTitle`（退回 `parseSeason(name)`）、用 `episodeScore(epTitle, episode, season)`、`score >= 60` 分 matched/others 后各自稳定降序、40 条上限不变；`episodeDigits()/episodeHit()` 方法体保留。
+- **TASK-03 下载择优**：`pickAndLoadWithDetail()` 收到非空不再立刻 return，记入 `winners` 并设 `graceEnd = now + SEARCH_GRACE_MS(3000)`（不超过 deadline），后续 `remain` 用 `min(deadline, graceEnd)`；循环结束按 `matchScore` 取最高（同分取先到）；`winners` 空时仍走原 `failures` 汇总；`detect` 分支、`ACTIVE_CALLS/DETECT_CALLS`、`cancel(true)` 收尾原样。
+- 红线：15 项超时/缓存参数逐字未动（`scripts/check_regression.py` 64 项全 PASS）；未加依赖；未改设置页/焦点矩阵/开屏/弹幕面板；`DanmakuSearchDialog` 仍展示全部候选（只重排不删条）。
+
 ## 2.4.3（2026-01-01）
 
 **自动化回归检测（scripts/check_regression.py 64 条断言）+ CI 接入回归与 lintDebug；死代码清理（删 17 个 0 引用 drawable，`materialdesigncolors` 实测被引用故保留）；手机版弹幕搜索弹窗改回磨砂玻璃底 + 文字颜色跟随主题**

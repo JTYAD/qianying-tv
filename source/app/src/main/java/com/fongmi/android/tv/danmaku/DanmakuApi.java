@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -241,6 +242,8 @@ public final class DanmakuApi {
                 if (!items.isEmpty()) break;
             }
         }
+        // 2.4.4：候选按「标题匹配 + 集号」打分重排（缓存里存的即是已排序结果）
+        rankCandidates(items, name, ep);
         if (!detect) {
             long ttl = items.isEmpty() ? CACHE_TTL_EMPTY : SEARCH_CACHE_TTL_OK;
             SEARCH_CACHE.put(cacheKey, new CacheEntry<>(new ArrayList<>(items), System.currentTimeMillis() + ttl));
@@ -287,6 +290,28 @@ public final class DanmakuApi {
         }
         for (Future<List<Danmaku>> future : futures) future.cancel(true);
         return interleave(groups);
+    }
+
+    /**
+     * 2.4.4：候选打分重排（纯 CPU，零额外网络）—— 只排序，不删除、不新增条目，稳定排序（同分保持原顺序）。
+     * 每条候选：matchScore = clamp(match(标题) + episodeScore(集号), -100, 160)。
+     */
+    private static List<Danmaku> rankCandidates(List<Danmaku> items, String name, String episode) {
+        if (items == null || items.isEmpty()) return items;
+        DanmakuMatcher.TitleQuery q = DanmakuMatcher.parseQuery(name, episode);
+        for (Danmaku item : items) {
+            int title = DanmakuMatcher.match(item.getName(), q).score;
+            int ep = DanmakuMatcher.episodeScore(item.getName(), episode, q.querySeason);
+            item.setMatchScore(Math.max(-100, Math.min(160, title + ep)));
+        }
+        items.sort(Comparator.comparingInt(Danmaku::getMatchScore).reversed());
+        return items;
+    }
+
+    /** 2.4.4：按 matchScore 稳定降序（TimSort）。 */
+    private static void sortByScore(List<Danmaku> items) {
+        if (items == null || items.size() < 2) return;
+        items.sort(Comparator.comparingInt(Danmaku::getMatchScore).reversed());
     }
 
     /**
@@ -443,12 +468,15 @@ public final class DanmakuApi {
                     return null;
                 }
                 if (animes == null) return null;
-                String digits = episodeDigits(episode);
+                // 2.4.4：季号从 animeTitle 解析（解析不出退回片名），集号打分用 episodeScore
+                Integer fallbackSeason = DanmakuMatcher.parseSeason(name);
                 int total = 0;
                 for (int i = 0; i < animes.length() && total < 40; i++) {
                     JSONObject anime = animes.optJSONObject(i);
                     if (anime == null) continue;
                     String animeTitle = anime.optString("animeTitle", "");
+                    Integer season = DanmakuMatcher.parseSeason(animeTitle);
+                    if (season == null) season = fallbackSeason;
                     JSONArray eps = anime.optJSONArray("episodes");
                     if (eps == null) continue;
                     for (int j = 0; j < eps.length() && total < 40; j++) {
@@ -458,7 +486,9 @@ public final class DanmakuApi {
                         if (TextUtils.isEmpty(id)) continue;
                         String epTitle = ep.optString("episodeTitle", "");
                         Danmaku item = Danmaku.from((animeTitle + " " + epTitle).trim(), base + "/api/v2/comment/" + encode(id) + "?format=xml");
-                        if (episodeHit(epTitle, digits)) matched.add(item);
+                        int score = DanmakuMatcher.episodeScore(epTitle, episode, season);
+                        item.setMatchScore(score);
+                        if (score >= 60) matched.add(item);
                         else others.add(item);
                         total++;
                     }
@@ -467,6 +497,8 @@ public final class DanmakuApi {
             });
         } catch (Exception ignored) {
         }
+        sortByScore(matched);
+        sortByScore(others);
         List<Danmaku> result = new ArrayList<>(matched);
         result.addAll(others);
         return result;
@@ -624,7 +656,8 @@ public final class DanmakuApi {
         Request request = new Request.Builder().url("https://api.dandanplay.net" + path + "?anime=" + encode(name))
                 .header("X-AppId", id).header("X-Timestamp", String.valueOf(ts))
                 .header("X-Signature", sign(id, secret, path, ts)).get().build();
-        String digits = episodeDigits(episode);
+        // 2.4.4：季号从 animeTitle 解析（解析不出退回片名），集号打分改用 episodeScore，score >= 60 为 matched
+        Integer fallbackSeason = DanmakuMatcher.parseSeason(name);
         call(request, timeoutMs(detect), detect, response -> {
             if (!response.isSuccessful() || response.body() == null) return null;
             String text = response.body().string();
@@ -635,6 +668,8 @@ public final class DanmakuApi {
                     JSONObject anime = animes.optJSONObject(i);
                     if (anime == null) continue;
                     String animeTitle = anime.optString("animeTitle", "");
+                    Integer season = DanmakuMatcher.parseSeason(animeTitle);
+                    if (season == null) season = fallbackSeason;
                     JSONArray eps = anime.optJSONArray("episodes");
                     if (eps == null) continue;
                     int counted = 0;
@@ -646,7 +681,9 @@ public final class DanmakuApi {
                         if (TextUtils.isEmpty(epId)) continue;
                         String label = animeTitle + (TextUtils.isEmpty(epTitle) ? "" : " " + epTitle);
                         Danmaku item = Danmaku.from(label, "dandanplay://" + epId);
-                        if (episodeHit(epTitle, digits)) matched.add(item);
+                        int score = DanmakuMatcher.episodeScore(epTitle, episode, season);
+                        item.setMatchScore(score);
+                        if (score >= 60) matched.add(item);
                         else others.add(item);
                         counted++;
                     }
@@ -655,6 +692,8 @@ public final class DanmakuApi {
             }
             return null;
         });
+        sortByScore(matched);
+        sortByScore(others);
         List<Danmaku> result = new ArrayList<>(matched);
         result.addAll(others);
         return result;
@@ -756,9 +795,14 @@ public final class DanmakuApi {
         if (deadlineMs > 0) deadline = Math.min(deadline, deadlineMs);
         Map<String, Integer> failures = new LinkedHashMap<>();
         int finished = 0;
+        // 2.4.4：不再「谁先返回非空用谁」—— 收到非空先记进 winners，从第一条起最多再等 SEARCH_GRACE_MS 收尾，
+        // 结束后按候选 matchScore 取最高分那条（同分取最先到达的，遍历用严格 > 比较）。
+        List<Object[]> winners = new ArrayList<>();
+        long graceEnd = 0;
         try {
             for (int i = 0; i < futures.size(); i++) {
-                long remain = deadline - System.currentTimeMillis();
+                long until = graceEnd > 0 ? Math.min(deadline, graceEnd) : deadline;
+                long remain = until - System.currentTimeMillis();
                 if (remain <= 0) {
                     failures.merge("超时", futures.size() - finished, Integer::sum);
                     break;
@@ -783,13 +827,27 @@ public final class DanmakuApi {
                 if (result == null) continue;
                 @SuppressWarnings("unchecked") List<DanmakuItem> items = (List<DanmakuItem>) result[1];
                 if (items != null && !items.isEmpty()) {
-                    return new PickResult(items, ((Danmaku) result[0]).getName(), "", list.size());
+                    winners.add(result);
+                    if (graceEnd == 0) graceEnd = System.currentTimeMillis() + SEARCH_GRACE_MS;
                 }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
         for (Future<Object[]> future : futures) future.cancel(true);
+        if (!winners.isEmpty()) {
+            Object[] best = winners.get(0);
+            int bestScore = ((Danmaku) best[0]).getMatchScore();
+            for (int i = 1; i < winners.size(); i++) {
+                int score = ((Danmaku) winners.get(i)[0]).getMatchScore();
+                if (score > bestScore) {
+                    best = winners.get(i);
+                    bestScore = score;
+                }
+            }
+            @SuppressWarnings("unchecked") List<DanmakuItem> bestItems = (List<DanmakuItem>) best[1];
+            return new PickResult(bestItems, ((Danmaku) best[0]).getName(), "", list.size());
+        }
         if (failures.isEmpty()) failures.put("返回 0 条弹幕", 1);
         return new PickResult(new ArrayList<>(), "", formatFailures(failures), list.size());
     }
