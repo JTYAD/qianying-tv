@@ -30,6 +30,12 @@ public class CollectAdapter extends BaseDiffAdapter<Collect, CollectAdapter.View
         getItem(0).getList().addAll(items);
     }
 
+    /** 2.4.6：把结果填进对应站点预先建好的 Collect（站点条按 SearchSites 顺序固定，PY 在前）。 */
+    public void addTo(int position, List<Vod> items) {
+        if (position < 0 || position >= getItemCount()) return;
+        getItem(position).getList().addAll(items);
+    }
+
     public int getPosition() {
         for (int i = 0; i < getItemCount(); i++) if (getItem(i).isSelected()) return i;
         return 0;

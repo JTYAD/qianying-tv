@@ -22,6 +22,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Collect;
 import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.databinding.ActivityCollectBinding;
 import com.fongmi.android.tv.model.SiteViewModel;
@@ -67,16 +68,35 @@ public class CollectActivity extends BaseActivity {
         if (mBinding == null || mBinding.pager.getAdapter() == null || mPendingResults.isEmpty()) return;
         List<Result> results = new ArrayList<>(mPendingResults);
         mPendingResults.clear();
-        CollectFragment fragment = getFragment();
         for (Result result : results) {
-            fragment.addVideo(result.getList());
-            mAdapter.add(Collect.create(result.getList()));
+            List<Vod> items = result.getList();
+            if (items.isEmpty()) continue;
+            // 2.4.6：结果先写进对应站点页的 Collect 列表（页面还没建好时 initView 会按列表渲染），
+            // 页面已经建好（isReady）就顺手 addVideo。站点页在 search() 里已按 SearchSites 顺序（PY 前、点播源后）建好。
+            fillPage(0, items);
+            int index = indexOfSite(items.get(0).getSite().getKey());
+            if (index > 0) fillPage(index, items);
         }
-        mBinding.pager.getAdapter().notifyDataSetChanged();
     };
 
-    private CollectFragment getFragment() {
-        return (CollectFragment) mBinding.pager.getAdapter().instantiateItem(mBinding.pager, 0);
+    /** 2.4.6：把一批结果填进第 index 页（0=全部）：先入 Collect 列表，页面就绪再补 addVideo。 */
+    private void fillPage(int index, List<Vod> items) {
+        if (index < 0 || index >= mAdapter.getItemCount()) return;
+        mAdapter.get(index).getList().addAll(items);
+        CollectFragment page = fragmentAt(index);
+        if (page != null && page.isReady()) page.addVideo(items);
+    }
+
+    /** 2.4.6：站点在站点列里的位置（1 起，0 是「全部」）；找不到返回 -1。 */
+    private int indexOfSite(String key) {
+        for (int i = 1; i < mAdapter.getItemCount(); i++) if (mAdapter.get(i).getSite().getKey().equals(key)) return i;
+        return -1;
+    }
+
+    /** 2.4.6：该页的结果 fragment 若已实例化就拿它补结果；还没创建的话等创建时 Collect 里的列表已经是新的。 */
+    private CollectFragment fragmentAt(int index) {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("android:switcher:" + mBinding.pager.getId() + ":" + index);
+        return fragment instanceof CollectFragment ? (CollectFragment) fragment : null;
     }
 
     private String getKeyword() {
@@ -166,8 +186,11 @@ public class CollectActivity extends BaseActivity {
 
     private void search() {
         if (mSites.isEmpty()) return;
+        // 2.4.6：站点列一开始就按 SearchSites 顺序（PY 在前、点播源在后）把全部站点页建好，结果到了往各自页里填 ——
+        // 以前是「结果到了才追加」，顺序=到达顺序（并发搜索谁先回谁在前），PY 源常被后来的点播源挤到后面。
+        mAdapter.clear();
         mAdapter.add(Collect.all());
-        // “全部”页必须同步 add + notify（延后窗口里 ViewPager 校验条目数会对不上）
+        for (Site site : mSites) mAdapter.add(new Collect(site, new ArrayList<>()));
         mBinding.pager.getAdapter().notifyDataSetChanged();
         mBinding.result.setText(getString(R.string.collect_result, getKeyword()));
         mViewModel.searchContent(mSites, getKeyword(), false);

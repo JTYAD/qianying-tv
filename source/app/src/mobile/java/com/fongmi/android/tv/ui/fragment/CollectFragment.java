@@ -33,6 +33,7 @@ import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomScroller;
 import com.fongmi.android.tv.utils.ResUtil;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class CollectFragment extends BaseFragment implements MenuProvider, CollectAdapter.OnClickListener, SearchAdapter.OnClickListener, CustomScroller.Callback {
@@ -130,7 +131,12 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     private void search() {
         if (mSites.isEmpty()) return;
-        mCollectAdapter.setItems(List.of(Collect.all()), () -> mViewModel.searchContent(mSites, getKeyword(), false));
+        // 2.4.6：站点条一开始就按 SearchSites 顺序（PY 在前、点播源在后）把全部站点建好，结果到了往对应站点里填
+        // （以前是结果到了才追加 → 顺序=到达顺序，PY 源常被后来的点播源挤到后面）
+        List<Collect> items = new ArrayList<>();
+        items.add(Collect.all());
+        for (Site site : mSites) items.add(new Collect(site, new ArrayList<>()));
+        mCollectAdapter.setItems(items, () -> mViewModel.searchContent(mSites, getKeyword(), false));
     }
 
     private int getCount() {
@@ -142,8 +148,17 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     private void setCollect(Result result) {
         if (result == null || result.getList().isEmpty()) return;
         if (mCollectAdapter.getPosition() == 0) mSearchAdapter.addAll(result.getList());
-        mCollectAdapter.add(Collect.create(result.getList()));
-        mCollectAdapter.add(result.getList());
+        int index = indexOfSite(result.getList().get(0).getSite().getKey());
+        if (index < 0) return;
+        mCollectAdapter.addTo(index, result.getList());
+        if (mCollectAdapter.getPosition() == index) mSearchAdapter.setItems(mCollectAdapter.getItem(index).getList(), () -> mBinding.recycler.scrollToPosition(0));
+    }
+
+    /** 2.4.6：站点在站点条里的位置（1 起，0 是「全部」）；找不到返回 -1。 */
+    private int indexOfSite(String key) {
+        List<Collect> items = mCollectAdapter.getItems();
+        for (int i = 1; i < items.size(); i++) if (items.get(i).getSite().getKey().equals(key)) return i;
+        return -1;
     }
 
     private void setSearch(Result result) {

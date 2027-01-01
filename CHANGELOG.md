@@ -1,5 +1,16 @@
 # 更新日志
 
+## 2.4.6（2026-01-02）
+
+**搜索结果页排序固定：站点列/站点条一开始就按「PY 在前、点播源在后」全部建好，结果填进对应站点页（不再「结果到了才追加」= 到达顺序）；顺带修多站点搜索结果被 LiveData postValue 合并丢掉（几个站点同时返回只留最后一个）**
+
+- 现象：2.4.5 只改了 `SearchSites.searchable()` 的站点顺序，但两端搜索结果页的站点列/站点条其实是「哪个站点的结果先回来就追加哪个」——**顺序 = 到达顺序**（并发搜索谁先回谁在前），所以 PY 源还是会混在点播源中间/后面。另外几个站点几乎同时返回时 `search.postValue()` 会把中间结果合并掉，部分站点结果整页空白。
+- 修法：
+  - **TV `CollectActivity`**：`search()` 里先 `mAdapter.add(Collect.all())` 再把 `mSites`（SearchSites 顺序：PY 前、点播源后）每个站点 `new Collect(site, new ArrayList<>())` 全部加进站点列 → 一次 `notifyDataSetChanged`；结果到达后 `fillPage(index, items)`：先把结果写进该页的 Collect 列表，页面 fragment 已就绪（`CollectFragment.isReady()`）才 `addVideo`（没建好就等 initView 按列表渲染，避免像刚才那样「fragment 还没 attach、addVideo 被 getActivity()==null 丢掉」）；`fragmentAt(index)` 用 FragmentPagerAdapter 的 `android:switcher:<pagerId>:<index>` tag 找；删掉 `getFragment()`/每批结果里的 `pager.notifyDataSetChanged()`（页数固定，不再需要）。
+  - **手机 `CollectFragment`**：`search()` 一开始就 `mCollectAdapter.setItems([Collect.all(), 每个站点空 Collect…])`（SearchSites 顺序）；`setCollect()` 按站点 key 找到对应位置 `addTo(index, list)` 填结果（当前正停在该站点页时刷新列表）；新增 `CollectAdapter.addTo(position, items)` 与 `indexOfSite()`。
+  - **`SiteViewModel.searchContent(List<Site>…)`**：结果回调从 `search::postValue` 改成 `App.post(() -> search.setValue(result))` —— 逐个发，多个站点并发回来的结果不再互相覆盖丢失。
+- 实测（AVD API 30 leanback debug，假 TVBox 源 + 本机 py 源）：TV 搜索页站点列显示为 All → aaa_new/bbb/ccc/my_spider（本地 PY 源）→ 测试站一…四（点播源）；4 个点播站的结果全部到达（fillPage ×4 + 全部页），切到测试站页有结果、切到无结果的 PY 页为空不崩。
+
 ## 2.4.5（2026-01-01）
 
 **修「从历史/最近观看继续播放后旧封面变没」（详情/换源带的 vod_pic 会把历史里已显示过的好封面盖掉）；搜索结果页站点顺序改成 PY 在前、点播源在后**

@@ -133,7 +133,9 @@ public class SiteViewModel extends ViewModel {
     }
 
     public void searchContent(List<Site> sites, String keyword, boolean quick) {
-        searches.start(sites, site -> new SearchTask(site, keyword, quick, "1"), search::postValue);
+        // 2.4.6：多站点搜索的结果改成一个一个 setValue 发出去 —— postValue 在并发回调里会被合并（只留最后一个），
+        // 几个站点几乎同时返回时，前面的结果就丢了（站点页空白）
+        searches.start(sites, site -> new SearchTask(site, keyword, quick, "1"), result -> App.post(() -> search.setValue(result)));
     }
 
     private void execute(TaskType type, MutableLiveData<Result> liveData, Callable<Result> callable) {
