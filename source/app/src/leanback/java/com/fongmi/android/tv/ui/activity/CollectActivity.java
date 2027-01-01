@@ -193,6 +193,9 @@ public class CollectActivity extends BaseActivity {
 
     /** 结果网格按左键（最左列）时把焦点挪回站点列。 */
     public boolean focusSites() {
+        if (mBinding == null || mBinding.collectSites.getAdapter() == null || mAdapter.getItemCount() == 0) return false;
+        // 2.4.1：站点列如果还没有选中项（没装过焦点），先按当前页设一下，requestFocus 才会落到正确那条上
+        if (mBinding.collectSites.getSelectedPosition() < 0) mBinding.collectSites.setSelectedPosition(Math.max(0, Math.min(mBinding.pager.getCurrentItem(), mAdapter.getItemCount() - 1)));
         return mBinding.collectSites.requestFocus();
     }
 

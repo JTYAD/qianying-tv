@@ -79,26 +79,38 @@ public class CollectFragment extends BaseFragment implements CustomScroller.Call
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16), VodPresenter.class);
         mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
         mBinding.recycler.addOnScrollListener(mScroller = new CustomScroller(this));
-        mBinding.recycler.setHeader(getActivity(), R.id.result, R.id.recycler);
+        // 2.4.1：原来这里还传了 R.id.recycler —— 它经 getActivity().findViewById 找到的是「某个 fragment 的 recycler」
+        // （Activity 自己没有这个 id），setUserVisibleHint(false) → moveToTop() 就会对那个 recycler 调 requestFocus，
+        // 把焦点从左侧站点列抢走（上下键看起来没反应）。header 只需要 Activity 里的标题 TextView。
+        mBinding.recycler.setHeader(getActivity(), R.id.result);
         mBinding.recycler.setVerticalSpacing(ResUtil.dp2px(16));
         // 结果网格最左列按左键：焦点回到左侧站点列
-        mBinding.recycler.setOnKeyListener((view, keyCode, event) -> {
-            if (event.getAction() != android.view.KeyEvent.ACTION_DOWN || keyCode != android.view.KeyEvent.KEYCODE_DPAD_LEFT) return false;
-            View focused = view.findFocus();
-            if (focused == null) return false;
-            boolean leftmost = true;
-            for (int i = 0; i < mBinding.recycler.getChildCount(); i++) {
-                View child = mBinding.recycler.getChildAt(i);
-                if (child == focused || child.getTop() != focused.getTop()) continue;
-                if (child.getLeft() < focused.getLeft()) {
-                    leftmost = false;
-                    break;
-                }
-            }
-            if (!leftmost) return false;
+        // 2.4.1：改走 CustomVerticalGridView 的边界键钩子 —— Leanback 网格会把「走不通」的左键自己吞掉（返回 true），
+        // 之前挂在 recycler 上的 OnKeyListener 在最左列根本收不到事件 → 左键进不了站点列。
+        mBinding.recycler.setOnEdgeKeyListener(event -> {
+            if (event.getKeyCode() != android.view.KeyEvent.KEYCODE_DPAD_LEFT) return false;
+            View focused = mBinding.recycler.findFocus();
+            if (focused == null || focused == mBinding.recycler) return false;
+            if (!isLeftmost(focused)) return false;
             if (getActivity() instanceof com.fongmi.android.tv.ui.activity.CollectActivity activity) return activity.focusSites();
             return false;
         });
+    }
+
+    /**
+     * 2.4.1：判断卡片是否所在行最左一张 —— 直接和同一父容器（行里的 HorizontalGridView）的兄弟比 left。
+     * 原来拿 recycler 的 children（是「行容器」，和卡片不在同一个坐标系）比 getTop/getLeft，结果经常误判。
+     */
+    private static boolean isLeftmost(View focused) {
+        android.view.ViewParent parent = focused.getParent();
+        if (!(parent instanceof android.view.ViewGroup)) return true;
+        android.view.ViewGroup group = (android.view.ViewGroup) parent;
+        int left = focused.getLeft();
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child != focused && child.getLeft() < left) return false;
+        }
+        return true;
     }
 
     private void setViewModel() {

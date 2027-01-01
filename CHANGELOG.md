@@ -1,5 +1,19 @@
 # 更新日志
 
+## 2.4.1（2026-01-01）
+
+**TV 搜索结果页按键焦点逻辑修整：结果网格最左列按左键回站点列（改走网格边界键钩子，以前 OnKeyListener 根本收不到被吞掉的左键）；进站点列后上下键「没反应」（切页时 moveToTop 抢焦点）；isLeftmost 判定改比对同一行兄弟**
+
+- 根因（2.1.0 竖排搜索结果页起的三个逻辑错误）：
+  1. **左键进不了站点列**：Leanback 的网格会把「走不通」的方向键自己吞掉（dispatchKeyEvent 返回 true），挂在 `recycler.setOnKeyListener` 上的处理在最左列根本收不到事件；且 `isLeftmost` 拿 `recycler.getChildAt(i)`（行容器）和卡片比 `getTop()/getLeft()` —— 两个坐标系，基本恒 true / 乱判。
+  2. **切完站点后上下键没反应**：`CollectFragment.setRecyclerView()` 里 `setHeader(getActivity(), R.id.result, R.id.recycler)` —— `getActivity().findViewById(R.id.recycler)` 找到的是「某个 fragment 的 recycler」（Activity 没有这个 id），于是 `setUserVisibleHint(false) → moveToTop()` 里 `for (views) if id==recycler requestFocus()` 会把焦点从站点列抢到那个结果网格上，之后上下键移动的是网格而不是站点列表。
+- 修法：
+  - `CustomVerticalGridView` 新增 `setOnEdgeKeyListener(OnEdgeKeyListener)`，在 `dispatchKeyEvent`（ACTION_DOWN 时，拿到子控件之前）回调；`CollectFragment` 用它处理 `DPAD_LEFT`：`findFocus()` 不是网格自身且 `isLeftmost` 为真 → `activity.focusSites()`。
+  - `isLeftmost` 改为与 `focused.getParent()`（行里的 HorizontalGridView）的兄弟比 `getLeft()`；
+  - `setHeader(getActivity(), R.id.result)` —— 去掉误导的 `R.id.recycler`（header 只该是 Activity 的标题 TextView）；
+  - `focusSites()` 加了兜底：站点列还没选中项时按当前页先 `setSelectedPosition` 再 `requestFocus`。
+- 实测（AVD API 30 leanback debug，本地假 TVBox 采集源 `10.0.2.2:8765`，1 站 24 条结果）：站列 →（右）结果网格第一张 →（右）第二张 →（左）第一张 →（左）回到站点列「All/测试站一」；站点列按 ↓/↑ 选择切换正常、翻页后焦点仍在站点列（不再被抢走）。
+
 ## 2.4.0（2026-01-01）
 
 **TV 弹窗底色修白（GlassUi 深浅判定没跟 TV 的固定深色主题走）；TV 搜索结果页崩溃修（2.3.2 的合并通知把 add 和 notify 拆开了）；顺带查了「其它版本有没有同样问题」**

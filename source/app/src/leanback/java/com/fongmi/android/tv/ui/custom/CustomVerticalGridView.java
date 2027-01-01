@@ -26,6 +26,18 @@ public class CustomVerticalGridView extends VerticalGridView {
     private boolean pressUp;
     private boolean moveTop;
 
+    /** 2.4.1：网格边界键（如最左列按左键）的兜底回调 —— 网格自己会把走不通的方向键吞掉，外面收不到 OnKeyListener。 */
+    public interface OnEdgeKeyListener {
+
+        boolean onEdgeKey(KeyEvent event);
+    }
+
+    private OnEdgeKeyListener edgeKeyListener;
+
+    public void setOnEdgeKeyListener(OnEdgeKeyListener listener) {
+        this.edgeKeyListener = listener;
+    }
+
     public CustomVerticalGridView(@NonNull Context context) {
         this(context, null);
     }
@@ -78,6 +90,7 @@ public class CustomVerticalGridView extends VerticalGridView {
         if (KeyUtil.isBackKey(event)) return moveTop && moveToTop();
         pressUp = KeyUtil.isUpKey(event);
         pressDown = KeyUtil.isDownKey(event);
+        if (edgeKeyListener != null && edgeKeyListener.onEdgeKey(event)) return true;
         return super.dispatchKeyEvent(event);
     }
 
