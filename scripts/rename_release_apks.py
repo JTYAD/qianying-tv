@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""把产出的 6 个 APK（mobile×2、tv×2、tv-tcl×2）统一重命名为发布名，并基于同一批文件生成 SHA256SUMS.txt。
+"""把 AGP 产出的 4 个 APK 统一重命名为发布名，并基于同一批文件生成 SHA256SUMS.txt。
 
 用法：python3 scripts/rename_release_apks.py <apk_dir>
 
 命名规则（URL 安全、跨平台、与 GitHub Release 附件一致）：
-  QianyingTV-<versionName>-<mobile|tv|tv-tcl>-<arm64_v8a|armeabi_v7a>.apk
-例如：QianyingTV-1.2.7-tv-arm64_v8a.apk / QianyingTV-1.2.7-tv-tcl-arm64_v8a.apk
-
-tv-tcl 是电视版 TCL 专用包（同内容、V2-only 签名），AGP 产出时名为 tcl-<abi>.apk。
-注意：在线更新 VersionUpdater 按「-tv-<abi>.apk」/「-mobile-<abi>.apk」后缀匹配附件，
-tv-tcl 的结尾是「tcl-<abi>.apk」不会被误匹配。
+  QianyingTV-<versionName>-<mobile|tv>-<arm64_v8a|armeabi_v7a>.apk
+例如：QianyingTV-1.2.7-tv-arm64_v8a.apk
 
 - 版本号从 source/app/build.gradle 的 versionName 读取（唯一真源）；
 - 已重命名时复跑幂等；
@@ -32,7 +28,6 @@ GRADLE = ROOT / "source/app/build.gradle"
 SOURCES = {
     "mobile": "mobile",
     "leanback": "tv",
-    "tcl": "tv-tcl",
 }
 
 
@@ -46,7 +41,7 @@ def version_name():
 
 def target_name(version, source_name):
     """AGP 输出名 → 发布名；返回 None 表示不是我们认识的 APK。"""
-    m = re.match(r"^(mobile|leanback|tcl)-(.+)\.apk$", source_name)
+    m = re.match(r"^(mobile|leanback)-(.+)\.apk$", source_name)
     if not m:
         return None
     flavor, abi = m.group(1), m.group(2)

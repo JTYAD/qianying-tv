@@ -5,10 +5,6 @@
 但一台设备只会用到自己 ABI 那一份，另一份纯属浪费（arm64 包 25MB）。
 AGP 的 ABI splits 不会裁剪 assets，所以构建完成后用这个脚本重写 zip。
 
-另外：TV（leanback）目录会额外产出一份「TCL 专用包」tcl-<abi>.apk —— 与对应
-leanback 包内容完全一致，只把签名方案固定为 V2-only（无 v1/v3/v4），给 TCL 电视
-上部分固件包安装器（对 v3 签名块不友好）用。同一把密钥、同一证书，可互相覆盖升级。
-
 用法：
   python scripts/strip_other_abi.py <apk_dir> <keystore> <alias> <store_pass> <key_pass>
 
@@ -70,27 +66,6 @@ def strip(apk_path, keep_abi, tmp_dir):
     return out, dropped, dropped_bytes
 
 
-def sign_v2_only(apksigner, aligned, out, keystore, alias, store_pass, key_pass):
-    """只用 v2 签名（--v1/--v3/--v4 全关），给 TCL 电视机的专用包。"""
-    cmd = [apksigner, 'sign', '--ks', keystore, '--ks-key-alias', alias,
-           '--ks-pass', 'pass:' + store_pass, '--key-pass', 'pass:' + key_pass,
-           '--v1-signing-enabled', 'false', '--v2-signing-enabled', 'true',
-           '--v3-signing-enabled', 'false', '--v4-signing-enabled', 'false',
-           '--out', out, aligned]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode != 0:
-        return 'apksigner(v2-only) failed: %s' % (r.stdout + r.stderr)[-400:]
-    r = subprocess.run([apksigner, 'verify', '--verbose', out], capture_output=True, text=True)
-    text = r.stdout + r.stderr
-    if r.returncode != 0:
-        return 'verify(v2-only) failed: %s' % text[-400:]
-    if 'Verified using v3 scheme (APK Signature Scheme v3): true' in text or 'Verified using v1 scheme (JAR signing): true' in text:
-        return 'v2-only 校验不符合预期: %s' % text[-400:]
-    if 'Verified using v2 scheme (APK Signature Scheme v2): true' not in text:
-        return 'v2-only 校验不含 v2: %s' % text[-400:]
-    return None
-
-
 def main():
     if len(sys.argv) < 6:
         raise SystemExit(__doc__)
@@ -98,14 +73,10 @@ def main():
     zipalign = find_tool('zipalign')
     apksigner = find_tool('apksigner')
     tmp_dir = tempfile.mkdtemp(prefix='stripabi_')
-    # TV（leanback）目录才产出 TCL 专用包
-    is_tv_dir = '/leanback/' in apk_dir.replace('\\', '/')
     try:
         for name in sorted(os.listdir(apk_dir)):
             if not name.endswith('.apk'):
                 continue
-            if name.startswith('tcl-'):
-                continue  # 上次跑出来的 TCL 专用包，跳过
             keep = abi_of(name)
             if keep is None:
                 print('skip %s (no ABI in name)' % name)
@@ -134,17 +105,6 @@ def main():
             shutil.move(signed, src)
             after = os.path.getsize(src)
             print('%s: %.1f MB -> %.1f MB (dropped %d entries, %.1f MB)' % (name, before / 1048576, after / 1048576, dropped, dropped_bytes / 1048576))
-            if is_tv_dir:
-                # TCL 专用包：同内容、只签 V2（aligned 是同一份裁剪+对齐的产物）
-                tcl_name = 'tcl-' + keep.replace('-', '_') + '.apk'
-                tcl_out = os.path.join(tmp_dir, tcl_name)
-                err = sign_v2_only(apksigner, aligned, tcl_out, keystore, alias, store_pass, key_pass)
-                if err:
-                    print('TCL 包失败（%s）: %s' % (name, err))
-                    continue
-                tcl_dst = os.path.join(apk_dir, tcl_name)
-                shutil.move(tcl_out, tcl_dst)
-                print('%s -> %s (v2-only, %.1f MB)' % (name, tcl_name, os.path.getsize(tcl_dst) / 1048576))
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
