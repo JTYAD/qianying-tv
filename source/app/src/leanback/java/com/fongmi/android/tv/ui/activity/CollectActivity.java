@@ -22,6 +22,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Collect;
 import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.databinding.ActivityCollectBinding;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.Setting;
@@ -53,18 +54,26 @@ public class CollectActivity extends BaseActivity {
         activity.startActivity(intent);
     }
 
-    private final Runnable mPagerNotify = () -> {
-        if (mBinding == null || mBinding.pager.getAdapter() == null) return;
-        mBinding.pager.getAdapter().notifyDataSetChanged();
-    };
+    /** 2.4.0：待合并的站点结果（flush 时一次性 add + notify）。 */
+    private final List<Result> mPendingResults = new ArrayList<>();
 
     /**
-     * 2.3.2：多个站点结果几乎同时回来时合并成一次 notifyDataSetChanged。
-     * ViewPager 全量通知 + FragmentPagerAdapter 逐页 attach 很贵，TV 上连续来结果会一直掉帧。
+     * 2.3.2 起把多个站点结果合并成一次 notifyDataSetChanged（ViewPager 全量通知 + FragmentPagerAdapter 逐页 attach 很贵）。
+     * 2.4.0 修正：2.3.2 只把 notify 延后 16ms、mAdapter.add 却立刻执行 —— 这个窗口里 ViewPager 一做 layout 就会校验
+     * 条目数（Expected adapter item count: 10, found: 11）抛 IllegalStateException（搜索崩溃）。
+     * 现在 add 也跟着排队，由本 Runnable 一次性 add + notifyDataSetChanged。
      */
-    private void notifyPager() {
-        App.post(mPagerNotify, 16);
-    }
+    private final Runnable mPagerNotify = () -> {
+        if (mBinding == null || mBinding.pager.getAdapter() == null || mPendingResults.isEmpty()) return;
+        List<Result> results = new ArrayList<>(mPendingResults);
+        mPendingResults.clear();
+        CollectFragment fragment = getFragment();
+        for (Result result : results) {
+            fragment.addVideo(result.getList());
+            mAdapter.add(Collect.create(result.getList()));
+        }
+        mBinding.pager.getAdapter().notifyDataSetChanged();
+    };
 
     private CollectFragment getFragment() {
         return (CollectFragment) mBinding.pager.getAdapter().instantiateItem(mBinding.pager, 0);
@@ -83,6 +92,8 @@ public class CollectActivity extends BaseActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         getIntent().putExtras(intent);
+        App.removeCallbacks(mPagerNotify);
+        mPendingResults.clear();
         mAdapter.clear();
         setPager();
         search();
@@ -129,9 +140,9 @@ public class CollectActivity extends BaseActivity {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
         mViewModel.getSearch().observe(this, result -> {
             if (result.getList().isEmpty()) return;
-            getFragment().addVideo(result.getList());
-            mAdapter.add(Collect.create(result.getList()));
-            notifyPager();
+            // 2.4.0：结果先排队，由 mPagerNotify 合并成一批 add + notify（add 完不立刻通知会被 ViewPager 判为异常）
+            mPendingResults.add(result);
+            App.post(mPagerNotify, 16);
         });
     }
 
@@ -156,7 +167,8 @@ public class CollectActivity extends BaseActivity {
     private void search() {
         if (mSites.isEmpty()) return;
         mAdapter.add(Collect.all());
-        notifyPager();
+        // “全部”页必须同步 add + notify（延后窗口里 ViewPager 校验条目数会对不上）
+        mBinding.pager.getAdapter().notifyDataSetChanged();
         mBinding.result.setText(getString(R.string.collect_result, getKeyword()));
         mViewModel.searchContent(mSites, getKeyword(), false);
     }

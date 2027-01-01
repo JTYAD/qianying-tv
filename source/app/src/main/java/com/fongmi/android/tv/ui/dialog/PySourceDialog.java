@@ -192,6 +192,11 @@ public class PySourceDialog extends DialogFragment {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(ResUtil.dp2px(24));
         // 透明玻璃：整块根容器统一做一次通透变换（对比 1.14 / 饱和 1.32），子控件一起生效不产生色差
         com.fongmi.android.tv.ui.GlassUi.enhance(binding == null ? null : binding.getRoot());
+        // 2.4.0：TV 上把 PY 弹窗底板也换成 GlassUi 的深色玻璃（原来的 shape_py_dialog_bg 只有 60% 不透明，
+        // 亮壁纸透上来会发白、白字看不清）；手机版保持原样
+        if (binding != null && com.fongmi.android.tv.utils.Util.isLeanback()) {
+            binding.getRoot().setBackground(com.fongmi.android.tv.ui.GlassUi.glassDrawable(24));
+        }
         dialog.setOnKeyListener((d, keyCode, event) -> event.getAction() == android.view.KeyEvent.ACTION_DOWN && handleMoveKey(keyCode));
     }
 

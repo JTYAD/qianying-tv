@@ -1,5 +1,22 @@
 # 更新日志
 
+## 2.4.0（2026-01-01）
+
+**TV 弹窗底色修白（GlassUi 深浅判定没跟 TV 的固定深色主题走）；TV 搜索结果页崩溃修（2.3.2 的合并通知把 add 和 notify 拆开了）；顺带查了「其它版本有没有同样问题」**
+
+- **TV 弹窗背景太白、白字看不清**（1.3.5 引入玻璃弹窗起就有，v7a / v8a 同代码同问题）：
+  - 根因：`GlassUi.isNight()` 按系统 `uiMode` 判深浅；TV 版 `Theme.Base` 继承 `Theme.Material3.Dark.NoActionBar`（文字永远白），但电视系统是「非夜间」→ 选中浅色玻璃底 `GLASS_FILL_DAY(#D9EEF0F4)`，白字压白底。
+  - 修法：`GlassUi.isNight()` 里 `Util.isLeanback()` 直接返回 true（TV 恒用深色玻璃 `#B3262632` + 白 28% 描边）；手机版保持跟系统 DayNight。
+  - 覆盖的弹窗：点播/直播/壁纸配置（`ConfigDialog`）、首页站点切换（`SiteDialog`）、`LiveDialog`、`DohDialog`、`RestoreDialog`、`HistoryDialog`、历史页清空确认（`HistoryActivity` → `GlassAlertBuilder`）、`BufferDialog`、`PreloadDialog`、`UaDialog`、`ContentDialog`、`AppIconDialog`、`DanmakuValuePicker`、`DanmakuSearchDialog`、`VersionUpdateDialog` 等所有走 `GlassAlertBuilder` 的；底部/侧边弹层（`BaseBottomSheetDialog` / `BaseSideSheetDialog` → `GlassUi.glassTopDrawable / applySheet`）同理由浅变深。
+  - PY 资源管理弹窗（`PySourceDialog`）：原来用 `shape_py_dialog_bg` 只有 60% 不透明、亮壁纸透上来发白；TV 上改用它同款 `GlassUi.glassDrawable(24)` 深色玻璃（手机版保持原样）。
+- **TV 搜索结果页崩溃**：`java.lang.IllegalStateException: PagerAdapter changed the adapter's contents without calling PagerAdapter#notifyDataSetChanged! Expected adapter item count: 10, found: 11`
+  - 根因：2.3.2 给 `CollectActivity` 加的「16ms 去抖合并通知」只延后了 `notifyDataSetChanged()`，`mAdapter.add(...)` 却立刻执行 → 这 16ms 里 ViewPager 做 layout 校验条目数对不上就抛。
+  - 修法：站点结果改为排队（`mPendingResults`），在合并 Runnable 里一次性 `addVideo + mAdapter.add` 再 `notifyDataSetChanged()`；`search()` 的「全部」页改回同步 add + notify；`onNewIntent` 清空队列并 `App.removeCallbacks(mPagerNotify)`。省掉重复全量通知的优化仍保留。
+- **「检查其他版本有没有同样问题」**：
+  - 弹窗发白：自 1.3.5 弹窗玻璃化起所有 TV 包（含 2.3.x 各版、v7a 与 v8a 完全同代码）都有；手机版白天主题是「浅底+深字」不受影响。
+  - 搜索崩溃：自 2.3.2（加去抖那天）起的 TV 包都有；手机版搜索走另一套列表（无 ViewPager 分页）不受影响。
+- AVD API 30 实测（leanback debug）：点播配置弹窗、PY 资源管理弹窗、历史清空确认框截图均为深色玻璃底、白字清晰；CollectActivity 带关键词启动不崩。
+
 ## 2.3.9（2026-01-01）
 
 **安装包签名改为 V1 + V2（取消 V3 / V4）**

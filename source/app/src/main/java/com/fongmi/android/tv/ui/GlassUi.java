@@ -54,9 +54,13 @@ public final class GlassUi {
         }
     }
 
-    /** 系统是否深色模式（MaterialAlertDialog 的文字颜色跟着系统的深浅走，玻璃底色也要跟着走）。 */
+    /** 是否用深色玻璃底（手机版跟系统深浅走；TV 版恒为深色 —— TV 主题固定深色、文字是白的）。 */
     private static boolean isNight() {
         try {
+            // TV 版（leanback）的 Theme.Base 继承 Theme.Material3.Dark.NoActionBar，弹窗文字一直是白色；
+            // 但电视系统的 uiMode 多半是「非夜间」→ 以前按系统走会选成浅色玻璃底（GLASS_FILL_DAY），白字看不清。
+            // 所以 TV 一律用深色玻璃底。
+            if (com.fongmi.android.tv.utils.Util.isLeanback()) return true;
             return (com.fongmi.android.tv.App.get().getResources().getConfiguration().uiMode
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                     == android.content.res.Configuration.UI_MODE_NIGHT_YES;

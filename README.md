@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.3.9**（versionCode 2309）
+- 当前版本：**2.4.0**（versionCode 2400）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,19 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.3.9/   2.3.9 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.4.0/   2.4.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.3.9 改了什么（当前版本）
+## 2.4.0 改了什么（当前版本）
 
-1. **签名改成 V1 + V2**（取消 V3/V4）：发版 `apksigner sign` 显式开 v1+v2、关 v3+v4，签完按 `--min-sdk-version 21` 复核 v1=true/v2=true/v3=false；本地 `signingConfigs.release` 同步设置 enableV1/V2=true、enableV3/V4=false。密钥证书不变，可覆盖升级。
+1. **TV 弹窗背景发白修复**：`GlassUi.isNight()` 对 leanback 恒返回 true（TV 主题固定深色、文字白色，不能跟着电视系统的「非夜间」用浅色玻璃底）；PY 资源管理弹窗在 TV 上也换成深色玻璃 `glassDrawable(24)`。
+2. **TV 搜索结果页崩溃修复**（2.3.2 引入的 16ms 去抖把 add 和 notify 拆开 → `IllegalStateException ... Expected adapter item count: 10, found: 11`）：站点结果改为排队、在同一个 Runnable 里批量 add + notifyDataSetChanged。
 
-详细说明见 `releases/v2.3.9/README.md`。
+详细说明见 `releases/v2.4.0/README.md`。
 
 ## 之前的版本
 
+- **2.3.9** — 签名改 V1+V2（取消 V3/V4）
 - **2.3.8** — 弹幕设置面板与弹幕菜单缩小（竖屏 88%宽/62%高，菜单 220dp）
 - **2.3.7** — 弹幕固定颜色色点修复 + 数值弹窗改玻璃样式并收窄 + 滑块焦点核对
 - **2.3.6** — 弹幕改造执行书 3：零配置自动弹幕（B站公版）+ 时间偏移 + 数值弹窗 + 源 toast 过滤
