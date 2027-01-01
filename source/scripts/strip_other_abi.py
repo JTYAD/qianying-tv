@@ -5,6 +5,10 @@
 但一台设备只会用到自己 ABI 那一份，另一份纯属浪费（arm64 包 25MB）。
 AGP 的 ABI splits 不会裁剪 assets，所以构建完成后用这个脚本重写 zip。
 
+签名方案固定为 v1 + v2（--v1-signing-enabled true --v2-signing-enabled true
+--v3-signing-enabled false --v4-signing-enabled false）：部分老电视/魔改固件对 v3 签名块不友好，
+v1+v2 覆盖面最广（v2 给 Android 7.0+，v1 兜底老系统）。
+
 用法：
   python scripts/strip_other_abi.py <apk_dir> <keystore> <alias> <store_pass> <key_pass>
 
@@ -93,14 +97,25 @@ def main():
             signed = os.path.join(tmp_dir, name + '.signed')
             cmd = [apksigner, 'sign', '--ks', keystore, '--ks-key-alias', alias,
                    '--ks-pass', 'pass:' + store_pass, '--key-pass', 'pass:' + key_pass,
+                   '--v1-signing-enabled', 'true', '--v2-signing-enabled', 'true',
+                   '--v3-signing-enabled', 'false', '--v4-signing-enabled', 'false',
                    '--out', signed, aligned]
             r = subprocess.run(cmd, capture_output=True, text=True)
             if r.returncode != 0:
                 print('apksigner failed for %s: %s' % (name, (r.stdout + r.stderr)[-400:]))
                 continue
-            r = subprocess.run([apksigner, 'verify', signed], capture_output=True, text=True)
+            # --min-sdk-version 21：APK 的 minSdk 是 24，apksigner 默认按 24 校验就不会去验 v1，
+            # 这里按 21 校验才能把 v1(JAR) + v2 两套签名都验一遍
+            r = subprocess.run([apksigner, 'verify', '--verbose', '--min-sdk-version', '21', signed], capture_output=True, text=True)
+            vtext = r.stdout + r.stderr
             if r.returncode != 0:
-                print('verify failed for %s: %s' % (name, (r.stdout + r.stderr)[-400:]))
+                print('verify failed for %s: %s' % (name, vtext[-400:]))
+                continue
+            # 2.3.9：复核签名方案必须是 v1 + v2，不能带 v3
+            if ('Verified using v1 scheme (JAR signing): true' not in vtext
+                    or 'Verified using v2 scheme (APK Signature Scheme v2): true' not in vtext
+                    or 'Verified using v3 scheme (APK Signature Scheme v3): true' in vtext):
+                print('verify scheme mismatch for %s: %s' % (name, vtext[-400:]))
                 continue
             shutil.move(signed, src)
             after = os.path.getsize(src)

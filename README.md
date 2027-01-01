@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.3.8**（versionCode 2308）
+- 当前版本：**2.3.9**（versionCode 2309）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,20 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.3.8/   2.3.8 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.3.9/   2.3.9 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.3.8 改了什么（当前版本）
+## 2.3.9 改了什么（当前版本）
 
-1. **弹幕设置面板缩小**：竖屏由铺满整宽/72% 高 → 84% 宽（≤330dp）/62% 高；横屏/TV 420dp/86% → 380dp/80%。
-2. **弹幕菜单缩小**：窗口固定 220dp 宽（之前被「时间偏移微调」行的 weight 撑成整屏宽），行内边距 12dp、字号 14sp。
+1. **签名改成 V1 + V2**（取消 V3/V4）：发版 `apksigner sign` 显式开 v1+v2、关 v3+v4，签完按 `--min-sdk-version 21` 复核 v1=true/v2=true/v3=false；本地 `signingConfigs.release` 同步设置 enableV1/V2=true、enableV3/V4=false。密钥证书不变，可覆盖升级。
 
-详细说明见 `releases/v2.3.8/README.md`。
+详细说明见 `releases/v2.3.9/README.md`。
 
 ## 之前的版本
 
+- **2.3.8** — 弹幕设置面板与弹幕菜单缩小（竖屏 88%宽/62%高，菜单 220dp）
 - **2.3.7** — 弹幕固定颜色色点修复 + 数值弹窗改玻璃样式并收窄 + 滑块焦点核对
 - **2.3.6** — 弹幕改造执行书 3：零配置自动弹幕（B站公版）+ 时间偏移 + 数值弹窗 + 源 toast 过滤
 - **2.3.5** — 修推送 PY 源 0 条（R8 混淆两端字段名不一致 → 手写 JsonObject）

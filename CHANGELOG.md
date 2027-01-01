@@ -1,5 +1,15 @@
 # 更新日志
 
+## 2.3.9（2026-01-01）
+
+**安装包签名改为 V1 + V2（取消 V3 / V4）**
+
+- 发版重签脚本 `source/scripts/strip_other_abi.py`：`apksigner sign` 显式加 `--v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false`；签完用 `apksigner verify --verbose --min-sdk-version 21` 复核「v1=true、v2=true、v3=false」，不符就报错、不落盘。
+  - 说明：APK 的 minSdk 是 24，`apksigner verify` 默认按 24 校验不会去验 v1（会报 `v1: false`），所以校验时要带 `--min-sdk-version 21` 才能看到 v1 那套 JAR 签名。
+- `source/app/build.gradle` 的 `signingConfigs.release` 同步加 `enableV1Signing = true / enableV2Signing = true / enableV3Signing = false / enableV4Signing = false`，让本地构建与发版包签名方案一致（以前 AGP 本地只签 v2）。
+- 密钥、证书不变（SHA-256 `2eb43904…d086b93e`），新旧包同签名可互相覆盖升级；在线更新不受影响。
+- 本地实跑 `strip_other_abi.py`（临时目录，签名备份 keystore）：`leanback-arm64_v8a.apk` 验出 `v1 true / v2 true / v3 false / v4 false`，`META-INF/OKSYS.SF`、`OKSYS.RSA` 存在。
+
 ## 2.3.8（2026-12-31）
 
 **弹幕设置面板与播放弹幕菜单整体缩小一圈：竖屏面板不再铺满整宽（≈84% 宽 / 62% 高）；弹幕菜单收窄到 220dp、字号 14sp / 内边距 12dp**
