@@ -1,5 +1,13 @@
 # 更新日志
 
+## 2.4.7（2026-01-02）
+
+**TV 首页站名（CustomTitleView）不再用左右键切站点（太容易误触），改为按 OK 弹站点列表选；修 2.4.6 引入的 TV 搜索空指针（`ArrayObjectAdapter.size()` on null）**
+
+- **TV 首页站点切换**（`leanback/.../ui/custom/CustomTitleView.java`）：去掉 `KEYCODE_DPAD_LEFT / RIGHT` 切上一/下一站点的逻辑（原来在 title 上焦点时左右键每按一次就 `listener.setSite(next/prev)`，很容易误触换了首页源）。现在 title 上：左右键还给系统正常移焦点、**按 OK/点击标题弹出站点选择列表（SiteDialog）挑站点**；上键刷新首页（3 秒冷却）保留；删掉不再用的 `getSite()`/`getSites()`。
+- **TV 搜索 NPE**（`ArrayObjectAdapter.size()` on null）：2.4.6 的 `fillPage()` 在 `CollectFragment.isReady()` 为真时调 `addVideo()`，但 `isReady()` 只判了 `mBinding != null && getActivity() != null` —— BaseFragment 的 `initView()`（`setRecyclerView()` 里才 `new ArrayObjectAdapter`）是 lazyLoad 之后才跑的，`onCreateView` 之后 `mBinding` 已非空但 `mAdapter` 还是 null → `addVideo()` 里 `mAdapter.size()` NPE。修法：`isReady()` 改成 `mAdapter != null && getView() != null && getActivity() != null`，`addVideo()` 开头再 `if (mAdapter == null) return;` 兜底（结果已在 Collect 列表里，initView 时 `addVideo(mCollect)` 会自动带出来）。
+- 实测（AVD API 30 leanback debug + 假源）：TV 搜索「测试」正常出结果、无 FATAL；首页 title 聚焦后按 右右左 站点仍是 aaa_new（不再切换）；title 上按 OK 弹出站点选择弹窗（aaa_new / bbb / ccc / my_spider / 测试站一）。
+
 ## 2.4.6（2026-01-02）
 
 **搜索结果页排序固定：站点列/站点条一开始就按「PY 在前、点播源在后」全部建好，结果填进对应站点页（不再「结果到了才追加」= 到达顺序）；顺带修多站点搜索结果被 LiveData postValue 合并丢掉（几个站点同时返回只留最后一个）**

@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.4.6**（versionCode 2406）
+- 当前版本：**2.4.7**（versionCode 2407）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.4.6/   2.4.6 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.4.7/   2.4.7 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.4.6 改了什么（当前版本）
+## 2.4.7 改了什么（当前版本）
 
-1. **搜索结果页排序**：TV 站点列 / 手机站点条一开始就按 SearchSites 顺序（PY 在前、点播源在后）全部建好，结果填到对应站点页 —— 不再按到达顺序追加。
-2. 修多站点搜索结果被 `postValue` 合并丢弃：`SiteViewModel.searchContent(List)` 改为逐个 `setValue`。
-3. TV 结果写入：先入 Collect 列表、页面就绪再 addVideo（`CollectFragment.isReady()`）。
+1. **TV 首页站点切换改法**：标题（站名）不再用左右键切站点（易误触）；改为标题上按 OK/点击弹出站点列表选（SiteDialog）；上键刷新保留。
+2. **修 TV 搜索 NPE**（`ArrayObjectAdapter.size()` on null，2.4.6 引入）：`CollectFragment.isReady()` 改为 `mAdapter != null`，`addVideo()` 开头判空。
 
-详细说明见 `releases/v2.4.6/README.md`。
+详细说明见 `releases/v2.4.7/README.md`。
 
 ## 之前的版本
 
+- **2.4.6** — 搜索站点顺序固定（PY 前/点播源后，站点列预建 + 结果填对应页）+ 修 postValue 丢结果
 - **2.4.5** — 修历史封面被详情/换源盖掉 + 搜索页站点顺序 PY 前/点播源后（SearchSites）
 - **2.4.4** — 弹幕识别精准度：DanmakuMatcher 打分重排 + 高分优先下载 + grace 3s
 - **2.4.3** — 回归检测脚本 + CI 接入 lintDebug + 死代码清理（17 drawable）+ 弹幕搜索弹窗改磨砂玻璃

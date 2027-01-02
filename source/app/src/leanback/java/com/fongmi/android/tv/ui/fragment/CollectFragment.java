@@ -136,12 +136,13 @@ public class CollectFragment extends BaseFragment implements CustomScroller.Call
         if (collect != null) addVideo(collect.getList());
     }
 
-    /** 2.4.6：页面视图已建好（initView 跑过）才直接 addVideo；没建好的话等 initView 时从 Collect 列表里带出来。 */
+    /** 2.4.6：页面视图已建好（initView 跑过，mAdapter 已创建）才直接 addVideo；没建好的话等 initView 时从 Collect 列表里带出来。 */
     public boolean isReady() {
-        return mBinding != null && getActivity() != null;
+        return mAdapter != null && getView() != null && getActivity() != null;
     }
 
     public void addVideo(List<Vod> items) {
+        if (mAdapter == null) return;
         if (checkLastSize(items) || getActivity() == null || getActivity().isFinishing()) return;
         List<ListRow> rows = new ArrayList<>();
         VodPresenter presenter = new VodPresenter(this);
