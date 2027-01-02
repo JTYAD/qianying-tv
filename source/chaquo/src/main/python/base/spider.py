@@ -43,6 +43,10 @@ class Spider:
         return ""
 
     def proxy(self, params):
+        # 2.4.9：TVBox / OK影视 老插件只实现 localProxy(param)，宿主 /proxy 进来后桥接过去（新插件覆盖 proxy 仍优先）
+        return self.localProxy(params)
+
+    def localProxy(self, param):
         return [404, "text/plain", ""]
 
     def isVideoFormat(self, url):
@@ -96,7 +100,12 @@ class Spider:
         query = urlencode({"do": "py", "siteKey": self.siteKey, **params})
         return url + "?" + query
 
-    def getProxyUrl(self, local=True):
+    def getProxyUrl(self, params=None, local=True):
+        # 2.4.9：兼容多种调用形态：() / (False) / ({'url': ...}) / ({'url': ...}, False) / (local=False)
+        if isinstance(params, dict):
+            return self.proxyUrl(params, local)
+        if isinstance(params, bool):
+            return f"{Proxy.getUrl(params)}?do=py&siteKey={self.siteKey}"
         return f"{Proxy.getUrl(local)}?do=py&siteKey={self.siteKey}"
 
     def danmakuUrl(self, id):
@@ -110,17 +119,38 @@ class Spider:
 
     # ---- TVBox / OK影视 2.5.x 兼容辅助方法 ----
 
-    def fetch(self, url, params=None, cookies=None, headers=None, timeout=5, verify=False, stream=False, allow_redirects=True):
+    _HEADER_HINTS = ("user-agent", "referer", "authorization", "content-type", "accept", "origin", "x-requested-with")
+
+    @classmethod
+    def _fix_positional_args(cls, params, cookies, headers):
+        # 千映旧签名 (url, params, cookies, headers)；Fantaplayer/TVBox 常见 (url, params, headers, cookies)
+        # 仅在 cookies 明显是 headers 字典且 headers 为空时交换，避免破坏按旧签名调用的内部代码
+        if headers is None and isinstance(cookies, dict) and any(str(k).lower() in cls._HEADER_HINTS for k in cookies):
+            return params, None, cookies
+        return params, cookies, headers
+
+    def fetch(self, url, params=None, cookies=None, headers=None, timeout=15, verify=False, stream=False, allow_redirects=True):
         import requests
 
+        params, cookies, headers = self._fix_positional_args(params, cookies, headers)
         rsp = requests.get(url, params=params, cookies=cookies, headers=headers, timeout=timeout, verify=verify, stream=stream, allow_redirects=allow_redirects)
         rsp.encoding = "utf-8"
         return rsp
 
-    def post(self, url, params=None, data=None, json=None, cookies=None, headers=None, timeout=5, verify=False, stream=False, allow_redirects=True):
+    def post(self, url, params=None, data=None, json=None, cookies=None, headers=None, timeout=15, verify=False, stream=False, allow_redirects=True):
         import requests
 
         rsp = requests.post(url, params=params, data=data, json=json, cookies=cookies, headers=headers, timeout=timeout, verify=verify, stream=stream, allow_redirects=allow_redirects)
+        rsp.encoding = "utf-8"
+        return rsp
+
+    def postJson(self, url, data=None, headers=None, cookies=None, timeout=15, verify=False, stream=False, allow_redirects=True, **kwargs):
+        # 2.4.9：TVBox / OK影视 老插件常用 self.postJson(url, {...}, headers)
+        import requests
+
+        merged = {"Content-Type": "application/json", **(headers or {})}
+        payload = data if data is not None else kwargs.pop("json", None)
+        rsp = requests.post(url, json=payload, headers=merged, cookies=cookies, timeout=timeout, verify=verify, stream=stream, allow_redirects=allow_redirects)
         rsp.encoding = "utf-8"
         return rsp
 

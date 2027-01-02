@@ -1,5 +1,24 @@
 # 更新日志
 
+## 2.4.9（2026-01-02）
+
+**Python / Node 插件兼容增强（执行书 TASK-01/02/03/07 已落地；TASK-04 无 wheel 跳过、TASK-05/06 留待后续）：`base.spider` 对齐 TVBox/Fantaplayer 生态（localProxy 桥接 / getProxyUrl(dict) / postJson / fetch·post 默认超时 15s + 位置参数保守交换）；`app.py` 入口按方法签名裁剪（`def init(self):` 等老写法不再 TypeError）；补 `base/htmlParser` / `base/localProxy` / `base/common`；重打两 ABI 的 app.imy；回归脚本加第 5 组 `group_python_node`（71 项全 PASS）**
+
+- **TASK-01 `base/spider.py`**（改完已重打 app.imy）：
+  - `proxy(params)` 默认转发 `localProxy(params)`，并补默认 `localProxy(self, param)` → 只实现 `localProxy` 的 TVBox 老插件能走通 `/proxy?do=py&siteKey=…`；新插件覆盖 `proxy` 仍优先；
+  - `getProxyUrl(params=None, local=True)` 兼容 4 种调用：`()` / `(False)` / `(dict)` / `(dict, False)`（dict 走 `proxyUrl(params, local)`，保留 do/siteKey 参数校验）；
+  - 新增 `postJson(url, data=None, headers=None, cookies=None, timeout=15, …)`（`Content-Type: application/json`，返回 requests.Response、encoding utf-8）；
+  - `fetch` / `post` 默认 `timeout` 5 → **15**；`fetch` 加 `_fix_positional_args`：`headers is None` 且第 3 个位置参数是含 User-Agent/Referer/Authorization/Content-Type… 的 dict 时当 headers 用（Fantaplayer/TVBox 的 `self.fetch(url, None, headers)` 写法），按旧签名 `(url, params, cookies, headers)` 的调用不受影响。
+- **TASK-02 `app.py`**：
+  - 新增 `call_compat(fn, *args)`（`inspect.signature` 按位置参数个数裁剪实参；有 `*args` 原样调用）——`init/homeContent/categoryContent/detailContent/searchContent/playerContent/liveContent/action` 全部改为 `call_compat(...)`，`def init(self):`、`def searchContent(self, key, quick):` 等老写法不再 `TypeError`；
+  - `encode_json` 接受 JSON 字符串（先 `json.loads` 再按 dict/list 校验）；`boolean_result` 接受 `None` / `bool` / `int` / `str`（`{"a":1}` 等仍报 TypeError）；`categoryContent` 的 `extend` / `playerContent` 的 `vipFlags` 支持 `None/"" → {} / []`；
+  - `proxy()` 兼容老插件 `[status, mime, body, headers, 1]`：第 5 项为 1/`"1"` 且 body 是 str 时先 base64 解码（去掉可选 `base64,` 前缀）再转 jbyte 数组。
+- **TASK-03 新增 `base/htmlParser.py`（`HtmlParser` + `html()/xpText()/text()`，lxml 延迟导入保证 import 不报错）、`base/localProxy.py`（`Proxy` 类 + `localProxy()` 转发到 Spider）、`base/common.py`（`fetch/post/postJson/html/regStr/removeHtmlTags/cleanText/str2json/json2str` 模块级函数）** —— 老插件 `from base.htmlParser import …` 等不再 `ModuleNotFoundError`。
+- **TASK-07**：`python scripts/pack_python_app.py` 重打两 ABI `app.imy`（16264 字节，sha1 `9156a5bec2c1db05121ba54b43e95951a7032926`，`build.json` 同步）；`scripts/check_regression.py` 新增 `group_python_node()` 7 项（localProxy 桥接、getProxyUrl(dict)、postJson、fetch timeout=15、call_compat、NodeBundle 仍要 index.js.md5、BaseLoader.proxy 保留 siteKey 路由）→ **71 项 PASS**；`py_compile` 全部通过；`assembleMobileDebug assembleLeanbackDebug` BUILD SUCCESSFUL。
+- **TASK-04（第三方包 jsonpath/rsa/six/brotli）**：**跳过** —— 离线环境无法取 Chaquopy 17.2.0 对应 ABI wheel，且需同步改 `native.lock.json`/`VerifyPythonWheelsTask` 校验，按执行书「无可用 wheel 时整项跳过并如实写明」处理，未改 requirements。
+- **TASK-05（Node 单源 CommonJS）/ TASK-06（Node 桥 getCache 等）**：**本版未执行**（P2，改动大、涉及 Node core 与 `/msg` 鉴权边界，留待下一版单独做）。
+- 桩类自测（纯 Python，stub `com.github.catvod` 与 lxml）：`base` 三模块 import、xpText、localProxy 404 转发、getProxyUrl 4 种形态、fetch/post timeout=15、`_fix_positional_args` 三情形、call_compat 8 个入口、encode_json 字符串、boolean_result 放宽、categoryContent/playerContent 空参、action(None)→"{}" 共 **41 条 ALL PASS**（临时测试目录已删）。
+
 ## 2.4.8（2026-01-02）
 
 **搜索结果页崩溃一次性加固（TV + 手机）：所有结果/站点/适配器入口判空 + 单站点结果异常 try/catch 隔离；2.4.7 的 TV 首页站名去左右键切换、搜索 NPE 修复一并随本版首发**

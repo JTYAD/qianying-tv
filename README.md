@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.4.8**（versionCode 2408）
+- 当前版本：**2.4.9**（versionCode 2409）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,22 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.4.8/   2.4.8 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.4.9/   2.4.9 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.4.8 改了什么（当前版本）
+## 2.4.9 改了什么（当前版本）
 
-1. **搜索结果页崩溃一次性加固（TV+手机）**：结果回调 / 站点 key / 适配器 / fragment 查找全部 null-safe，单站点结果异常 try/catch 隔离；修 2.4.6 引入的 `ArrayObjectAdapter.size()` NPE（`isReady()` 改判 mAdapter、`addVideo` 判空）。
-2. **TV 首页站点切换**：标题（站名）不再用左右键切站点（易误触）；标题上按 OK/点击弹站点列表选（SiteDialog）；上键刷新保留。（2.4.7 内容随本版首发）
+1. **Python 插件兼容**：`base.spider` 补 `localProxy` 桥接 / `getProxyUrl(dict)` / `postJson`、`fetch`/`post` 默认超时 15s + 位置参数（headers）保守交换；`app.py` 入口 `call_compat` 按签名裁剪（老插件少参不抛 TypeError）、`encode_json` 收 JSON 字符串、`boolean_result` 收 None/1；新增 `base/htmlParser`、`base/localProxy`、`base/common`；重打两 ABI `app.imy`。
+2. 回归脚本加 `group_python_node` 第 5 组 → 71 项全 PASS。
+3. 未做：TASK-04（无 wheel）、TASK-05/06 Node 扩展（留待下一版）。
 
-详细说明见 `releases/v2.4.8/README.md`。
+详细说明见 `releases/v2.4.9/README.md`。
 
 ## 之前的版本
 
+- **2.4.8** — 搜索崩溃一次性加固 + TV 站名去左右键切站点（随版首发）
 - **2.4.7** — TV 站名去左右键切站点 + 修 TV 搜索 `ArrayObjectAdapter.size()` NPE（随 2.4.8 首发）
 - **2.4.6** — 搜索站点顺序固定（PY 前/点播源后，站点列预建 + 结果填对应页）+ 修 postValue 丢结果
 - **2.4.5** — 修历史封面被详情/换源盖掉 + 搜索页站点顺序 PY 前/点播源后（SearchSites）

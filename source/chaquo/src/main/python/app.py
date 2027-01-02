@@ -1,3 +1,4 @@
+import inspect
 import json
 import os
 from inspect import isawaitable, iscoroutine
@@ -43,8 +44,25 @@ def read_remote(api, net):
     return response["content"]
 
 
+def call_compat(fn, *args):
+    """2.4.9：按被调方法的「位置参数个数」裁剪实参 —— 兼容老插件 def init(self): / searchContent(self, key, quick) 这类少参写法。
+    有 *args 时原样调用；参数更多的按原样传（真缺参仍会抛清晰的 TypeError）。"""
+    try:
+        sig = inspect.signature(fn)
+    except (TypeError, ValueError):
+        return fn(*args)
+    params = list(sig.parameters.values())
+    if any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params):
+        return fn(*args)
+    limit = sum(1 for p in params if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD))
+    return fn(*args[:limit])
+
+
 def encode_json(content):
     content = sync_result(content)
+    # 2.4.9：兼容老插件直接返回 JSON 字符串（原来是 TypeError）
+    if isinstance(content, str):
+        content = json.loads(content)
     if not isinstance(content, (dict, list)):
         raise TypeError("Spider data must be a dict or list")
     return json.dumps(content, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
@@ -60,14 +78,15 @@ def sync_result(value):
 
 def boolean_result(value):
     value = sync_result(value)
-    if not isinstance(value, bool):
-        raise TypeError("Spider video checks must return bool")
-    return value
+    # 2.4.9：兼容老插件返回 None / 1 / "true" 这类写法（原来只认严格 bool）；dict/list 等其它类型仍报错
+    if value is None or isinstance(value, (bool, int, str)):
+        return bool(value)
+    raise TypeError("Spider video checks must return bool")
 
 
 def init(ru, extend):
     ru.runtime.prepare(ru)
-    sync_result(ru.init(extend))
+    sync_result(call_compat(ru.init, extend))
 
 
 def bindNet(ru, net, user_agent=None, local=None, streams=None, js=None):
@@ -79,7 +98,7 @@ def bindNet(ru, net, user_agent=None, local=None, streams=None, js=None):
 
 
 def homeContent(ru, filter):
-    return encode_json(ru.homeContent(filter))
+    return encode_json(call_compat(ru.homeContent, filter))
 
 
 def homeVideoContent(ru):
@@ -87,19 +106,22 @@ def homeVideoContent(ru):
 
 
 def categoryContent(ru, tid, pg, filter, extend):
-    return encode_json(ru.categoryContent(tid, pg, filter, json.loads(extend)))
+    extend = _as_dict(extend)
+    return encode_json(call_compat(ru.categoryContent, tid, pg, filter, extend))
 
 
 def detailContent(ru, array):
-    return encode_json(ru.detailContent(json.loads(array)))
+    ids = json.loads(array) if isinstance(array, str) else array
+    return encode_json(call_compat(ru.detailContent, ids))
 
 
 def searchContent(ru, key, quick, pg="1"):
-    return encode_json(ru.searchContent(key, quick, pg))
+    return encode_json(call_compat(ru.searchContent, key, quick, pg))
 
 
 def playerContent(ru, flag, id, vipFlags):
-    return encode_json(ru.playerContent(flag, id, json.loads(vipFlags)))
+    flags = _as_list(vipFlags)
+    return encode_json(call_compat(ru.playerContent, flag, id, flags))
 
 
 def isVideoFormat(ru, url):
@@ -111,12 +133,37 @@ def manualVideoCheck(ru):
 
 
 def liveContent(ru, url):
-    value = ru.liveContent(url)
+    value = call_compat(ru.liveContent, url)
     return value if isinstance(value, str) else encode_json(value)
+
+
+def _as_dict(value):
+    if value is None or value == "":
+        return {}
+    if isinstance(value, str):
+        return json.loads(value)
+    return value
+
+
+def _as_list(value):
+    if value is None or value == "":
+        return []
+    if isinstance(value, str):
+        return json.loads(value)
+    return value
 
 
 def proxy(ru, params):
     value = sync_result(ru.proxy(json.loads(params)))
+    # 2.4.9：老插件返回 [status, mime, body, headers, 1] 时第 5 项=1 表示正文是 base64（先解码回 bytes）
+    if isinstance(value, (list, tuple)) and len(value) >= 5 and value[4] in (1, "1") and isinstance(value[2], str):
+        import base64
+
+        body = value[2]
+        if body.startswith("base64,"):
+            body = body[len("base64,"):]
+        value = list(value)
+        value[2] = base64.b64decode(body)
     if isinstance(value, (list, tuple)) and len(value) > 2 and isinstance(value[2], (bytes, bytearray)):
         from java import jarray, jbyte
 
@@ -126,7 +173,8 @@ def proxy(ru, params):
 
 
 def action(ru, action):
-    return encode_json(ru.action(action))
+    value = call_compat(ru.action, action)
+    return "{}" if value is None else encode_json(value)
 
 
 def danmaku(ru, id, emitter):

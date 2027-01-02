@@ -352,10 +352,26 @@ def group_danmaku():
     check("弹幕参数", "LOAD_CACHE = new LruCache<>(64)", bool(m) and m.group(1) == "64", f"实际: {m.group(0) if m else '未找到'}")
 
 
+def group_python_node():
+    """2.4.9：Python / Node 插件兼容层的结构红线（只断言关键字符串/签名在位，不跑运行时）。"""
+    spider = read(ROOT / "source/chaquo/src/main/python/base/spider.py")
+    app = read(ROOT / "source/chaquo/src/main/python/app.py")
+    bundle = read(ROOT / "source/nodejs/src/main/java/com/fongmi/nodejs/NodeBundle.java")
+    loader = read(ROOT / "source/app/src/main/java/com/fongmi/android/tv/api/loader/BaseLoader.java")
+    check("插件运行时", "base/spider.py 提供 localProxy 桥接", "def localProxy(self, param)" in spider)
+    check("插件运行时", "base/spider.py getProxyUrl 兼容 dict 参数", "def getProxyUrl(self, params=None, local=True)" in spider)
+    check("插件运行时", "base/spider.py 提供 postJson 辅助方法", "def postJson(self," in spider)
+    check("插件运行时", "base/spider.py fetch 默认 timeout=15", "def fetch(self, url, params=None, cookies=None, headers=None, timeout=15" in spider)
+    check("插件运行时", "app.py 提供 call_compat 入口兼容", "def call_compat(" in app)
+    check("插件运行时", "NodeBundle.isConfig 仍要求 index.js.md5", "index.js.md5" in bundle)
+    check("插件运行时", "BaseLoader.proxy 保留 siteKey 路由", 'params.containsKey("siteKey")' in loader)
+
+
 def main():
     group_tv()
     group_mobile()
     group_danmaku()
+    group_python_node()
     print(f"汇总: {passed} 项通过, {len(failures)} 项失败")
     if failures:
         print("失败项:")
