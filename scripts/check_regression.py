@@ -374,11 +374,36 @@ def group_python_node():
     check("插件运行时", "NodeRuntime 桥补齐 getCache/setCache/delCache", 'case "getCache"' in node_runtime and 'case "setCache"' in node_runtime and 'case "delCache"' in node_runtime)
 
 
+def group_tv_search():
+    """2.5.1：TV 搜索「先到先出」+ 空站点页签隐藏（只做静态文本红线检查）。"""
+    search = read(ROOT / "source/app/src/main/java/com/fongmi/android/tv/browse/BrowseSearch.java")
+    library = read(ROOT / "source/app/src/main/java/com/fongmi/android/tv/service/BrowseLibrary.java")
+    runner = read(ROOT / "source/app/src/main/java/com/fongmi/android/tv/model/ViewModelSearchRunner.java")
+    view_model = read(ROOT / "source/app/src/main/java/com/fongmi/android/tv/model/SiteViewModel.java")
+    adapter = read(ROOT / "source/app/src/leanback/java/com/fongmi/android/tv/ui/adapter/CollectSiteAdapter.java")
+    activity = read(ROOT / "source/app/src/leanback/java/com/fongmi/android/tv/ui/activity/CollectActivity.java")
+    mobile = read(ROOT / "source/app/src/mobile/java/com/fongmi/android/tv/ui/fragment/CollectFragment.java")
+    check("TV搜索", "BrowseSearch 用 SearchSites.searchable()（PY 站优先）", "SearchSites.searchable()" in search)
+    check("TV搜索", "BrowseSearch 不再按配置原序遍历站点", "VodConfig.get().getSites().stream()" not in search)
+    check("TV搜索", "BrowseSearch 有首批/总预算/缓存常量", "FIRST_BATCH_SECONDS" in search and "TOTAL_SECONDS" in search and "CACHE_TTL_MS" in search)
+    check("TV搜索", "BrowseSearch 用 Futures.addCallback（完成顺序回调）", "Futures.addCallback" in search)
+    check("TV搜索", "BrowseSearch 已去掉串行 collect(found, future, deadline)", "collect(found, future, deadline)" not in search)
+    check("TV搜索", "BrowseLibrary 增量通知 notifySearchResultChanged(browser, query, count, params)", "notifySearchResultChanged(browser, query, count, params)" in library)
+    check("TV搜索", "score() 三档打分未被改", "name.equals(keyword) ? 2 : name.contains(keyword) ? 1 : 0" in search)
+    check("TV搜索", "ViewModelSearchRunner 有 Consumer<Site> onFinish 与 future.addListener", "Consumer<Site> onFinish" in runner and "future.addListener" in runner)
+    check("TV搜索", "SiteViewModel 提供 getFinishedSites()", "getFinishedSites()" in view_model)
+    check("TV搜索", "TV CollectSiteAdapter 有 setHidden / toReal", "setHidden(Set<String> keys)" in adapter and "toReal(int visible)" in adapter)
+    check("TV搜索", "TV CollectActivity 用 setHidden(hidden) 与 toReal(position)", "setHidden(hidden)" in activity and "toReal(position)" in activity)
+    check("TV搜索", "手机 CollectFragment 有 refreshSiteBar", "refreshSiteBar" in mobile)
+    check("TV搜索", "TV/手机 search() 仍按 SearchSites 顺序建站点（未被到达顺序打乱）", "SearchSites.searchable()" in activity and "SearchSites.searchable()" in mobile)
+
+
 def main():
     group_tv()
     group_mobile()
     group_danmaku()
     group_python_node()
+    group_tv_search()
     print(f"汇总: {passed} 项通过, {len(failures)} 项失败")
     if failures:
         print("失败项:")

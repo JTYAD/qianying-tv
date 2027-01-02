@@ -99,6 +99,12 @@ public class BrowseTree {
         return BrowseSearch.search(query);
     }
 
+    /** 2.5.1：带「结果数变化」回调的搜索（TV 搜索先到先出，BrowseLibrary 借此增量 notifySearchResultChanged）。 */
+    @NonNull
+    public static ImmutableList<MediaItem> search(@NonNull String query, @Nullable java.util.function.Consumer<Integer> onUpdate) {
+        return BrowseSearch.search(query, onUpdate);
+    }
+
     @NonNull
     public static ImmutableList<MediaItem> getSearchResult(@NonNull String query, int page, int pageSize) {
         return BrowseSearch.getResults(query, page, pageSize);

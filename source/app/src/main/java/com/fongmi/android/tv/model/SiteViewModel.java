@@ -13,8 +13,11 @@ import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.utils.Notify;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 
 public class SiteViewModel extends ViewModel {
@@ -22,6 +25,8 @@ public class SiteViewModel extends ViewModel {
     private final MutableLiveData<Result> result;
     private final MutableLiveData<Result> search;
     private final MutableLiveData<Result> action;
+    /** 2.5.1（TASK-07）：已「结束」的站点 key（成功 / 失败 / 超时），搜索页据此把没结果的站点页签隐藏掉。 */
+    private final MutableLiveData<Set<String>> finishedSites;
 
     private final ViewModelTaskRunner<TaskType> tasks;
     private final ViewModelSearchRunner searches;
@@ -31,6 +36,7 @@ public class SiteViewModel extends ViewModel {
         result = new MutableLiveData<>();
         search = new MutableLiveData<>();
         action = new MutableLiveData<>();
+        finishedSites = new MutableLiveData<>();
         tasks = new ViewModelTaskRunner<>(TaskType.class, App::post);
         searches = new ViewModelSearchRunner();
     }
@@ -45,6 +51,11 @@ public class SiteViewModel extends ViewModel {
 
     public LiveData<Result> getAction() {
         return action;
+    }
+
+    /** 2.5.1：站点完成信号（只增不减的集合快照，每次 setValue 新 Set 对象保证观察者收到）。 */
+    public LiveData<Set<String>> getFinishedSites() {
+        return finishedSites;
     }
 
     public SiteViewModel init() {
@@ -135,7 +146,16 @@ public class SiteViewModel extends ViewModel {
     public void searchContent(List<Site> sites, String keyword, boolean quick) {
         // 2.4.6：多站点搜索的结果改成一个一个 setValue 发出去 —— postValue 在并发回调里会被合并（只留最后一个），
         // 几个站点几乎同时返回时，前面的结果就丢了（站点页空白）
-        searches.start(sites, site -> new SearchTask(site, keyword, quick, "1"), result -> App.post(() -> search.setValue(result)));
+        finishedSites.setValue(Collections.emptySet());
+        searches.start(sites, site -> new SearchTask(site, keyword, quick, "1"),
+                result -> App.post(() -> search.setValue(result)),
+                site -> App.post(() -> {
+                    Set<String> current = new HashSet<>();
+                    Set<String> old = finishedSites.getValue();
+                    if (old != null) current.addAll(old);
+                    current.add(site.getKey());
+                    finishedSites.setValue(current);
+                }));
     }
 
     private void execute(TaskType type, MutableLiveData<Result> liveData, Callable<Result> callable) {
@@ -157,6 +177,7 @@ public class SiteViewModel extends ViewModel {
     protected void onCleared() {
         stopSearch();
         tasks.cancelAll();
+        finishedSites.setValue(Collections.emptySet());
     }
 
     private record SearchTask(Site site, String keyword, boolean quick, String page) implements Callable<Result> {

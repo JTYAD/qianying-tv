@@ -1,5 +1,20 @@
 # 更新日志
 
+## 2.5.1（2026-01-02）
+
+**TV 搜索「先到先出」+ 空站点页签隐藏（执行书 TASK-01~09）：BrowseSearch 改完成顺序收集、首批 2s/总 8s 预算、单站 8s、SearchSites 顺序前 15 站、同词 60s 缓存；BrowseLibrary 用增量 notifySearchResultChanged 分批刷新；搜索完没结果/失败/超时的站点从站点栏消失（TV 站点列按隐藏集合过滤显示、手机站点条按完成信号重建），站点顺序与 PY 优先不变**
+
+- **TASK-01 `BrowseSearch.java` 重写**（保留 `score()` 三档 / `selectResults()` 50 条上限 / `key()` 不变）：
+  - `Futures.addCallback(..., MoreExecutors.directExecutor())` 按**完成顺序**收结果，每站完成即 `publish()` 一次并回调 `onUpdate(size)`；首批等「2 个站返回或 2s 到点」放行，之后后台继续收到 TOTAL_SECONDS=8s 再取消未完成并兜底发布；`FIRST_BATCH_SECONDS=2`、`TOTAL_SECONDS=8`、`SITE_TIMEOUT_SECONDS=8`、`MAX_SEARCH_SITES=15`、`CACHE_TTL_MS=60s`；
+  - `submitSearches` 改用 `SearchSites.searchable().limit(15)`（PY 站优先），`Task.submitLarge(callable, 8000)` 单站限时；`publish` 前校验 `current == generation` 防 `clear()` 后旧搜索污染；`getResults` 从 `CacheEntry.items` 取快照；同关键词 60s 内命中缓存直接返回（`resolveForPlayback` 二次触发不再全站重扫）。
+- **TASK-02 `BrowseTree.java` / `BrowseLibrary.java`**：`BrowseTree.search(query, Consumer<Integer> onUpdate)` 新重载；`BrowseLibrary.search()` 用 `onUpdate`（`App.post` 回主线程）调 `session.notifySearchResultChanged(browser, query, count, params)` 做首批+每批增量刷新，`Futures.addCallback` 里不再重复通知；`computeIfAbsent` 同 query 复用任务。
+- **TASK-07 `ViewModelSearchRunner` / `SiteViewModel`**：新增 4 参 `start(sites, factory, onResult, onFinish)`（`future.addListener` 在该站成功/失败/超时/取消后回调 `onFinish(site)`；失败不补发空 Result，避免影响 `VodFallbackPolicy` 的换源列表）；`SiteViewModel` 新增 `finishedSites` LiveData（`searchContent(List, …)` 开头清空、每站完成 `App.post` 合并进集合并 `setValue`，`onCleared` 清空）。
+- **TASK-08 TV 空站点隐藏**：`CollectSiteAdapter` 加 `hiddenKeys`、`setHidden()`（集合无变化直接 return）、`isHidden`（`all` 永不隐藏）、`toVisible/toReal`、`getRealCount/getVisibleCount/getSelectedIndex`；`getItemCount()` 返回可见数、`onBind` 用 `toReal`、`setSelected` 按可见位置 notify、`add()` 按可见位置插入；`CollectActivity` 加 `mHasResultKeys`（`fillPage(index>0)` 记有结果的站）、`applyHidden()`（150ms 合并，`App.post(mHiddenRefresh, 150)`）、`onDestroy` 清回调；页面/站点映射改 `toReal/toVisible`，`PageAdapter.getCount()` 用 `getRealCount()`（真实页数不变，ViewPager 位置/焦点映射同步）；选中页被隐藏时回落「全部」。
+- **TASK-09 手机站点条**：`CollectFragment` 加 `mHasResultKeys`、`mSiteBarRefresh`（150ms 合并，`onDestroyView` 清回调）、`refreshSiteBar()`（按「已结束 - 有结果」重建站点条，复用旧 `Collect` 对象，按 `mSites` 原序，传空 Runnable 不触发搜索）；顺手补了「结果同时累计进『全部』页 Collect 列表」（否则站点条重建后 `mSearchAdapter` 回填会空白）。
+- **TASK-05 回归**：`scripts/check_regression.py` 新增 `group_tv_search()` 13 项（SearchSites 顺序、去掉串行 collect、常量、addCallback、notifySearchResultChanged、score 未改、onFinish、getFinishedSites、setHidden/toReal、refreshSiteBar 等）→ **88 项 PASS**。
+- **实测（AVD API 30，假 TVBox 源：有果站 24 条 + 空果站 0 条 + 4 个本地 PY 站）**：TV 搜索 2s 内已有「有果片 01…」结果、6s 后站点列只剩「All + 有果站」（空果站 / PY 站被隐藏），下/右/左/上焦点切换正常无崩溃；手机端站点条同样只剩「All + 有果站」，点「有果站」/「全部」均能看到结果，logcat 无 FATAL。
+- 红线：未改 `score()`/召回范围、未动手机 `SiteViewModel` 召回逻辑（只加完成信号）、未改 `app.imy`/Node 运行时/UI 布局。
+
 ## 2.5.0（2026-01-02）
 
 **Node.js 插件兼容补齐（执行书 TASK-05 + TASK-06）：支持标准 CommonJS 单源（`node:/spider/custom/1?file=/sdcard/xxx.js`）；Node 宿主桥补 getCache/setCache/delCache；猫源 bundle 订阅/验签/`/msg` 鉴权一律未动**

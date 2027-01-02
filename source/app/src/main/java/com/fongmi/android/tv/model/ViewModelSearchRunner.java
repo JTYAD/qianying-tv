@@ -27,9 +27,18 @@ final class ViewModelSearchRunner {
     }
 
     void start(List<Site> sites, Function<Site, Callable<Result>> taskFactory, Consumer<Result> onResult) {
+        start(sites, taskFactory, onResult, null);
+    }
+
+    /**
+     * 2.5.1（TASK-07）：新增 onFinish —— 该站结束（成功 / 失败 / 超时 / 取消）时回调，供搜索页隐藏「空结果 / 失败 / 超时」的站点页签。
+     * 失败不额外补发 Result.empty()（VodFallbackPolicy 复用同一 runner，补发会把换源列表清空）。
+     */
+    void start(List<Site> sites, Function<Site, Callable<Result>> taskFactory,
+               Consumer<Result> onResult, Consumer<Site> onFinish) {
         int current = nextEpoch();
         cancelFutures();
-        sites.forEach(site -> execute(taskFactory.apply(site), current, onResult));
+        sites.forEach(site -> execute(taskFactory.apply(site), current, site, onResult, onFinish));
     }
 
     void stop() {
@@ -46,13 +55,17 @@ final class ViewModelSearchRunner {
         futures.clear();
     }
 
-    private void execute(Callable<Result> callable, int current, Consumer<Result> onResult) {
+    private void execute(Callable<Result> callable, int current, Site site,
+                         Consumer<Result> onResult, Consumer<Site> onFinish) {
         ListenableFuture<Result> future = Task.submitLarge(callable, Constant.TIMEOUT_SEARCH);
         futures.add(future);
         Futures.addCallback(future, Task.callback(
                 result -> {
-                    if (epoch.get() == current) onResult.accept(result);
+                    if (epoch.get() == current && onResult != null) onResult.accept(result);
                 }
         ), MoreExecutors.directExecutor());
+        if (onFinish != null) future.addListener(() -> {
+            if (epoch.get() == current) onFinish.accept(site);
+        }, MoreExecutors.directExecutor());
     }
 }

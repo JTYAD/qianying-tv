@@ -55,14 +55,19 @@ final class BrowseLibrary {
 
     ListenableFuture<LibraryResult<Void>> search(ControllerInfo browser, String query, @Nullable LibraryParams params) {
         long current = generation;
-        ListenableFuture<ImmutableList<MediaItem>> task = searchTasks.computeIfAbsent(query, key -> submit(() -> BrowseTree.search(key)));
-        Futures.addCallback(task, Task.callback(results -> {
-            searchTasks.remove(query, task);
-            if (session != null && current == generation) session.notifySearchResultChanged(browser, query, results.size(), params);
-        }, error -> {
-            searchTasks.remove(query, task);
-            if (session != null && current == generation && !(error instanceof CancellationException)) Log.w("BrowseLibrary", "Unable to search media", error);
-        }), App::post);
+        // 2.5.1：TV 搜索先到先出 —— 首批与每批增量都走 onUpdate 通知（含 0 结果兜底），Futures.addCallback 里不再重复通知
+        java.util.function.Consumer<Integer> onUpdate = count -> {
+            if (session != null && current == generation) App.post(() -> {
+                if (session != null && current == generation) session.notifySearchResultChanged(browser, query, count, params);
+            });
+        };
+        ListenableFuture<ImmutableList<MediaItem>> task = searchTasks.computeIfAbsent(query, key -> submit(() -> BrowseTree.search(key, onUpdate)));
+        Futures.addCallback(task, Task.callback(
+                results -> searchTasks.remove(query, task),
+                error -> {
+                    searchTasks.remove(query, task);
+                    if (session != null && current == generation && !(error instanceof CancellationException)) Log.w("BrowseLibrary", "Unable to search media", error);
+                }), App::post);
         return Futures.immediateFuture(LibraryResult.ofVoid(params));
     }
 

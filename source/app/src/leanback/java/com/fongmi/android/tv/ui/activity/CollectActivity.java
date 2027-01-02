@@ -35,7 +35,9 @@ import com.fongmi.android.tv.utils.SearchSites;
 import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * TV 搜索结果页（竖排）：左边是站点列表（VerticalGridView），右边是该站点的搜索结果（ViewPager）。
@@ -57,6 +59,9 @@ public class CollectActivity extends BaseActivity {
 
     /** 2.4.0：待合并的站点结果（flush 时一次性 add + notify）。 */
     private final List<Result> mPendingResults = new ArrayList<>();
+    /** 2.5.1（TASK-08）：本轮搜索里有结果的站点 key（空结果/失败/超时的站会被隐藏页签）。 */
+    private final Set<String> mHasResultKeys = new HashSet<>();
+    private Runnable mHiddenRefresh;
 
     /**
      * 2.3.2 起把多个站点结果合并成一次 notifyDataSetChanged（ViewPager 全量通知 + FragmentPagerAdapter 逐页 attach 很贵）。
@@ -94,10 +99,12 @@ public class CollectActivity extends BaseActivity {
 
     /** 2.4.6：把一批结果填进第 index 页（0=全部）：先入 Collect 列表，页面就绪再补 addVideo。 */
     private void fillPage(int index, List<Vod> items) {
-        if (mAdapter == null || index < 0 || index >= mAdapter.getItemCount()) return;
+        if (mAdapter == null || index < 0 || index >= mAdapter.getRealCount()) return;
         Collect collect = mAdapter.get(index);
         if (collect == null) return;
         collect.getList().addAll(items);
+        // 2.5.1：记下「这站有结果」，搜索收尾时没结果的站（空/失败/超时）页签会隐藏
+        if (index > 0 && items != null && !items.isEmpty()) mHasResultKeys.add(collect.getSite().getKey());
         CollectFragment page = fragmentAt(index);
         if (page != null && page.isReady()) page.addVideo(items);
     }
@@ -105,7 +112,7 @@ public class CollectActivity extends BaseActivity {
     /** 2.4.6：站点在站点列里的位置（1 起，0 是「全部」）；找不到返回 -1。 */
     private int indexOfSite(String key) {
         if (mAdapter == null || key == null) return -1;
-        for (int i = 1; i < mAdapter.getItemCount(); i++) {
+        for (int i = 1; i < mAdapter.getRealCount(); i++) {
             Collect collect = mAdapter.get(i);
             String k = collect == null ? null : collect.getSite().getKey();
             if (android.text.TextUtils.equals(k, key)) return i;
@@ -134,7 +141,9 @@ public class CollectActivity extends BaseActivity {
         super.onNewIntent(intent);
         getIntent().putExtras(intent);
         App.removeCallbacks(mPagerNotify);
+        App.removeCallbacks(mHiddenRefresh);
         mPendingResults.clear();
+        mHasResultKeys.clear();
         mAdapter.clear();
         setPager();
         search();
@@ -160,7 +169,8 @@ public class CollectActivity extends BaseActivity {
                 if (syncing) return;
                 syncing = true;
                 mAdapter.setSelected(position);
-                mBinding.collectSites.setSelectedPosition(position);
+                // 2.5.1：站点列可能隐藏了空站点 —— 页位置（真实）换回可见行位置
+                mBinding.collectSites.setSelectedPosition(Math.max(0, mAdapter.toVisible(position)));
                 syncing = false;
             }
         });
@@ -189,6 +199,37 @@ public class CollectActivity extends BaseActivity {
             mPendingResults.add(result);
             App.post(mPagerNotify, 16);
         });
+        // 2.5.1（TASK-08）：站点一个个完成后，150ms 合并一次把「空结果/失败/超时」的页签隐藏（App.post 自带 removeCallbacks）
+        mViewModel.getFinishedSites().observe(this, finished -> {
+            mHiddenRefresh = this::applyHidden;
+            App.post(mHiddenRefresh, 150);
+        });
+    }
+
+    /** 2.5.1：按「已结束的站 - 有结果的站」算出要隐藏的页签并交给站点列（真实页全保留，只过滤显示）。 */
+    private void applyHidden() {
+        if (mAdapter == null || mViewModel == null) return;
+        Set<String> finished = mViewModel.getFinishedSites().getValue();
+        if (finished == null) return;
+        Set<String> hidden = new HashSet<>();
+        for (int i = 1; i < mAdapter.getRealCount(); i++) {
+            String key = mAdapter.get(i).getSite().getKey();
+            if (finished.contains(key) && !mHasResultKeys.contains(key)) hidden.add(key);
+        }
+        mAdapter.setHidden(hidden);
+        int selected = mAdapter.getSelectedIndex();
+        if (selected > 0 && hidden.contains(mAdapter.get(selected).getSite().getKey())) {
+            mAdapter.setSelected(0);
+            mBinding.pager.setCurrentItem(0);
+            mBinding.collectSites.setSelectedPosition(0);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        App.removeCallbacks(mHiddenRefresh);
+        App.removeCallbacks(mPagerNotify);
+        super.onDestroy();
     }
 
     private void saveKeyword() {
@@ -214,6 +255,7 @@ public class CollectActivity extends BaseActivity {
         // 2.4.6：站点列一开始就按 SearchSites 顺序（PY 在前、点播源在后）把全部站点页建好，结果到了往各自页里填 ——
         // 以前是「结果到了才追加」，顺序=到达顺序（并发搜索谁先回谁在前），PY 源常被后来的点播源挤到后面。
         if (mAdapter == null || mBinding.pager.getAdapter() == null) return;
+        mHasResultKeys.clear();
         mAdapter.clear();
         mAdapter.add(Collect.all());
         for (Site site : mSites) mAdapter.add(new Collect(site, new ArrayList<>()));
@@ -233,19 +275,26 @@ public class CollectActivity extends BaseActivity {
         @Override
         public void run() {
             if (mBinding == null || mAdapter == null) return;
+            // 站点列里拿到的是可见行位置 → 换成真实页位置（空站点页签被隐藏后两者不同）
             int position = mBinding.collectSites.getSelectedPosition();
-            if (position < 0 || position >= mAdapter.getItemCount() || mBinding.pager.getCurrentItem() == position) return;
+            if (position < 0 || position >= mAdapter.getVisibleCount()) return;
+            int real = mAdapter.toReal(position);
+            if (real < 0 || real >= mAdapter.getRealCount() || mBinding.pager.getCurrentItem() == real) return;
             syncing = true;
-            mBinding.pager.setCurrentItem(position);
+            mBinding.pager.setCurrentItem(real);
             syncing = false;
         }
     };
 
     /** 结果网格按左键（最左列）时把焦点挪回站点列。 */
     public boolean focusSites() {
-        if (mBinding == null || mBinding.collectSites.getAdapter() == null || mAdapter.getItemCount() == 0) return false;
+        if (mBinding == null || mBinding.collectSites.getAdapter() == null || mAdapter.getRealCount() == 0) return false;
         // 2.4.1：站点列如果还没有选中项（没装过焦点），先按当前页设一下，requestFocus 才会落到正确那条上
-        if (mBinding.collectSites.getSelectedPosition() < 0) mBinding.collectSites.setSelectedPosition(Math.max(0, Math.min(mBinding.pager.getCurrentItem(), mAdapter.getItemCount() - 1)));
+        // 2.5.1：站点列里是可见行下标（隐藏了空站点页签）
+        if (mBinding.collectSites.getSelectedPosition() < 0) {
+            int real = Math.max(0, Math.min(mBinding.pager.getCurrentItem(), mAdapter.getRealCount() - 1));
+            mBinding.collectSites.setSelectedPosition(Math.max(0, mAdapter.toVisible(real)));
+        }
         return mBinding.collectSites.requestFocus();
     }
 
@@ -275,7 +324,7 @@ public class CollectActivity extends BaseActivity {
 
         @Override
         public int getCount() {
-            return mAdapter.getItemCount();
+            return mAdapter.getRealCount();
         }
 
     }

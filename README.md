@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.5.0**（versionCode 2500）
+- 当前版本：**2.5.1**（versionCode 2501）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,21 +23,21 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.5.0/   2.5.0 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.5.1/   2.5.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.5.0 改了什么（当前版本）
+## 2.5.1 改了什么（当前版本）
 
-1. **Node.js 标准 CommonJS 单源插件**（TASK-05）：bootstrap.js 加 `catVodRegisterSpider` + 自定义路由分发 + `/__catvod_load_plugin`（token 校验）加载器；`NodeClient` 加 `ensureLocalSpider/loadLocalSpider`（`node:/spider/custom/1?file=/sdcard/xxx.js` 或 `node:file:///…`），`NodeLoader` 建 spider 前自动装载；猫源 bundle 与 `/msg` 鉴权未动。
-2. **Node 宿主桥补缓存**（TASK-06）：`getCache/setCache/delCache` 复用 `cache_<rule>_<key>`（与 Python 一致）。
-3. 回归脚本 75 项 PASS；Node 自测 26 条 ALL PASS。
+1. **TV 搜索「先到先出」**：BrowseSearch 改完成顺序收集（首批 2s / 总 8s / 单站 8s / 前 15 站 SearchSites 顺序 / 同词 60s 缓存），BrowseLibrary 用增量 `notifySearchResultChanged` 分批刷新；score/召回不变。
+2. **空站点页签隐藏**：搜索结束没结果/失败/超时的站点从站点栏消失（TV 站点列过滤显示、真实页全保留；手机站点条按完成信号重建），PY 优先顺序不变。
 
-详细说明见 `releases/v2.5.0/README.md`。
+详细说明见 `releases/v2.5.1/README.md`。
 
 ## 之前的版本
 
+- **2.5.0** — Node 插件兼容：CommonJS 单源 + Node 桥缓存
 - **2.4.9** — Python 插件兼容（base.spider/app.py/base.*）+ 回归第 5 组
 - **2.4.8** — 搜索崩溃一次性加固 + TV 站名去左右键切站点（随版首发）
 - **2.4.7** — TV 站名去左右键切站点 + 修 TV 搜索 `ArrayObjectAdapter.size()` NPE（随 2.4.8 首发）
