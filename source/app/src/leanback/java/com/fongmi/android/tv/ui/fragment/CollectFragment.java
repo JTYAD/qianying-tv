@@ -117,6 +117,7 @@ public class CollectFragment extends BaseFragment implements CustomScroller.Call
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
         mViewModel.getAction().observe(getViewLifecycleOwner(), result -> WebActivity.handleAction(requireActivity(), result));
         mViewModel.getResult().observe(this, result -> {
+            if (result == null) return;
             mScroller.endLoading(result);
             addVideo(result.getList());
         });
@@ -142,7 +143,7 @@ public class CollectFragment extends BaseFragment implements CustomScroller.Call
     }
 
     public void addVideo(List<Vod> items) {
-        if (mAdapter == null) return;
+        if (mAdapter == null || items == null || items.isEmpty()) return;
         if (checkLastSize(items) || getActivity() == null || getActivity().isFinishing()) return;
         List<ListRow> rows = new ArrayList<>();
         VodPresenter presenter = new VodPresenter(this);

@@ -133,6 +133,7 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
         if (mSites.isEmpty()) return;
         // 2.4.6：站点条一开始就按 SearchSites 顺序（PY 在前、点播源在后）把全部站点建好，结果到了往对应站点里填
         // （以前是结果到了才追加 → 顺序=到达顺序，PY 源常被后来的点播源挤到后面）
+        if (mCollectAdapter == null || mViewModel == null) return;
         List<Collect> items = new ArrayList<>();
         items.add(Collect.all());
         for (Site site : mSites) items.add(new Collect(site, new ArrayList<>()));
@@ -146,26 +147,43 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     }
 
     private void setCollect(Result result) {
-        if (result == null || result.getList().isEmpty()) return;
-        if (mCollectAdapter.getPosition() == 0) mSearchAdapter.addAll(result.getList());
-        int index = indexOfSite(result.getList().get(0).getSite().getKey());
-        if (index < 0) return;
-        mCollectAdapter.addTo(index, result.getList());
-        if (mCollectAdapter.getPosition() == index) mSearchAdapter.setItems(mCollectAdapter.getItem(index).getList(), () -> mBinding.recycler.scrollToPosition(0));
+        try {
+            if (result == null || result.getList().isEmpty()) return;
+            if (mCollectAdapter == null || mSearchAdapter == null) return;
+            if (mCollectAdapter.getPosition() == 0) mSearchAdapter.addAll(result.getList());
+            int index = indexOfSite(keyOf(result.getList()));
+            if (index < 0) return;
+            mCollectAdapter.addTo(index, result.getList());
+            if (mCollectAdapter.getPosition() == index && mBinding != null) mSearchAdapter.setItems(mCollectAdapter.getItem(index).getList(), () -> mBinding.recycler.scrollToPosition(0));
+        } catch (Exception e) {
+            // 2.4.7：单个站点结果异常不把搜索页带崩
+            e.printStackTrace();
+        }
+    }
+
+    /** 2.4.7：从结果列表第 1 条取站点 key（Vod.getSite() 可空）。 */
+    private static String keyOf(List<Vod> items) {
+        if (items == null || items.isEmpty()) return null;
+        Vod vod = items.get(0);
+        Site site = vod == null ? null : vod.getSite();
+        return site == null ? null : site.getKey();
     }
 
     /** 2.4.6：站点在站点条里的位置（1 起，0 是「全部」）；找不到返回 -1。 */
     private int indexOfSite(String key) {
+        if (mCollectAdapter == null || key == null) return -1;
         List<Collect> items = mCollectAdapter.getItems();
-        for (int i = 1; i < items.size(); i++) if (items.get(i).getSite().getKey().equals(key)) return i;
+        for (int i = 1; i < items.size(); i++) if (android.text.TextUtils.equals(items.get(i).getSite().getKey(), key)) return i;
         return -1;
     }
 
     private void setSearch(Result result) {
-        if (result == null) return;
+        if (result == null || mCollectAdapter == null || mSearchAdapter == null) return;
         mScroller.endLoading(result);
-        boolean same = !result.getList().isEmpty() && mCollectAdapter.getActivated().getSite().equals(result.getVod().getSite());
-        if (same) mCollectAdapter.getActivated().getList().addAll(result.getList());
+        Collect activated = mCollectAdapter.getActivated();
+        if (activated == null) return;
+        boolean same = !result.getList().isEmpty() && activated.getSite().equals(result.getVod().getSite());
+        if (same) activated.getList().addAll(result.getList());
         if (same) mSearchAdapter.addAll(result.getList());
     }
 
@@ -185,7 +203,8 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     @Override
     public boolean onLoadMore(String page) {
-        Collect activated = mCollectAdapter.getActivated();
+        Collect activated = mCollectAdapter == null ? null : mCollectAdapter.getActivated();
+        if (activated == null || mViewModel == null) return false;
         if ("all".equals(activated.getSite().getKey())) return false;
         mViewModel.searchContent(activated.getSite(), getKeyword(), false, page);
         activated.setPage(Integer.parseInt(page));

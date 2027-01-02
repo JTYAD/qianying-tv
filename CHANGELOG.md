@@ -1,5 +1,20 @@
 # 更新日志
 
+## 2.4.8（2026-01-02）
+
+**搜索结果页崩溃一次性加固（TV + 手机）：所有结果/站点/适配器入口判空 + 单站点结果异常 try/catch 隔离；2.4.7 的 TV 首页站名去左右键切换、搜索 NPE 修复一并随本版首发**
+
+- 背景：搜索结果页先后出过 ViewPager 条目计数 IllegalStateException（2.3.2/2.4.0）、`ArrayObjectAdapter.size()` NPE（2.4.6/2.4.7）——本质都是「结果回调时机早于/晚于页面视图」的时序问题。这次把所有入口统一做成 null-safe：
+- **TV `CollectActivity`**：
+  - `mPagerNotify`：`mAdapter == null` 直接返回；每条结果 `try/catch`（单个站点结果有问题不再带崩整个搜索页）；`result == null` / `getList()` 空跳过；
+  - 新增 `keyOf(List<Vod>)`：`Vod.getSite()` 可空，从结果第 1 条取站点 key 全程判空（原来 `items.get(0).getSite().getKey()` 直连会 NPE）；
+  - `fillPage()`：`mAdapter`/`index`/`collect` 判空；`indexOfSite()`：`key == null` 返回 -1，用 `TextUtils.equals` 比较站点 key（原 `getKey().equals(key)` 在 key 为 null 时会 NPE）；
+  - `fragmentAt()`：`mBinding`/`mBinding.pager` 判空；`search()` / `onChildSelected` 回调 / `mRunnable`（100ms 后切页）全部加 `mBinding == null || mAdapter == null` 守卫与 try/catch。
+- **TV `CollectFragment`**：`addVideo(items)` 开头 `mAdapter == null || items == null || items.isEmpty()` 返回（2.4.7 已加 mAdapter 判空，这次补 items 判空 —— `checkLastSize(null)` 之前会 NPE）；`getResult()` 观察者 `result == null` 直接返回。
+- **手机 `CollectFragment`**：`setCollect()` 整段 `try/catch` 包住 + `mCollectAdapter/mSearchAdapter` 判空；`keyOf()` 判空替代 `getList().get(0).getSite().getKey()`；`indexOfSite` 用 `TextUtils.equals`；`setSearch()` 判 `activated == null`；`onLoadMore()` 判 `mCollectAdapter/mViewModel/activated`；`search()` 判 `mCollectAdapter/mViewModel`。
+- 2.4.7 本版一并首发（之前只推了 main 没打 tag）：TV 首页站名（CustomTitleView）去掉左右键切站点，标题上按 OK/点击弹站点列表选、上键刷新保留；`CollectFragment.isReady()` 改判 `mAdapter != null && getView() != null && getActivity() != null`。
+- **压测（AVD API 30 leanback debug + mobile debug，假 TVBox 源）**：TV 连续 3 轮「搜索 → 站点列上下切 3 次 → 右进结果 → 左回站点列 → 返回」；再 1 轮站点列上下扫 8 格来回 + OK/右进结果；手机进搜索页看结果 —— 全程无 FATAL / 无 NPE / 无 IllegalStateException，结果页正常（站点条 All → 本地 PY → 点播站，结果显示）。
+
 ## 2.4.7（2026-01-02）
 
 **TV 首页站名（CustomTitleView）不再用左右键切站点（太容易误触），改为按 OK 弹站点列表选；修 2.4.6 引入的 TV 搜索空指针（`ArrayObjectAdapter.size()` on null）**

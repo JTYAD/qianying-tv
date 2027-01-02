@@ -65,36 +65,57 @@ public class CollectActivity extends BaseActivity {
      * 现在 add 也跟着排队，由本 Runnable 一次性 add + notifyDataSetChanged。
      */
     private final Runnable mPagerNotify = () -> {
-        if (mBinding == null || mBinding.pager.getAdapter() == null || mPendingResults.isEmpty()) return;
+        if (mBinding == null || mBinding.pager.getAdapter() == null || mAdapter == null || mPendingResults.isEmpty()) return;
         List<Result> results = new ArrayList<>(mPendingResults);
         mPendingResults.clear();
         for (Result result : results) {
-            List<Vod> items = result.getList();
-            if (items.isEmpty()) continue;
-            // 2.4.6：结果先写进对应站点页的 Collect 列表（页面还没建好时 initView 会按列表渲染），
-            // 页面已经建好（isReady）就顺手 addVideo。站点页在 search() 里已按 SearchSites 顺序（PY 前、点播源后）建好。
-            fillPage(0, items);
-            int index = indexOfSite(items.get(0).getSite().getKey());
-            if (index > 0) fillPage(index, items);
+            try {
+                List<Vod> items = result == null ? null : result.getList();
+                if (items == null || items.isEmpty()) continue;
+                // 2.4.6：结果先写进对应站点页的 Collect 列表（页面还没建好时 initView 会按列表渲染），
+                // 页面已经建好（isReady）就顺手 addVideo。站点页在 search() 里已按 SearchSites 顺序（PY 前、点播源后）建好。
+                fillPage(0, items);
+                int index = indexOfSite(keyOf(items));
+                if (index > 0) fillPage(index, items);
+            } catch (Exception e) {
+                // 2.4.7：单个站点的结果有问题不能把整个搜索页带崩（历史上搜索页已因 NPE / 计数校验崩过多次）
+                e.printStackTrace();
+            }
         }
     };
 
+    /** 2.4.7：从结果列表第 1 条取站点 key；Vod.getSite() 可空，这里全程判空。 */
+    private static String keyOf(List<Vod> items) {
+        if (items == null || items.isEmpty()) return null;
+        Vod vod = items.get(0);
+        Site site = vod == null ? null : vod.getSite();
+        return site == null ? null : site.getKey();
+    }
+
     /** 2.4.6：把一批结果填进第 index 页（0=全部）：先入 Collect 列表，页面就绪再补 addVideo。 */
     private void fillPage(int index, List<Vod> items) {
-        if (index < 0 || index >= mAdapter.getItemCount()) return;
-        mAdapter.get(index).getList().addAll(items);
+        if (mAdapter == null || index < 0 || index >= mAdapter.getItemCount()) return;
+        Collect collect = mAdapter.get(index);
+        if (collect == null) return;
+        collect.getList().addAll(items);
         CollectFragment page = fragmentAt(index);
         if (page != null && page.isReady()) page.addVideo(items);
     }
 
     /** 2.4.6：站点在站点列里的位置（1 起，0 是「全部」）；找不到返回 -1。 */
     private int indexOfSite(String key) {
-        for (int i = 1; i < mAdapter.getItemCount(); i++) if (mAdapter.get(i).getSite().getKey().equals(key)) return i;
+        if (mAdapter == null || key == null) return -1;
+        for (int i = 1; i < mAdapter.getItemCount(); i++) {
+            Collect collect = mAdapter.get(i);
+            String k = collect == null ? null : collect.getSite().getKey();
+            if (android.text.TextUtils.equals(k, key)) return i;
+        }
         return -1;
     }
 
     /** 2.4.6：该页的结果 fragment 若已实例化就拿它补结果；还没创建的话等创建时 Collect 里的列表已经是新的。 */
     private CollectFragment fragmentAt(int index) {
+        if (mBinding == null || mBinding.pager == null) return null;
         Fragment fragment = getSupportFragmentManager().findFragmentByTag("android:switcher:" + mBinding.pager.getId() + ":" + index);
         return fragment instanceof CollectFragment ? (CollectFragment) fragment : null;
     }
@@ -146,7 +167,11 @@ public class CollectActivity extends BaseActivity {
         mBinding.collectSites.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
-                onChildSelected(child);
+                try {
+                    onChildSelected(child);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
         });
     }
@@ -159,8 +184,8 @@ public class CollectActivity extends BaseActivity {
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
         mViewModel.getSearch().observe(this, result -> {
-            if (result.getList().isEmpty()) return;
-            // 2.4.0：结果先排队，由 mPagerNotify 合并成一批 add + notify（add 完不立刻通知会被 ViewPager 判为异常）
+            if (result == null || result.getList().isEmpty()) return;
+            // 2.4.0：结果先排队，由 mPagerNotify 合并成一批处理（站点页预建好了，不用再 notify）
             mPendingResults.add(result);
             App.post(mPagerNotify, 16);
         });
@@ -188,6 +213,7 @@ public class CollectActivity extends BaseActivity {
         if (mSites.isEmpty()) return;
         // 2.4.6：站点列一开始就按 SearchSites 顺序（PY 在前、点播源在后）把全部站点页建好，结果到了往各自页里填 ——
         // 以前是「结果到了才追加」，顺序=到达顺序（并发搜索谁先回谁在前），PY 源常被后来的点播源挤到后面。
+        if (mAdapter == null || mBinding.pager.getAdapter() == null) return;
         mAdapter.clear();
         mAdapter.add(Collect.all());
         for (Site site : mSites) mAdapter.add(new Collect(site, new ArrayList<>()));
@@ -206,6 +232,7 @@ public class CollectActivity extends BaseActivity {
     private final Runnable mRunnable = new Runnable() {
         @Override
         public void run() {
+            if (mBinding == null || mAdapter == null) return;
             int position = mBinding.collectSites.getSelectedPosition();
             if (position < 0 || position >= mAdapter.getItemCount() || mBinding.pager.getCurrentItem() == position) return;
             syncing = true;
