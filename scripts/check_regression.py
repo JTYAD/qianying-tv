@@ -365,6 +365,13 @@ def group_python_node():
     check("插件运行时", "app.py 提供 call_compat 入口兼容", "def call_compat(" in app)
     check("插件运行时", "NodeBundle.isConfig 仍要求 index.js.md5", "index.js.md5" in bundle)
     check("插件运行时", "BaseLoader.proxy 保留 siteKey 路由", 'params.containsKey("siteKey")' in loader)
+    bootstrap = read(ROOT / "source/nodejs/src/main/assets/nodejs/bootstrap.js")
+    node_client = read(ROOT / "source/nodejs/src/main/java/com/fongmi/nodejs/NodeClient.java")
+    node_runtime = read(ROOT / "source/app/src/main/java/com/fongmi/android/tv/api/node/NodeRuntime.java")
+    check("插件运行时", "bootstrap.js 提供 catVodRegisterSpider 路由适配", "globalThis.catVodRegisterSpider = " in bootstrap)
+    check("插件运行时", "bootstrap.js 提供 /__catvod_load_plugin 管理路由（带 token 校验）", "'/__catvod_load_plugin'" in bootstrap and "authorized(req)" in bootstrap)
+    check("插件运行时", "NodeClient 提供 loadLocalSpider / ensureLocalSpider", "loadLocalSpider(" in node_client and "ensureLocalSpider(" in node_client)
+    check("插件运行时", "NodeRuntime 桥补齐 getCache/setCache/delCache", 'case "getCache"' in node_runtime and 'case "setCache"' in node_runtime and 'case "delCache"' in node_runtime)
 
 
 def main():

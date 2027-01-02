@@ -10,7 +10,16 @@ public final class NodeLoader extends SpiderLoader {
     }
 
     Spider newSpider(String key, String api) {
-        Spider spider = NodeRuntime.get().client().spider(api);
+        com.github.catvod.runtime.NodeRuntimeApi.Client current = NodeRuntime.get().client();
+        if (current instanceof com.fongmi.nodejs.NodeClient client) {
+            try {
+                // 2.5.0（TASK-05）：node:/xxx?file=/sdcard/x.js 这类本地单源，先把源码推给 Node 侧注册路由
+                client.ensureLocalSpider(api);
+            } catch (Exception e) {
+                throw new IllegalStateException("Node local plugin load failed: " + e.getMessage(), e);
+            }
+        }
+        Spider spider = current.spider(api);
         spider.siteKey = key;
         return spider;
     }

@@ -15,6 +15,7 @@ import com.github.catvod.runtime.NodeRuntimeApi;
 import com.github.catvod.runtime.NodeRuntimeApi.Callback;
 import com.github.catvod.runtime.NodeRuntimeApi.LoadedConfig;
 import com.github.catvod.utils.CallTimeout;
+import com.github.catvod.utils.Crypto;
 import com.github.catvod.utils.Json;
 import com.github.catvod.utils.Path;
 import com.google.gson.JsonElement;
@@ -27,6 +28,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.SocketTimeoutException;
+import java.net.URLDecoder;
+import java.util.Locale;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -85,6 +88,8 @@ public final class NodeClient implements NodeRuntimeApi.Client {
     private final Object profileLock = new Object();
     private final Set<Call> calls = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Map<String, String> initializations = new LinkedHashMap<>();
+    /** 2.5.0（TASK-05）：已加载到 Node 侧的自定义路由 → 源码 sha256（同源码不重复推；Node 重启后清空重装）。 */
+    private final Map<String, String> localPlugins = new ConcurrentHashMap<>();
     private final AtomicInteger pendingClears = new AtomicInteger();
     private volatile AtomicBoolean loadCancellation;
     private volatile long session;
@@ -309,6 +314,65 @@ public final class NodeClient implements NodeRuntimeApi.Client {
         if (latch != null) latch.countDown();
     }
 
+    /**
+     * 2.5.0（TASK-05）：node: 单源带本地 JS 文件时，把源码推给 Node 侧注册成该路由的自定义 spider。
+     * 支持两种写法：node:/spider/custom/1?file=/sdcard/x/spider.js（推荐）与 node:file:///sdcard/x/spider.js。
+     * 找不到 file 参数（普通猫源路由）直接返回，什么都不做。
+     */
+    public void ensureLocalSpider(String api) throws Exception {
+        if (TextUtils.isEmpty(api) || !api.startsWith("node:")) return;
+        String value = api.substring("node:".length());
+        int fragment = value.indexOf('#');
+        if (fragment >= 0) value = value.substring(0, fragment);
+        int query = value.indexOf('?');
+        String route = query < 0 ? value : value.substring(0, query);
+        String file = null;
+        if (query >= 0) {
+            for (String part : value.substring(query + 1).split("&")) {
+                if (!part.startsWith("file=")) continue;
+                try {
+                    file = URLDecoder.decode(part.substring("file=".length()), "UTF-8");
+                } catch (Exception ignored) {
+                }
+                break;
+            }
+        } else if (route.startsWith("file:")) {
+            file = route.startsWith("file://") ? route.substring("file://".length()) : route.substring("file:".length());
+            if (!TextUtils.isEmpty(file)) route = "/spider/local/" + Crypto.sha256(file).substring(0, 12);
+        }
+        if (TextUtils.isEmpty(file) || TextUtils.isEmpty(route)) return;
+        if (file.contains("..")) throw new IOException("Node plugin path must not contain ..");
+        if (!file.toLowerCase(Locale.ROOT).endsWith(".js")) throw new IOException("Node plugin must be a .js file");
+        File target = new File(file);
+        if (!target.isFile()) throw new IOException("Node plugin file not found: " + file);
+        if (target.length() <= 0 || target.length() > 2L * 1024 * 1024) throw new IOException("Node plugin file size is not accepted: " + file);
+        loadLocalSpider(route, Path.read(target), target.getName());
+    }
+
+    /** 2.5.0（TASK-05）：把源码 POST 到 Node 侧 /__catvod_load_plugin（带 X-CatVod-Token），注册 route 的自定义 spider。 */
+    public synchronized void loadLocalSpider(String route, String source, String filename) throws Exception {
+        if (TextUtils.isEmpty(route) || TextUtils.isEmpty(source)) return;
+        String digest = Crypto.sha256(source);
+        if (digest.equals(localPlugins.get(route))) return;
+        JsonObject body = new JsonObject();
+        body.addProperty("route", route);
+        body.addProperty("source", source);
+        body.addProperty("filename", filename);
+        request(session(), "/__catvod_load_plugin", state -> executeAdminPost(state, "/__catvod_load_plugin", body));
+        localPlugins.put(route, digest);
+    }
+
+    private String executeAdminPost(RequestState state, String path, JsonObject body) throws Exception {
+        String base = state.address();
+        if (TextUtils.isEmpty(base)) throw new IOException("Node runtime is not running");
+        String header = token == null ? "" : token;
+        Request request = new Request.Builder().url(base + path).header("X-CatVod-Token", header).post(jsonBody(body)).build();
+        Call call = registerCall(state, FAST_CLIENT, request);
+        try (Response response = call.execute()) {
+            return readResponse(response, state, MAX_JSON_RESPONSE_BYTES);
+        }
+    }
+
     public void clear() {
         pendingClears.incrementAndGet();
         Throwable failure = null;
@@ -351,6 +415,7 @@ public final class NodeClient implements NodeRuntimeApi.Client {
         session++;
         Throwable failure = cancelRequests(null);
         initializations.clear();
+        localPlugins.clear();
         failure = stopRuntime(failure);
         resetRuntimeState();
         if (failure instanceof RuntimeException error) throw error;
@@ -945,6 +1010,7 @@ public final class NodeClient implements NodeRuntimeApi.Client {
         boolean transportFailure = isTransportFailure(error) && !isInterrupted(error);
         cancelRequests();
         stopService();
+        localPlugins.clear();
         address = null;
         generation++;
         if (transportFailure) recordTransportFailure(session, endpoint, error, duration);

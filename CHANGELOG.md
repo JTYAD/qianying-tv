@@ -1,5 +1,23 @@
 # 更新日志
 
+## 2.5.0（2026-01-02）
+
+**Node.js 插件兼容补齐（执行书 TASK-05 + TASK-06）：支持标准 CommonJS 单源（`node:/spider/custom/1?file=/sdcard/xxx.js`）；Node 宿主桥补 getCache/setCache/delCache；猫源 bundle 订阅/验签/`/msg` 鉴权一律未动**
+
+- **TASK-05 `bootstrap.js`**：
+  - 新增 `globalThis.catVodRegisterSpider(route, spider)`（导出对象或 class 均可，自动 new/解 `default`）；`customSpiders` 路由表 + 最长前缀匹配；
+  - `catServerFactory` 的 http server 先拦截 `/__catvod_load_plugin`（仅 POST 且 `X-CatVod-Token` 与进程 token 相等，否则 403）与已注册自定义路由，其余原样交回猫源 bundle handler；`/__catvod_health` 行为不变；
+  - 路由动作：`init/home/homeVod/category/detail/search/play/live/action/support/proxy`（字段与 `NodeSpider` 调用一一对应：`extend|ext`、`filter`、`id/page/filter/filters`、`id` → `detailContent([id])`、`wd/quick/page`、`flag/id/flags`、`url`、`action`；`support` 空 clip 走 `manualVideoCheck` 其它走 `isVideoFormat`；方法缺失回 404；异常回 500 + 错误首行；`proxy` 走 GET query，返回 `[status, mime, content, headers?, base64?]`，第 5 项 1 时 base64 解码成 Buffer、按 buffer.length 写 Content-Length）；
+  - 加载插件：`vm.compileFunction` + `module` 包壳（`Module.createRequire` 提供 require），源码写入 `<dataRoot>/plugins/<filename>` 作 `__filename`；重复注册同 route 覆盖旧 handler（Map.set，不新建 server）。
+- **TASK-05 `NodeClient.java`**：
+  - 新增 `ensureLocalSpider(String api)`：解析 `node:/route?file=/abs/x.js` 或 `node:file:///abs/x.js`（后者 route 自动取 `/spider/local/<sha前12>`）；校验：禁止 `..`、必须 `.js`、文件存在、1B–2MB；读源码调 `loadLocalSpider`；
+  - 新增 `loadLocalSpider(route, source, filename)`：按 `route|sha256(source)` 去重，POST `/__catvod_load_plugin`（带 `X-CatVod-Token`）到当前 Node 服务（走 `request()` 的自动恢复/熔断逻辑）；`clearRuntime()`/`invalidateRuntime()` 时清空已加载表（Node 重启后会自动重装）；
+  - `NodeLoader.newSpider()`：建 spider 前先 `ensureLocalSpider(api)`（失败给「Node local plugin load failed: …」）。
+- **TASK-06 `NodeRuntime.onMessage`**：新增 `getCache`（返回 `{"success":true,"code":0,"value":"…"}`）/ `setCache`（key 空回失败）/ `delCache`，复用 `Prefers` 的 `cache_<rule>_<key>` 键（与 `server/process/Cache.java`、Python `base/spider.py` 同一套）；`getProxyUrl`、`danmuPush/clearDanmu` 仍按执行书保持未做/原失败返回不变；`toast` 过滤、`getCookie/setCookie/getUserAgent/openWeb` 未动。
+- 回归：`scripts/check_regression.py` 再加 4 条（bootstrap `catVodRegisterSpider` / `/__catvod_load_plugin` 带 token 校验 / NodeClient `loadLocalSpider`+`ensureLocalSpider` / NodeRuntime `getCache|setCache|delCache`）→ **75 项 PASS**。
+- 自测（本机 Node v26 跑真 bootstrap.js + 假 bridge + 假猫源 bundle）：**26 条 ALL PASS** —— serverStarted 上报、无 token 403、加载插件、init/home/homeVod/category/detail/search/play/live/action/support(空/非空 clip)/proxy(status+mime+正文+header)、health 可用、未知路由回 bundle、base64 第 5 项解码、缺方法 404、异常 500+首行且插件仍可用、同 route 覆盖注册。`node --check bootstrap.js` 语法通过；两端 `assembleDebug` 成功，确认 APK 内 `assets/nodejs/bootstrap.js` 为新版（含 `catVodRegisterSpider`）。
+- 未做：TASK-04（本轮仍无 Chaquopy wheel）；TASK-06 的 `getProxyUrl`/`danmuPush` 按执行书条件跳过。
+
 ## 2.4.9（2026-01-02）
 
 **Python / Node 插件兼容增强（执行书 TASK-01/02/03/07 已落地；TASK-04 无 wheel 跳过、TASK-05/06 留待后续）：`base.spider` 对齐 TVBox/Fantaplayer 生态（localProxy 桥接 / getProxyUrl(dict) / postJson / fetch·post 默认超时 15s + 位置参数保守交换）；`app.py` 入口按方法签名裁剪（`def init(self):` 等老写法不再 TypeError）；补 `base/htmlParser` / `base/localProxy` / `base/common`；重打两 ABI 的 app.imy；回归脚本加第 5 组 `group_python_node`（71 项全 PASS）**

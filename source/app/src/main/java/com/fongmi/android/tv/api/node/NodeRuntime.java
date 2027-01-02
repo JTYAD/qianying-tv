@@ -12,6 +12,7 @@ import com.fongmi.android.tv.utils.Notify;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.runtime.NodeRuntimeApi;
 import com.github.catvod.utils.Json;
+import com.github.catvod.utils.Prefers;
 import com.github.catvod.utils.Task;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -122,6 +123,10 @@ public final class NodeRuntime implements NodeRuntimeApi.Callback {
                 case "getCookie" -> cookie(options);
                 case "setCookie" -> WebViewCookies.set(Json.safeString(options, "url"), Json.safeString(options, "cookie")) ? SUCCESS_RESPONSE : FAILURE_RESPONSE;
                 case "getUserAgent" -> userAgent();
+                // 2.5.0（TASK-06）：对齐 Python base/spider 的 getCache/setCache/delCache（同一套 Prefers "cache_*" 键）
+                case "getCache" -> getCache(options);
+                case "setCache" -> setCache(options);
+                case "delCache" -> delCache(options);
                 default -> FAILURE_RESPONSE;
             };
         } catch (Exception e) {
@@ -140,6 +145,29 @@ public final class NodeRuntime implements NodeRuntimeApi.Callback {
         JsonObject result = JsonParser.parseString(SUCCESS_RESPONSE).getAsJsonObject();
         result.addProperty("cookie", WebViewCookies.get(Json.safeString(options, "url")));
         return result.toString();
+    }
+
+    private static String cacheKey(JsonObject options) {
+        String rule = Json.safeString(options, "rule");
+        String key = Json.safeString(options, "key");
+        return "cache_" + (rule.isEmpty() ? "" : rule + "_") + key;
+    }
+
+    private String getCache(JsonObject options) {
+        JsonObject result = JsonParser.parseString(SUCCESS_RESPONSE).getAsJsonObject();
+        result.addProperty("value", Prefers.getString(cacheKey(options)));
+        return result.toString();
+    }
+
+    private String setCache(JsonObject options) {
+        if (Json.safeString(options, "key").isEmpty()) return FAILURE_RESPONSE;
+        Prefers.put(cacheKey(options), Json.safeString(options, "value"));
+        return SUCCESS_RESPONSE;
+    }
+
+    private String delCache(JsonObject options) {
+        Prefers.remove(cacheKey(options));
+        return SUCCESS_RESPONSE;
     }
 
     private String userAgent() {
