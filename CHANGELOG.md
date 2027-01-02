@@ -1,5 +1,19 @@
 # 更新日志
 
+## 2.5.2（2026-01-02）
+
+**设置页图标统一换新（《千映设置页按钮图标包》）：设置行左侧加 22dp 线性图标、三列源卡/圆钮换新、填源框加链环图标、壁纸「默认」圆钮换专用勾选图标**
+
+- 按图标包内 `apply_setting_icons.py` 落地（Java 零改动、所有 ID / nextFocus 矩阵未动），并补两处脚本没覆盖的细节：
+  - 新增 14 个 `main/res/drawable/ic_setting_*.xml`（player / py_source / app_icon / size / incognito / doh / cache / version / about / backup / restore / theme_color / source / wall_default），统一 24 网格、描边 1.8、tint `#B9F2DC` 的线性风格；
+  - 覆盖 `ic_setting_home / ic_setting_history / ic_setting_refresh` 与两端 `ic_setting_card_{vod,live,wall}` 为新风格（三个卡标题图标 + 6 个圆钮）；
+  - 手机 / TV 设置行（player、pySource、appIcon、size、themeColor、incognito、doh、cache、version、about，以及 TV 的 backup/restore 行）在行首插入 22dp `AppCompatImageView`（`marginEnd=14dp`、`clickable/focusable=false`、`importantForAccessibility=no`）；
+  - 手机 backup/restore（id 在 TextView 上，保持 ViewBinding 类型不变）：`app:drawableStartCompat` + `drawablePadding=8dp` + `gravity=center`；TV backup/restore 行 `gravity=center` 让文字居中；
+  - `wallDefault` 圆钮 `src` 由 `ic_setting_home` 改为 `ic_setting_wall_default`（勾选图标）；
+  - 填源按钮的源地址文字（两端 `vodUrl/liveUrl/wallUrl`）加 `app:drawableStartCompat="@drawable/ic_setting_source"`（TV 布局补 `xmlns:app`）+ `drawablePadding=4dp`，让新增的 `ic_setting_source.xml` 真正用上、不留死资源。
+- 修脚本在 Windows 上把两份布局写成 CRLF 的问题（还原为 LF，避免整文件 diff）。
+- 实测（AVD API 30，leanback/mobile debug 截图）：TV 设置页三卡标题/圆钮、播放与界面/网络与数据各行的 22dp 图标显示正常；手机版各行图标、backup/restore 前置图标与文字居中正常；`check_regression.py` 88 项 PASS，两端编译通过。
+
 ## 2.5.1（2026-01-02）
 
 **TV 搜索「先到先出」+ 空站点页签隐藏（执行书 TASK-01~09）：BrowseSearch 改完成顺序收集、首批 2s/总 8s 预算、单站 8s、SearchSites 顺序前 15 站、同词 60s 缓存；BrowseLibrary 用增量 notifySearchResultChanged 分批刷新；搜索完没结果/失败/超时的站点从站点栏消失（TV 站点列按隐藏集合过滤显示、手机站点条按完成信号重建），站点顺序与 PY 优先不变**

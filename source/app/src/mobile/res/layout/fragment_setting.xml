@@ -91,7 +91,9 @@
                         android:textColor="@color/white"
                         android:textSize="15sp"
                         android:textStyle="bold"
-                        tools:text="https://" />
+                        tools:text="https://"
+                        app:drawableStartCompat="@drawable/ic_setting_source"
+                        android:drawablePadding="4dp" />
 
                     <androidx.appcompat.widget.LinearLayoutCompat
                         android:layout_width="match_parent"
@@ -173,7 +175,9 @@
                         android:textColor="@color/white"
                         android:textSize="15sp"
                         android:textStyle="bold"
-                        tools:text="https://" />
+                        tools:text="https://"
+                        app:drawableStartCompat="@drawable/ic_setting_source"
+                        android:drawablePadding="4dp" />
 
                     <androidx.appcompat.widget.LinearLayoutCompat
                         android:layout_width="match_parent"
@@ -254,7 +258,9 @@
                         android:textColor="@color/white"
                         android:textSize="15sp"
                         android:textStyle="bold"
-                        tools:text="https://" />
+                        tools:text="https://"
+                        app:drawableStartCompat="@drawable/ic_setting_source"
+                        android:drawablePadding="4dp" />
 
                     <androidx.appcompat.widget.LinearLayoutCompat
                         android:layout_width="match_parent"
@@ -269,7 +275,7 @@
                             android:layout_height="38dp"
                             android:background="@drawable/shape_setting_op_touch"
                             android:padding="12dp"
-                            android:src="@drawable/ic_setting_home" />
+                            android:src="@drawable/ic_setting_wall_default" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/wallRefresh"
@@ -334,6 +340,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_player" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -361,6 +376,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_py_source" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -399,6 +423,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_size" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -436,6 +469,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_app_icon" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -473,6 +515,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_theme_color" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -543,6 +594,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_incognito" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -580,6 +640,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_doh" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -618,14 +687,16 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="?android:attr/selectableItemBackground"
-                        android:gravity="center_vertical"
+                        android:gravity="center"
                         android:paddingStart="0dp"
                         android:paddingTop="8dp"
                         android:paddingEnd="12dp"
                         android:paddingBottom="8dp"
                         android:text="@string/setting_backup"
                         android:textColor="@color/white"
-                        android:textSize="16sp" />
+                        android:textSize="16sp" 
+                        app:drawableStartCompat="@drawable/ic_setting_backup" 
+                        android:drawablePadding="8dp" />
 
                     <View
                         android:layout_width="0.5dp"
@@ -643,14 +714,16 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="?android:attr/selectableItemBackground"
-                        android:gravity="end|center_vertical"
+                        android:gravity="center"
                         android:paddingStart="12dp"
                         android:paddingTop="8dp"
                         android:paddingEnd="0dp"
                         android:paddingBottom="8dp"
                         android:text="@string/setting_restore"
                         android:textColor="@color/white"
-                        android:textSize="16sp" />
+                        android:textSize="16sp" 
+                        app:drawableStartCompat="@drawable/ic_setting_restore" 
+                        android:drawablePadding="8dp" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
                 <View
                     android:layout_width="match_parent"
@@ -672,6 +745,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_cache" />
+
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -709,6 +791,15 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="0dp"
                     android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_version" />
+
 
                     <com.google.android.material.textview.MaterialTextView
                         android:layout_width="wrap_content"
@@ -752,6 +843,15 @@
                 android:paddingTop="8dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="8dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="14dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_setting_about" />
+
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"

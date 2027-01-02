@@ -1,4 +1,0 @@
-58222230c1f6023957c72b4c6403a14ab533273dd79c84a604ff301a23abffa2 *QianyingTV-2.5.1-mobile-arm64_v8a.apk
-65b4a1c102dbd25fcb634b52858927018454f33f62e185f893dd123873406013 *QianyingTV-2.5.1-mobile-armeabi_v7a.apk
-e2139db5a12a098d3d9d9c3a5915a6f04d779ab8b0607a77d29b447106b77cd4 *QianyingTV-2.5.1-tv-arm64_v8a.apk
-e7b3fda67812d0b81d40e1c6deb257face698647bea2dcd14703cbfd6f5b0438 *QianyingTV-2.5.1-tv-armeabi_v7a.apk

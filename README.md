@@ -9,7 +9,7 @@
 
 基于FongmiTV `release` 5.9.4 并深度定制的安卓影视播放器，**Python/node.js 运行时已完全内嵌进 APK**，装完就能直接跑 `js.md5/py` 文件格式，不需要再装任何模块包。
 
-- 当前版本：**2.5.1**（versionCode 2501）
+- 当前版本：**2.5.2**（versionCode 2502）
 - 应用包名：`com.fongmi.android.tv`
 
 ## 目录
@@ -23,20 +23,20 @@
 ├─ samples/           本地 PY 源测试样例（local_test.py、config.json）
 ├─ LICENSE.md         GPL-3.0 许可证全文（仓库级，GitHub 可识别）
 ├─ docs/              HANDOFF.md（交接与构建说明）
-├─ releases/v2.5.1/   2.5.1 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
+├─ releases/v2.5.2/   2.5.2 版 4 个 APK（arm64-v8a / armeabi-v7a × 手机/电视）+ SHA256SUMS.txt + 打包说明 README.md
 ├─ CHANGELOG.md
 └─ .gitignore
 ```
 
-## 2.5.1 改了什么（当前版本）
+## 2.5.2 改了什么（当前版本）
 
-1. **TV 搜索「先到先出」**：BrowseSearch 改完成顺序收集（首批 2s / 总 8s / 单站 8s / 前 15 站 SearchSites 顺序 / 同词 60s 缓存），BrowseLibrary 用增量 `notifySearchResultChanged` 分批刷新；score/召回不变。
-2. **空站点页签隐藏**：搜索结束没结果/失败/超时的站点从站点栏消失（TV 站点列过滤显示、真实页全保留；手机站点条按完成信号重建），PY 优先顺序不变。
+1. **设置页图标换新**：设置行左侧新增 22dp 线性图标（`ic_setting_*` 14 个新资源 + 覆盖 home/history/refresh 与两端 card 卡标题图标）、圆钮换新、`wallDefault` 改用 `ic_setting_wall_default`、填源框 `vodUrl/liveUrl/wallUrl` 加 `ic_setting_source` 前置图标；ID / nextFocus / Java 均未改动。
 
-详细说明见 `releases/v2.5.1/README.md`。
+详细说明见 `releases/v2.5.2/README.md`。
 
 ## 之前的版本
 
+- **2.5.1** — TV 搜索先到先出 + 搜索空站点页签隐藏
 - **2.5.0** — Node 插件兼容：CommonJS 单源 + Node 桥缓存
 - **2.4.9** — Python 插件兼容（base.spider/app.py/base.*）+ 回归第 5 组
 - **2.4.8** — 搜索崩溃一次性加固 + TV 站名去左右键切站点（随版首发）
